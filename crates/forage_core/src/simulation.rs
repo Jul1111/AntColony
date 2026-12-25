@@ -5,11 +5,12 @@ use rand::{RngExt, SeedableRng};
 
 use crate::ant::{Ant, AntState};
 use crate::behavior::{perceived_target, sense, steer, steer_toward, walk};
-use crate::error::{positive, ForageResult};
+use crate::edit::Edit;
+use crate::error::{positive, ForageError, ForageResult};
 use crate::map::Map;
 use crate::params::ForageParams;
 use crate::pheromone::{Pheromone, PheromoneField};
-use crate::world::World;
+use crate::world::{FoodSource, World};
 use crate::SimRng;
 
 /// Counters describing the current state.
@@ -34,7 +35,10 @@ pub struct Simulation {
     cell_size: f32,
     seed: u64,
     params: ForageParams,
+    /// The world [`Simulation::reset`] restarts from: the map plus every edit.
+    base: World,
     world: World,
+    walls_revision: u64,
     ants: Vec<Ant>,
     home: PheromoneField,
     food: PheromoneField,
@@ -65,19 +69,18 @@ impl Simulation {
             cell_size,
             seed,
             params,
+            base: world.clone(),
             world,
+            walls_revision: 0,
             ants: Vec::new(),
             time: 0.0,
             spawn_budget: 0.0,
         })
     }
 
-    /// Restarts from the map: no ants, no pheromone, full food, same seed.
+    /// Restarts from the edited map: no ants, no pheromone, full food, same seed.
     pub fn reset(&mut self) {
-        self.world = self
-            .map
-            .build(self.cell_size)
-            .expect("the map was valid at construction");
+        self.world = self.base.clone();
         self.home.clear();
         self.food.clear();
         self.ants.clear();
@@ -90,6 +93,105 @@ impl Simulation {
     pub fn reset_with_seed(&mut self, seed: Option<u64>) {
         self.seed = seed.unwrap_or_else(rand::random);
         self.reset();
+    }
+
+    /// Drops every edit and restarts from the original map.
+    pub fn revert_map(&mut self) {
+        self.base = self
+            .map
+            .build(self.cell_size)
+            .expect("the map was valid at construction");
+        self.walls_revision += 1;
+        self.reset();
+    }
+
+    /// Applies an edit to the running world and to the world [`Simulation::reset`]
+    /// restarts from.
+    pub fn apply(&mut self, edit: Edit) -> ForageResult<()> {
+        match edit {
+            Edit::PaintWalls { center, radius } | Edit::EraseWalls { center, radius } => {
+                let wall = matches!(edit, Edit::PaintWalls { .. });
+                let cells = self.world.walls().cells_in_disc(center, radius);
+                let changed = self.world.set_walls(&cells, wall);
+                self.base.set_walls(&cells, wall);
+                if changed.is_empty() {
+                    return Ok(());
+                }
+                self.walls_revision += 1;
+                if wall {
+                    self.home.clear_cells(&changed);
+                    self.food.clear_cells(&changed);
+                    self.free_trapped_ants();
+                }
+            }
+            Edit::AddFood {
+                position,
+                radius,
+                amount,
+            } => {
+                positive("food radius", radius)?;
+                if amount == 0 {
+                    return Err(ForageError::InvalidEdit("food amount must be > 0".into()));
+                }
+                if self.world.is_blocked(position) {
+                    return Err(ForageError::InvalidEdit(
+                        "food must be placed outside walls".into(),
+                    ));
+                }
+                let source = FoodSource {
+                    position,
+                    radius,
+                    amount,
+                    capacity: amount,
+                };
+                self.world.food.push(source.clone());
+                self.base.food.push(source);
+            }
+            Edit::RemoveFood { position } => {
+                if let Some(index) = self.world.food_source_at(position) {
+                    self.world.food.remove(index);
+                }
+                if let Some(index) = self.base.food_source_at(position) {
+                    self.base.food.remove(index);
+                }
+            }
+            Edit::MoveNest { position } => {
+                if self.world.is_blocked(position) {
+                    return Err(ForageError::InvalidEdit(
+                        "the nest must be placed outside walls".into(),
+                    ));
+                }
+                self.world.nest.position = position;
+                self.base.nest.position = position;
+            }
+            Edit::ErasePheromones { center, radius } => {
+                let cells = self.home.grid().cells_in_disc(center, radius);
+                self.home.clear_cells(&cells);
+                self.food.clear_cells(&cells);
+            }
+        }
+        Ok(())
+    }
+
+    /// Moves ants standing in a wall to the centre of the nearest free cell.
+    fn free_trapped_ants(&mut self) {
+        let walls = self.world.walls();
+        for ant in &mut self.ants {
+            let Some((x, y)) = walls.cell_at(ant.position) else {
+                continue;
+            };
+            if !walls.get(x, y) {
+                continue;
+            }
+            if let Some((fx, fy)) = walls.nearest_free(x, y) {
+                ant.position = walls.cell_center(fx, fy);
+            }
+        }
+    }
+
+    /// Incremented whenever walls change (edits, map revert): redraw them when it moves.
+    pub fn walls_revision(&self) -> u64 {
+        self.walls_revision
     }
 
     /// Applies new parameters. Extra ants are removed when the count drops.

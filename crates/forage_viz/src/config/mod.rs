@@ -6,8 +6,8 @@ mod theme;
 
 pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
-    Bounds, KeysConfig, PanelSide, RenderConfig, SimulationConfig, Sliders, Span, StatsConfig,
-    UiConfig, UiStyle, WindowConfig, WorldConfig,
+    Bounds, EditTool, EditorConfig, KeysConfig, PanelSide, RenderConfig, SimulationConfig, Sliders,
+    Span, StatsConfig, UiConfig, UiStyle, WindowConfig, WorldConfig,
 };
 pub use theme::{HexColor, Theme};
 
@@ -87,6 +87,8 @@ pub struct AppConfig {
     pub simulation: SimulationConfig,
     /// `[stats]`.
     pub stats: StatsConfig,
+    /// `[editor]`.
+    pub editor: EditorConfig,
     /// `[world]`.
     pub world: WorldConfig,
     /// `[ants]`.
@@ -179,6 +181,13 @@ impl AppConfig {
             .contains(&self.simulation.speed)
         {
             return Err("simulation.speed must be within ui.sliders.speed_multiplier".into());
+        }
+        let (editor, sliders) = (&self.editor, &self.ui.sliders);
+        if !sliders.brush_radius.range().contains(&editor.brush_radius)
+            || !sliders.food_radius.range().contains(&editor.food_radius)
+            || !sliders.food_amount.range().contains(&editor.food_amount)
+        {
+            return Err("editor values must be within their ui.sliders bounds".into());
         }
         if self.stats.history < 2 {
             return Err("stats.history must be at least 2".into());

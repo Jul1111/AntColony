@@ -104,6 +104,13 @@ impl PheromoneField {
         self.grid.cells().iter().sum()
     }
 
+    /// Clears the given cells.
+    pub fn clear_cells(&mut self, cells: &[(usize, usize)]) {
+        for &(x, y) in cells {
+            *self.grid.get_mut(x, y) = 0.0;
+        }
+    }
+
     /// Removes every trace.
     pub fn clear(&mut self) {
         self.grid.fill(0.0);

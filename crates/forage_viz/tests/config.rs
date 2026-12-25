@@ -93,3 +93,16 @@ fn keys_are_bevy_key_codes() {
     let text = with("pause = \"Space\"", "pause = \"NotAKey\"");
     assert!(matches!(parse(&text), Err(ConfigError::Parse { .. })));
 }
+
+#[test]
+fn editor_values_must_fit_their_sliders() {
+    let text = with("brush_radius = 12.0", "brush_radius = 500.0");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("editor"), "{error}");
+}
+
+#[test]
+fn unknown_editor_tool_is_rejected() {
+    let text = with("tool = \"walls\"", "tool = \"lasers\"");
+    assert!(matches!(parse(&text), Err(ConfigError::Parse { .. })));
+}

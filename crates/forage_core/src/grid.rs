@@ -92,4 +92,57 @@ impl<T> Grid<T> {
     pub fn cells_mut(&mut self) -> &mut [T] {
         &mut self.cells
     }
+
+    /// Cells whose centre lies within `radius` of `center`, plus the cell
+    /// containing `center` (so a brush smaller than a cell still hits one).
+    pub fn cells_in_disc(&self, center: Vec2, radius: f32) -> Vec<(usize, usize)> {
+        let to_cell =
+            |v: f32, max: usize| ((v / self.cell_size).floor().max(0.0) as usize).min(max - 1);
+        let (x0, x1) = (
+            to_cell(center.x - radius, self.width),
+            to_cell(center.x + radius, self.width),
+        );
+        let (y0, y1) = (
+            to_cell(center.y - radius, self.height),
+            to_cell(center.y + radius, self.height),
+        );
+        let mut cells: Vec<_> = (y0..=y1)
+            .flat_map(|y| (x0..=x1).map(move |x| (x, y)))
+            .filter(|&(x, y)| self.cell_center(x, y).distance_squared(center) <= radius * radius)
+            .collect();
+        if let Some(cell) = self.cell_at(center) {
+            if !cells.contains(&cell) {
+                cells.push(cell);
+            }
+        }
+        cells
+    }
+}
+
+impl Grid<bool> {
+    /// Nearest `false` cell to `(x, y)` (4-neighbour breadth-first search).
+    pub fn nearest_free(&self, x: usize, y: usize) -> Option<(usize, usize)> {
+        let mut seen = vec![false; self.cells.len()];
+        let mut queue = std::collections::VecDeque::from([(x, y)]);
+        seen[y * self.width + x] = true;
+        while let Some((cx, cy)) = queue.pop_front() {
+            if !self.get(cx, cy) {
+                return Some((cx, cy));
+            }
+            let neighbours = [
+                (cx > 0).then(|| (cx - 1, cy)),
+                (cx + 1 < self.width).then(|| (cx + 1, cy)),
+                (cy > 0).then(|| (cx, cy - 1)),
+                (cy + 1 < self.height).then(|| (cx, cy + 1)),
+            ];
+            for (nx, ny) in neighbours.into_iter().flatten() {
+                let i = ny * self.width + nx;
+                if !seen[i] {
+                    seen[i] = true;
+                    queue.push_back((nx, ny));
+                }
+            }
+        }
+        None
+    }
 }

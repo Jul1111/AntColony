@@ -83,6 +83,33 @@ impl World {
         &self.walls
     }
 
+    /// Whether `point` is inside the nest or a food source.
+    pub fn is_protected(&self, point: Vec2) -> bool {
+        self.nest.contains(point) || self.food.iter().any(|f| f.contains(point))
+    }
+
+    /// Sets the given wall cells; when `wall` is true, cells covering the nest or a
+    /// food source are skipped. Returns the cells that changed.
+    pub fn set_walls(&mut self, cells: &[(usize, usize)], wall: bool) -> Vec<(usize, usize)> {
+        let mut changed = Vec::new();
+        for &(x, y) in cells {
+            if *self.walls.get(x, y) == wall {
+                continue;
+            }
+            if wall && self.is_protected(self.walls.cell_center(x, y)) {
+                continue;
+            }
+            *self.walls.get_mut(x, y) = wall;
+            changed.push((x, y));
+        }
+        changed
+    }
+
+    /// Index of the food source containing `point`, empty or not.
+    pub fn food_source_at(&self, point: Vec2) -> Option<usize> {
+        self.food.iter().position(|source| source.contains(point))
+    }
+
     /// Whether `point` is blocked: inside a wall or outside the world.
     pub fn is_blocked(&self, point: Vec2) -> bool {
         let outside =

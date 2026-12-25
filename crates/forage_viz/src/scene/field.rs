@@ -60,6 +60,13 @@ pub fn pheromone_pixel(home: f32, food: f32, colors: &FieldColors) -> [u8; 4] {
 #[derive(Resource)]
 pub(super) struct PheromoneImage(Handle<Image>);
 
+/// The walls image and the `Simulation::walls_revision` it shows.
+#[derive(Resource)]
+pub(super) struct WallsImage {
+    handle: Handle<Image>,
+    revision: u64,
+}
+
 pub(super) fn spawn(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
@@ -73,13 +80,34 @@ pub(super) fn spawn(
 
     let walls = sim.world().walls();
     let mut image = blank_image(walls);
+    fill_walls(&mut image, walls, &theme);
+    let handle = images.add(image);
+    commands.spawn(grid_sprite(walls, handle.clone(), layer::WALLS));
+    commands.insert_resource(WallsImage {
+        handle,
+        revision: sim.walls_revision(),
+    });
+}
+
+/// Redraws the walls when an edit or a map revert changed them.
+pub(super) fn update_walls(
+    sim: Res<Sim>,
+    theme: Res<Theme>,
+    mut walls: ResMut<WallsImage>,
+    mut images: ResMut<Assets<Image>>,
+) {
+    if walls.revision == sim.walls_revision() {
+        return;
+    }
+    walls.revision = sim.walls_revision();
+    if let Some(mut image) = images.get_mut(&walls.handle) {
+        fill_walls(&mut image, sim.world().walls(), &theme);
+    }
+}
+
+fn fill_walls(image: &mut Image, walls: &Grid<bool>, theme: &Theme) {
     let wall = Color::from(theme.wall).to_srgba().to_u8_array();
-    fill_rows(
-        &mut image,
-        walls,
-        |&blocked| if blocked { wall } else { [0; 4] },
-    );
-    commands.spawn(grid_sprite(walls, images.add(image), layer::WALLS));
+    fill_rows(image, walls, |&blocked| if blocked { wall } else { [0; 4] });
 }
 
 pub(super) fn update_pheromones(

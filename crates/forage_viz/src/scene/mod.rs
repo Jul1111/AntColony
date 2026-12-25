@@ -44,6 +44,8 @@ impl Plugin for ScenePlugin {
                 (
                     camera::fit,
                     field::update_pheromones,
+                    field::update_walls,
+                    markers::sync_nest,
                     markers::sync_food,
                     ants::update,
                 ),

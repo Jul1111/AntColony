@@ -34,6 +34,7 @@
 
 pub mod ant;
 pub mod behavior;
+pub mod edit;
 pub mod error;
 pub mod grid;
 pub mod map;
@@ -43,6 +44,7 @@ pub mod simulation;
 pub mod world;
 
 pub use ant::{Ant, AntState};
+pub use edit::Edit;
 pub use error::{ForageError, ForageResult};
 pub use glam::Vec2;
 pub use grid::Grid;

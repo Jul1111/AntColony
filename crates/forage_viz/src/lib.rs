@@ -4,6 +4,7 @@
 //! resources and messages. [`build_app`] wires them together.
 
 pub mod config;
+pub mod editor;
 pub mod input;
 pub mod maps;
 pub mod scene;
@@ -16,6 +17,7 @@ use bevy::window::WindowResolution;
 use thiserror::Error;
 
 use config::{AppConfig, ConfigError, ConfigPlugin};
+use editor::EditorPlugin;
 use input::InputPlugin;
 use maps::MapError;
 use scene::ScenePlugin;
@@ -60,6 +62,7 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
         SimulationPlugin,
         StatsPlugin,
         ScenePlugin,
+        EditorPlugin,
         UiPlugin,
     ));
     Ok(app)

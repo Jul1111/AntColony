@@ -17,6 +17,10 @@ pub enum ForageError {
     /// A map cannot be built (e.g. the nest is inside a wall).
     #[error("invalid map: {0}")]
     InvalidMap(String),
+
+    /// An edit cannot be applied (e.g. food placed inside a wall).
+    #[error("invalid edit: {0}")]
+    InvalidEdit(String),
 }
 
 /// Convenience result alias.
