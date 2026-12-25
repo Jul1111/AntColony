@@ -11,11 +11,35 @@ height = 900.0
 [ui]
 panel_side = "right"        # left | right
 panel_width = 320.0
+chart_height = 110.0        # height of each chart, in logical pixels
 
 # Widget look.
 [ui.style]
 corner_radius = 6.0
 item_spacing = 8.0
+
+# Slider bounds, written [min, max].
+[ui.sliders]
+speed_multiplier = [0.25, 8.0]
+count = [0, 5000]
+spawn_per_second = [1.0, 500.0]
+speed = [5.0, 200.0]
+turn_rate_deg = [0.0, 720.0]
+wander_deg = [0.0, 360.0]
+sensor_angle_deg = [5.0, 90.0]
+sensor_distance = [2.0, 40.0]
+bounce_spread_deg = [0.0, 180.0]
+give_up_time = [5.0, 300.0]
+deposit = [0.1, 5.0]
+decay_time = [1.0, 120.0]
+evaporation = [0.0, 1.0]
+diffusion = [0.0, 5.0]
+
+# Keyboard shortcuts, as Bevy KeyCode names (Space, ArrowRight, KeyR, Digit1, ...).
+[keys]
+pause = "Space"
+step = "ArrowRight"
+reset = "KeyR"
 
 # Colors as #RRGGBB or #RRGGBBAA.
 [theme]
@@ -38,7 +62,13 @@ ant_homing = "#8B949E"
 map = "double_bridge"
 # seed = 42                 # uncomment for a reproducible run; random when absent
 ticks_per_second = 60.0     # fixed simulation steps per second at speed x1
+speed = 1.0                 # initial speed multiplier
 start_paused = false
+
+[stats]
+sample_interval = 0.5       # simulated seconds between two chart points
+history = 600               # chart points kept
+rate_window = 10.0          # seconds over which the delivery rate is averaged
 
 [world]
 cell_size = 4.0             # pheromone / wall grid resolution, in world units

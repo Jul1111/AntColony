@@ -34,6 +34,9 @@ cargo run --release -p forage_viz                      # embedded config/default
 cargo run --release -p forage_viz -- --config my.toml  # custom config (or ACO_CONFIG=my.toml)
 ```
 
+Shortcuts (set in `[keys]`): `Space` pause / resume, `→` step one tick while paused, `R` reset.
+Every behaviour parameter can be changed live from the panel.
+
 ## Status
 
 Work in progress — see open pull requests.

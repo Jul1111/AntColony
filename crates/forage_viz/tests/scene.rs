@@ -1,17 +1,14 @@
 //! Pure helpers of the scene: camera framing, pheromone pixels, ant triangles.
 
 use bevy::prelude::*;
-use forage_viz::config::{PanelSide, UiConfig, UiStyle};
+use forage_viz::config::{AppConfig, PanelSide, UiConfig};
 use forage_viz::scene::{ant_triangle, fit_world, pheromone_pixel, FieldColors};
 
 fn panel(side: PanelSide, width: f32) -> UiConfig {
     UiConfig {
         panel_side: side,
         panel_width: width,
-        style: UiStyle {
-            corner_radius: 0.0,
-            item_spacing: 0.0,
-        },
+        ..AppConfig::embedded().unwrap().ui
     }
 }
 

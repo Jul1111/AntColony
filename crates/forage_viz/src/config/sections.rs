@@ -1,6 +1,6 @@
 //! One struct per configuration section, plus reusable value types.
 
-use bevy::prelude::Resource;
+use bevy::prelude::{KeyCode, Resource};
 use serde::Deserialize;
 
 /// `[window]`: main window.
@@ -88,8 +88,100 @@ pub struct UiConfig {
     pub panel_side: PanelSide,
     /// Panel width, in logical pixels.
     pub panel_width: f32,
+    /// Height of each chart, in logical pixels.
+    pub chart_height: f32,
     /// Widget look.
     pub style: UiStyle,
+    /// Slider bounds.
+    pub sliders: Sliders,
+}
+
+/// `[ui.sliders]`: bounds of every slider of the panel.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sliders {
+    /// Simulation speed multiplier.
+    pub speed_multiplier: Bounds<f64>,
+    /// `ants.count`.
+    pub count: Bounds<usize>,
+    /// `ants.spawn_per_second`.
+    pub spawn_per_second: Bounds<f32>,
+    /// `ants.speed`.
+    pub speed: Bounds<f32>,
+    /// `ants.turn_rate_deg`.
+    pub turn_rate_deg: Bounds<f32>,
+    /// `ants.wander_deg`.
+    pub wander_deg: Bounds<f32>,
+    /// `ants.sensor_angle_deg`.
+    pub sensor_angle_deg: Bounds<f32>,
+    /// `ants.sensor_distance`.
+    pub sensor_distance: Bounds<f32>,
+    /// `ants.bounce_spread_deg`.
+    pub bounce_spread_deg: Bounds<f32>,
+    /// `ants.give_up_time`.
+    pub give_up_time: Bounds<f32>,
+    /// `pheromones.deposit`.
+    pub deposit: Bounds<f32>,
+    /// `pheromones.decay_time`.
+    pub decay_time: Bounds<f32>,
+    /// `pheromones.evaporation`.
+    pub evaporation: Bounds<f32>,
+    /// `pheromones.diffusion`.
+    pub diffusion: Bounds<f32>,
+}
+
+impl Sliders {
+    /// Name of the first slider whose bounds are not `min < max`.
+    pub fn first_invalid(&self) -> Option<&'static str> {
+        let f32_bounds = [
+            ("spawn_per_second", self.spawn_per_second),
+            ("speed", self.speed),
+            ("turn_rate_deg", self.turn_rate_deg),
+            ("wander_deg", self.wander_deg),
+            ("sensor_angle_deg", self.sensor_angle_deg),
+            ("sensor_distance", self.sensor_distance),
+            ("bounce_spread_deg", self.bounce_spread_deg),
+            ("give_up_time", self.give_up_time),
+            ("deposit", self.deposit),
+            ("decay_time", self.decay_time),
+            ("evaporation", self.evaporation),
+            ("diffusion", self.diffusion),
+        ];
+        if !self.speed_multiplier.is_valid() || self.speed_multiplier.min <= 0.0 {
+            return Some("speed_multiplier");
+        }
+        if !self.count.is_valid() {
+            return Some("count");
+        }
+        f32_bounds
+            .into_iter()
+            .find(|(_, bounds)| !bounds.is_valid())
+            .map(|(name, _)| name)
+    }
+}
+
+/// `[keys]`: keyboard shortcuts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct KeysConfig {
+    /// Pause / resume.
+    pub pause: KeyCode,
+    /// One tick while paused.
+    pub step: KeyCode,
+    /// Restart with the same seed.
+    pub reset: KeyCode,
+}
+
+/// `[stats]`: chart sampling.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct StatsConfig {
+    /// Simulated seconds between two chart points.
+    pub sample_interval: f64,
+    /// Chart points kept.
+    pub history: usize,
+    /// Seconds over which the delivery rate is averaged.
+    pub rate_window: f64,
 }
 
 /// `[simulation]`: what to simulate and how fast.
@@ -103,6 +195,8 @@ pub struct SimulationConfig {
     pub seed: Option<u64>,
     /// Fixed simulation steps per second at speed ×1.
     pub ticks_per_second: f64,
+    /// Initial speed multiplier.
+    pub speed: f64,
     /// Whether the simulation starts paused.
     pub start_paused: bool,
 }

@@ -273,3 +273,15 @@ fn double_bridge_prefers_the_short_route() {
     assert!(short > 2.0 * long, "short {short}, long {long}");
     assert!(sim.stats().delivered > 0);
 }
+
+#[test]
+fn reset_with_seed_changes_the_run() {
+    let mut sim = Simulation::new(corridor(), CELL, params(), Some(SEED)).unwrap();
+    run(&mut sim, 2.0);
+    let first = sim.ants().to_vec();
+    sim.reset_with_seed(Some(SEED + 1));
+    assert_eq!(sim.seed(), SEED + 1);
+    assert_eq!(sim.time(), 0.0);
+    run(&mut sim, 2.0);
+    assert_ne!(sim.ants().to_vec(), first);
+}

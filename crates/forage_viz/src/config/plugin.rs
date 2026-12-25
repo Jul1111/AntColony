@@ -2,7 +2,13 @@
 
 use bevy::prelude::*;
 
+use forage_core::ForageParams;
+
 use super::AppConfig;
+
+/// Simulation parameters as written in the configuration (the panel's "Defaults").
+#[derive(Resource, Debug, Clone, PartialEq)]
+pub struct DefaultParams(pub ForageParams);
 
 /// Inserts every configuration section as its own resource, so each plugin
 /// depends only on the section it reads.
@@ -20,9 +26,13 @@ impl ConfigPlugin {
 impl Plugin for ConfigPlugin {
     fn build(&self, app: &mut App) {
         let config = self.config.clone();
+        let defaults = DefaultParams(config.forage_params());
         app.insert_resource(ClearColor(config.theme.background.into()))
             .insert_resource(config.ui)
             .insert_resource(config.theme)
+            .insert_resource(defaults)
+            .insert_resource(config.keys)
+            .insert_resource(config.stats)
             .insert_resource(config.simulation)
             .insert_resource(config.render);
     }

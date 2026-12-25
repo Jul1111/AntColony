@@ -8,6 +8,7 @@ pub mod input;
 pub mod maps;
 pub mod scene;
 pub mod simulation;
+pub mod stats;
 pub mod ui;
 
 use bevy::prelude::*;
@@ -19,6 +20,7 @@ use input::InputPlugin;
 use maps::MapError;
 use scene::ScenePlugin;
 use simulation::{Sim, SimulationPlugin};
+use stats::StatsPlugin;
 use ui::UiPlugin;
 
 /// Why the application could not start.
@@ -53,6 +55,12 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
     // ConfigPlugin first: the other plugins read its resources while building.
     .add_plugins(ConfigPlugin::new(config))
     .insert_resource(sim)
-    .add_plugins((InputPlugin, SimulationPlugin, ScenePlugin, UiPlugin));
+    .add_plugins((
+        InputPlugin,
+        SimulationPlugin,
+        StatsPlugin,
+        ScenePlugin,
+        UiPlugin,
+    ));
     Ok(app)
 }
