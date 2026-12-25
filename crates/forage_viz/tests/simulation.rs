@@ -1,0 +1,83 @@
+//! Map loading and the simulation plugin, run headless.
+
+use std::time::Duration;
+
+use bevy::prelude::*;
+use bevy::time::TimeUpdateStrategy;
+use forage_viz::config::AppConfig;
+use forage_viz::maps::{self, MapError};
+use forage_viz::simulation::{Sim, SimulationPlugin};
+use forage_viz::StartupError;
+
+#[test]
+fn every_bundled_map_loads_and_builds() {
+    let config = AppConfig::embedded().unwrap();
+    for name in maps::bundled_names() {
+        let map = maps::load(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        map.build(config.world.cell_size)
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+    }
+}
+
+#[test]
+fn unknown_map_name_lists_the_bundled_maps() {
+    let error = maps::load("nowhere").unwrap_err();
+    assert!(matches!(error, MapError::Unknown(_)));
+    assert!(error.to_string().contains("double_bridge"), "{error}");
+}
+
+#[test]
+fn map_file_is_loaded_from_its_path() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../maps/maze.toml");
+    assert_eq!(maps::load(path).unwrap().name, "Maze");
+    assert!(matches!(
+        maps::load("missing/map.toml"),
+        Err(MapError::Io { .. })
+    ));
+}
+
+#[test]
+fn unknown_map_stops_the_startup() {
+    let mut config = AppConfig::embedded().unwrap();
+    config.simulation.map = "unknown".into();
+    assert!(matches!(
+        Sim::from_config(&config),
+        Err(StartupError::Map(MapError::Unknown(_)))
+    ));
+}
+
+fn headless_app(config: &AppConfig) -> App {
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins)
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            100,
+        )))
+        .insert_resource(config.simulation.clone())
+        .insert_resource(Sim::from_config(config).unwrap())
+        .add_plugins(SimulationPlugin);
+    app
+}
+
+#[test]
+fn plugin_steps_the_simulation_at_the_fixed_rate() {
+    let config = AppConfig::embedded().unwrap();
+    let mut app = headless_app(&config);
+    for _ in 0..11 {
+        app.update();
+    }
+    // 10 frames of 100 ms after the first update: 1 s of simulated time.
+    let time = app.world().resource::<Sim>().time();
+    assert!((time - 1.0).abs() < 0.05, "simulated {time} s");
+    assert!(!app.world().resource::<Sim>().ants().is_empty());
+}
+
+#[test]
+fn start_paused_keeps_the_simulation_still() {
+    let mut config = AppConfig::embedded().unwrap();
+    config.simulation.start_paused = true;
+    let mut app = headless_app(&config);
+    for _ in 0..5 {
+        app.update();
+    }
+    assert_eq!(app.world().resource::<Sim>().time(), 0.0);
+}

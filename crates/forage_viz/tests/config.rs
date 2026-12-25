@@ -46,3 +46,25 @@ fn missing_file_reports_its_path() {
     assert!(matches!(error, ConfigError::Io { .. }));
     assert!(error.to_string().contains("does/not/exist.toml"));
 }
+
+#[test]
+fn simulation_parameters_are_validated() {
+    let text = with("speed = 60.0", "speed = -1.0");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("ants.speed"), "{error}");
+}
+
+#[test]
+fn seed_is_optional() {
+    let config = AppConfig::embedded().unwrap();
+    assert_eq!(config.simulation.seed, None);
+    let text = with("# seed = 42", "seed = 42");
+    assert_eq!(parse(&text).unwrap().simulation.seed, Some(42));
+}
+
+#[test]
+fn render_opacity_is_bounded() {
+    let text = with("empty_food_opacity = 0.25", "empty_food_opacity = 1.5");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("empty_food_opacity"), "{error}");
+}

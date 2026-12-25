@@ -91,3 +91,42 @@ pub struct UiConfig {
     /// Widget look.
     pub style: UiStyle,
 }
+
+/// `[simulation]`: what to simulate and how fast.
+#[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct SimulationConfig {
+    /// Bundled map name, or path to a map file.
+    pub map: String,
+    /// Seed of the random generator; drawn at startup when absent.
+    #[serde(default)]
+    pub seed: Option<u64>,
+    /// Fixed simulation steps per second at speed ×1.
+    pub ticks_per_second: f64,
+    /// Whether the simulation starts paused.
+    pub start_paused: bool,
+}
+
+/// `[world]`: grid resolution.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorldConfig {
+    /// Side of a pheromone / wall cell, in world units.
+    pub cell_size: f32,
+}
+
+/// `[render]`: sizes and scales of the scene.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct RenderConfig {
+    /// Space kept around the world, in logical pixels.
+    pub margin: f32,
+    /// Ant length, in world units.
+    pub ant_length: f32,
+    /// Ant width, in world units.
+    pub ant_width: f32,
+    /// Pheromone level drawn at full color.
+    pub pheromone_intensity: f32,
+    /// Opacity of a nearly exhausted food source (a full one is opaque).
+    pub empty_food_opacity: f32,
+}

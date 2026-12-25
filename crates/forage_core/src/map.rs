@@ -131,6 +131,7 @@ impl Map {
                     position: f.position,
                     radius: f.radius,
                     amount: f.amount,
+                    capacity: f.amount,
                 })
                 .collect(),
         );

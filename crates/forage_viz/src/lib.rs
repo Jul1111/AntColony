@@ -5,17 +5,39 @@
 
 pub mod config;
 pub mod input;
+pub mod maps;
+pub mod scene;
+pub mod simulation;
 pub mod ui;
 
 use bevy::prelude::*;
 use bevy::window::WindowResolution;
+use thiserror::Error;
 
-use config::{AppConfig, ConfigPlugin};
+use config::{AppConfig, ConfigError, ConfigPlugin};
 use input::InputPlugin;
+use maps::MapError;
+use scene::ScenePlugin;
+use simulation::{Sim, SimulationPlugin};
 use ui::UiPlugin;
 
+/// Why the application could not start.
+#[derive(Debug, Error)]
+pub enum StartupError {
+    /// The configuration file is missing or invalid.
+    #[error(transparent)]
+    Config(#[from] ConfigError),
+    /// The map could not be loaded.
+    #[error(transparent)]
+    Map(#[from] MapError),
+    /// The map or the parameters cannot be simulated.
+    #[error("{0}")]
+    Simulation(#[from] forage_core::ForageError),
+}
+
 /// Builds the Bevy application from a loaded configuration.
-pub fn build_app(config: AppConfig) -> App {
+pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
+    let sim = Sim::from_config(&config)?;
     let mut resolution = WindowResolution::default();
     resolution.set(config.window.width, config.window.height);
     let window = Window {
@@ -30,6 +52,7 @@ pub fn build_app(config: AppConfig) -> App {
     }))
     // ConfigPlugin first: the other plugins read its resources while building.
     .add_plugins(ConfigPlugin::new(config))
-    .add_plugins((InputPlugin, UiPlugin));
-    app
+    .insert_resource(sim)
+    .add_plugins((InputPlugin, SimulationPlugin, ScenePlugin, UiPlugin));
+    Ok(app)
 }
