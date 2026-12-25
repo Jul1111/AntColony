@@ -118,3 +118,10 @@ fn startup_palette_must_exist() {
 fn ten_palettes_ship_by_default() {
     assert_eq!(AppConfig::embedded().unwrap().theme.palettes.len(), 10);
 }
+
+#[test]
+fn ant_sprite_size_must_be_a_power_of_two() {
+    let text = with("ant_sprite_pixels = 64", "ant_sprite_pixels = 48");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("ant_sprite_pixels"), "{error}");
+}

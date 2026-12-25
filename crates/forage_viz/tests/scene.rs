@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 use forage_viz::config::{AppConfig, PanelSide, UiConfig};
-use forage_viz::scene::{ant_triangle, fit_world, pheromone_pixel, FieldColors};
+use forage_viz::scene::{fit_world, pheromone_pixel, FieldColors};
 
 fn panel(side: PanelSide, width: f32) -> UiConfig {
     UiConfig {
@@ -74,16 +74,6 @@ fn opacity_follows_the_stronger_field() {
     let weak = pheromone_pixel(0.1, 0.0, &colors())[3];
     let strong = pheromone_pixel(0.4, 0.0, &colors())[3];
     assert!(0 < weak && weak < strong && strong < 255);
-}
-
-#[test]
-fn ant_triangle_points_along_its_heading() {
-    let [tip, left, right] = ant_triangle(Vec2::new(10.0, 10.0), 0.0, 4.0, 2.0);
-    assert_eq!(tip, Vec2::new(12.0, 10.0));
-    assert_eq!(left, Vec2::new(8.0, 11.0));
-    assert_eq!(right, Vec2::new(8.0, 9.0));
-    let [tip, ..] = ant_triangle(Vec2::ZERO, std::f32::consts::FRAC_PI_2, 4.0, 2.0);
-    assert!(tip.abs_diff_eq(Vec2::new(0.0, 2.0), 1e-6));
 }
 
 #[test]
@@ -187,5 +177,119 @@ mod glow {
         assert!((dark.lightness - 0.12).abs() < 1e-4);
         assert!((light.lightness - 0.34).abs() < 1e-4);
         assert!(light.saturation <= 0.35 * 0.4 + 1e-4, "stays grey");
+    }
+}
+
+mod sprites {
+    use bevy::prelude::*;
+    use forage_viz::scene::{
+        ant_atlas, ant_quad, frame_uv, quad_side, walk_frame, AntColors, FRAMES, ROWS,
+    };
+
+    fn colors(glow: f32) -> AntColors {
+        AntColors {
+            body: Srgba::WHITE,
+            crumb: Srgba::rgb(1.0, 0.5, 0.0),
+            glow,
+        }
+    }
+
+    /// Pixel at (`x`, `y`) of the base level.
+    fn pixel(image: &Image, x: usize, y: usize) -> [u8; 4] {
+        let width = image.width() as usize;
+        let at = (y * width + x) * 4;
+        image.data.as_ref().unwrap()[at..at + 4].try_into().unwrap()
+    }
+
+    #[test]
+    fn atlas_has_every_frame_and_mipmaps() {
+        let image = ant_atlas(colors(0.5), 64);
+        assert_eq!(image.width() as usize, 64 * FRAMES);
+        assert_eq!(image.height() as usize, 64 * ROWS);
+        // 64, 32, 16, 8, 4 pixels per frame.
+        assert_eq!(image.texture_descriptor.mip_level_count, 5);
+        let base = 64 * FRAMES * 64 * ROWS * 4;
+        let total: usize = (0..5).map(|l| base >> (2 * l)).sum();
+        assert_eq!(image.data.as_ref().unwrap().len(), total);
+    }
+
+    #[test]
+    fn frames_show_an_ant_in_the_middle_and_nothing_in_the_corners() {
+        let image = ant_atlas(colors(0.0), 64);
+        for frame in 0..FRAMES {
+            let (ox, oy) = (frame * 64, 0);
+            assert_eq!(
+                pixel(&image, ox + 26, oy + 32)[3],
+                255,
+                "thorax of frame {frame}"
+            );
+            assert_eq!(
+                pixel(&image, ox + 1, oy + 1)[3],
+                0,
+                "corner of frame {frame}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_the_carrying_row_has_a_crumb() {
+        let image = ant_atlas(colors(0.0), 64);
+        // Crumb centre: x = 15.5 sprite units right of the centre, 64/48 px per unit.
+        let x = 32 + (15.5 * 64.0 / 48.0) as usize;
+        let crumb = pixel(&image, x, 64 + 32);
+        assert_eq!(crumb[3], 255);
+        assert!(crumb[1] < 200 && crumb[0] > 240, "crumb color: {crumb:?}");
+        assert!(pixel(&image, x, 32)[3] < 255, "plain row has no crumb");
+    }
+
+    #[test]
+    fn halo_follows_glow() {
+        let dim = ant_atlas(colors(0.0), 64);
+        let bright = ant_atlas(colors(1.0), 64);
+        // Just outside the abdomen (x = -9 ± 7 units, y = 0), off the legs.
+        let (x, y) = (32 - (17.5 * 64.0 / 48.0) as usize, 32);
+        assert_eq!(
+            dim.data.as_ref().unwrap().len(),
+            bright.data.as_ref().unwrap().len()
+        );
+        assert!(pixel(&bright, x, y)[3] > pixel(&dim, x, y)[3]);
+    }
+
+    #[test]
+    fn walk_frames_cycle_and_differ_between_ants() {
+        let frames: Vec<usize> = (0..60)
+            .map(|i| walk_frame(f64::from(i) * 0.01, 20.0, 2.5, 0))
+            .collect();
+        assert!(frames.iter().all(|&f| f < FRAMES));
+        assert!(
+            (0..FRAMES).all(|f| frames.contains(&f)),
+            "every frame is used"
+        );
+        let at_start: Vec<usize> = (0..12).map(|i| walk_frame(0.0, 20.0, 2.5, i)).collect();
+        assert!(
+            at_start.windows(2).any(|w| w[0] != w[1]),
+            "ants are out of step"
+        );
+        assert_eq!(walk_frame(3.0, 20.0, 2.5, 4), walk_frame(3.0, 20.0, 2.5, 4));
+    }
+
+    #[test]
+    fn quad_is_centred_and_rotated() {
+        let side = quad_side(5.0);
+        assert!(side > 5.0, "the frame is larger than the body");
+        let corners = ant_quad(Vec2::new(10.0, 20.0), std::f32::consts::FRAC_PI_2, side);
+        let centre = corners.iter().copied().sum::<Vec2>() / 4.0;
+        assert!((centre - Vec2::new(10.0, 20.0)).length() < 1e-4);
+        // Pointing up: the right edge of the sprite (x+) is on top.
+        assert!(corners[1].y > 20.0 && corners[2].y > 20.0);
+    }
+
+    #[test]
+    fn uv_rects_tile_the_atlas() {
+        let (min, max) = frame_uv(FRAMES - 1, ROWS - 1);
+        assert!((max - Vec2::ONE).length() < 1e-6);
+        let (min0, _) = frame_uv(0, 0);
+        assert_eq!(min0, Vec2::ZERO);
+        assert!(min.x > 0.8 && min.y == 0.5);
     }
 }

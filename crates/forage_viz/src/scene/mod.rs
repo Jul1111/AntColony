@@ -3,6 +3,7 @@
 //! Everything is placed in world units (origin at the bottom-left corner of the
 //! map, y up); the camera frames the world next to the control panel.
 
+mod ant_atlas;
 mod ants;
 mod camera;
 mod field;
@@ -10,7 +11,9 @@ mod markers;
 mod palette;
 mod shapes;
 
-pub use ants::ant_triangle;
+pub use ant_atlas::{
+    ant_atlas, ant_quad, frame_uv, quad_side, walk_frame, AntColors, FRAMES, ROWS,
+};
 pub use camera::fit_world;
 pub use field::{pheromone_pixel, wall_distance, wall_pixel, FieldColors, PheromoneLayers};
 pub use markers::{draw_food, draw_nest};
@@ -65,6 +68,7 @@ impl Plugin for ScenePlugin {
                     markers::update,
                     palette::apply_background,
                     ants::update,
+                    ants::update_atlas,
                 ),
             );
     }
