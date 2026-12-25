@@ -6,8 +6,9 @@ mod theme;
 
 pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
-    Bounds, EditTool, EditorConfig, KeysConfig, PanelSide, RenderConfig, SimulationConfig, Sliders,
-    Span, StatsConfig, UiConfig, UiStyle, WindowConfig, WorldConfig,
+    Bounds, EditTool, EditorConfig, EmptyMapConfig, KeysConfig, MapsConfig, PanelSide,
+    RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle, WindowConfig,
+    WorldConfig,
 };
 pub use theme::{HexColor, Theme};
 
@@ -89,6 +90,8 @@ pub struct AppConfig {
     pub stats: StatsConfig,
     /// `[editor]`.
     pub editor: EditorConfig,
+    /// `[maps]`.
+    pub maps: MapsConfig,
     /// `[world]`.
     pub world: WorldConfig,
     /// `[ants]`.
@@ -154,6 +157,9 @@ impl AppConfig {
             ("stats.sample_interval", self.stats.sample_interval as f32),
             ("stats.rate_window", self.stats.rate_window as f32),
             ("world.cell_size", self.world.cell_size),
+            ("maps.empty.width", self.maps.empty.width),
+            ("maps.empty.height", self.maps.empty.height),
+            ("maps.empty.nest_radius", self.maps.empty.nest_radius),
             (
                 "simulation.ticks_per_second",
                 self.simulation.ticks_per_second as f32,

@@ -7,7 +7,7 @@ use crate::ant::{Ant, AntState};
 use crate::behavior::{perceived_target, sense, steer, steer_toward, walk};
 use crate::edit::Edit;
 use crate::error::{positive, ForageError, ForageResult};
-use crate::map::Map;
+use crate::map::{FoodSpec, Map, NestSpec, Shape};
 use crate::params::ForageParams;
 use crate::pheromone::{Pheromone, PheromoneField};
 use crate::world::{FoodSource, World};
@@ -186,6 +186,36 @@ impl Simulation {
             if let Some((fx, fy)) = walls.nearest_free(x, y) {
                 ant.position = walls.cell_center(fx, fy);
             }
+        }
+    }
+
+    /// The map as edited so far (what [`Simulation::reset`] restarts from), named `name`.
+    ///
+    /// Walls are saved as one [`Shape::Cells`] block; food sources are full.
+    pub fn edited_map(&self, name: impl Into<String>) -> Map {
+        let base = &self.base;
+        Map {
+            name: name.into(),
+            width: base.size().x,
+            height: base.size().y,
+            nest: NestSpec {
+                position: base.nest.position,
+                radius: base.nest.radius,
+            },
+            food: base
+                .food
+                .iter()
+                .map(|f| FoodSpec {
+                    position: f.position,
+                    radius: f.radius,
+                    amount: f.capacity,
+                })
+                .collect(),
+            walls: if base.walls().cells().iter().any(|&w| w) {
+                vec![Shape::from_walls(base.walls())]
+            } else {
+                Vec::new()
+            },
         }
     }
 

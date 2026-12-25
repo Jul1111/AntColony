@@ -6,9 +6,9 @@
 //! Other plugins never change the simulation directly: they send [`SimCommand`]s.
 
 use bevy::prelude::*;
-use forage_core::{Edit, ForageParams, Simulation};
+use forage_core::{Edit, ForageParams, Map, Simulation};
 
-use crate::config::{AppConfig, SimulationConfig};
+use crate::config::{AppConfig, SimulationConfig, WorldConfig};
 use crate::{maps, StartupError};
 
 /// The running simulation.
@@ -48,7 +48,14 @@ pub enum SimCommand {
     Edit(Edit),
     /// Drop every edit and restart from the original map.
     RevertMap,
+    /// Replace the map, keeping the current parameters. The map must build
+    /// with `[world] cell_size` (the maps plugin checks it before sending).
+    LoadMap(Map),
 }
+
+/// Sent after the simulation switched to another map.
+#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MapChanged;
 
 /// Steps [`Sim`] at `[simulation] ticks_per_second` and applies [`SimCommand`]s.
 ///
@@ -64,6 +71,7 @@ impl Plugin for SimulationPlugin {
             .ticks_per_second;
         app.insert_resource(Time::<Fixed>::from_hz(ticks_per_second))
             .add_message::<SimCommand>()
+            .add_message::<MapChanged>()
             .add_systems(Startup, apply_start_settings)
             .add_systems(FixedUpdate, step)
             .add_systems(Update, apply_commands);
@@ -82,6 +90,9 @@ fn apply_commands(
     mut sim: ResMut<Sim>,
     mut time: ResMut<Time<Virtual>>,
     fixed: Res<Time<Fixed>>,
+    config: Res<SimulationConfig>,
+    world: Res<WorldConfig>,
+    mut changed: MessageWriter<MapChanged>,
 ) {
     for command in commands.read() {
         match command {
@@ -107,6 +118,16 @@ fn apply_commands(
                 }
             }
             SimCommand::RevertMap => sim.revert_map(),
+            SimCommand::LoadMap(map) => {
+                let params = sim.params().clone();
+                match Simulation::new(map.clone(), world.cell_size, params, config.seed) {
+                    Ok(simulation) => {
+                        sim.0 = simulation;
+                        changed.write(MapChanged);
+                    }
+                    Err(error) => warn!("cannot load map `{}`: {error}", map.name),
+                }
+            }
         }
     }
 }

@@ -285,3 +285,24 @@ Format: `D-<number> — <title>` · date · status.
   a base world lets a hand-drawn map be replayed with several seeds.
 - **Alternatives:** reset dropping every edit; removing ants caught in walls;
   camera zoom and pan (left for later).
+
+## D-26 — Map selection, saving and empty maps
+2026-12-25 · Accepted
+
+- **Decision:**
+  - The panel lists the bundled maps, then the `.toml` files of `[maps] directory`, with a
+    "Refresh" button. A file named like a bundled map is listed once, as the bundled map.
+  - "New empty" starts a map of `[maps.empty]` size with only the nest in the middle.
+  - "Save as" writes the edited map to the maps directory. It never overwrites a file and
+    refuses bundled names.
+  - Painted walls are saved as a new wall kind, `cells`: run lengths alternating free and
+    wall cells, top row first. Food sources are saved full.
+  - A `MapsPlugin` does all the file access and reports the outcome in `MapStatus`. It
+    replaces the map through `SimCommand::LoadMap`; the simulation keeps the current
+    parameters and restarts with the configured seed, or a random one.
+  - The `MapChanged` message makes the scene rebuild its textures and nest; the camera,
+    food discs and statistics adapt by themselves.
+- **Why:** file access stays out of the simulation and the UI; `cells` stores any painted
+  shape exactly, in plain TOML; never overwriting protects the bundled and user maps.
+- **Alternatives:** a native file dialog (extra dependency); exporting walls as shapes
+  (lossy for painted cells); resetting parameters on each map change.

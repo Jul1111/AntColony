@@ -33,6 +33,8 @@ impl Plugin for ConfigPlugin {
             .insert_resource(defaults)
             .insert_resource(config.keys)
             .insert_resource(config.editor)
+            .insert_resource(config.maps)
+            .insert_resource(config.world)
             .insert_resource(config.stats)
             .insert_resource(config.simulation)
             .insert_resource(config.render);

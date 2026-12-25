@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use forage_core::{Grid, Pheromone};
 
-use super::layer;
+use super::{layer, MapScoped};
 use crate::config::{RenderConfig, Theme};
 use crate::simulation::Sim;
 
@@ -75,14 +75,17 @@ pub(super) fn spawn(
 ) {
     let grid = sim.field(Pheromone::Home).grid();
     let pheromones = images.add(blank_image(grid));
-    commands.spawn(grid_sprite(grid, pheromones.clone(), layer::PHEROMONES));
+    commands.spawn((
+        MapScoped,
+        grid_sprite(grid, pheromones.clone(), layer::PHEROMONES),
+    ));
     commands.insert_resource(PheromoneImage(pheromones));
 
     let walls = sim.world().walls();
     let mut image = blank_image(walls);
     fill_walls(&mut image, walls, &theme);
     let handle = images.add(image);
-    commands.spawn(grid_sprite(walls, handle.clone(), layer::WALLS));
+    commands.spawn((MapScoped, grid_sprite(walls, handle.clone(), layer::WALLS)));
     commands.insert_resource(WallsImage {
         handle,
         revision: sim.walls_revision(),
@@ -133,6 +136,10 @@ pub(super) fn update_pheromones(
     let Some(data) = image.data.as_mut() else {
         return;
     };
+    if data.len() != width * height * 4 {
+        // The map just changed: the new image is not in place yet.
+        return;
+    }
     for row in 0..height {
         // Image rows go top to bottom, grid rows bottom to top.
         let y = height - 1 - row;
@@ -167,6 +174,9 @@ fn fill_rows<T>(image: &mut Image, grid: &Grid<T>, pixel: impl Fn(&T) -> [u8; 4]
     let Some(data) = image.data.as_mut() else {
         return;
     };
+    if data.len() != width * height * 4 {
+        return;
+    }
     for row in 0..height {
         let y = height - 1 - row;
         for x in 0..width {

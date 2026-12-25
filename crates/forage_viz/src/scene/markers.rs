@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use super::layer;
+use super::{layer, MapScoped};
 use crate::config::{RenderConfig, Theme};
 use crate::simulation::Sim;
 
@@ -26,6 +26,7 @@ pub(super) fn spawn_nest(
 ) {
     let nest = &sim.world().nest;
     commands.spawn((
+        MapScoped,
         NestView,
         Mesh2d(meshes.add(Circle::new(nest.radius))),
         MeshMaterial2d(materials.add(Color::from(theme.nest))),

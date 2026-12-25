@@ -1,5 +1,7 @@
 //! One struct per configuration section, plus reusable value types.
 
+use std::path::PathBuf;
+
 use bevy::prelude::{KeyCode, Resource};
 use serde::Deserialize;
 
@@ -213,7 +215,7 @@ pub struct SimulationConfig {
 }
 
 /// `[world]`: grid resolution.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Resource)]
 #[serde(deny_unknown_fields)]
 pub struct WorldConfig {
     /// Side of a pheromone / wall cell, in world units.
@@ -262,4 +264,26 @@ pub struct EditorConfig {
     pub food_radius: f32,
     /// Units in a new food source.
     pub food_amount: u32,
+}
+
+/// `[maps]`: where maps are listed and saved.
+#[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct MapsConfig {
+    /// Folder scanned for `.toml` maps, and where "Save as" writes.
+    pub directory: PathBuf,
+    /// Size of a "New empty" map.
+    pub empty: EmptyMapConfig,
+}
+
+/// `[maps.empty]`: the "New empty" map.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EmptyMapConfig {
+    /// Width, in world units.
+    pub width: f32,
+    /// Height, in world units.
+    pub height: f32,
+    /// Nest radius, in world units.
+    pub nest_radius: f32,
 }

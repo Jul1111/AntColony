@@ -14,6 +14,12 @@ pub use field::{pheromone_pixel, FieldColors, PheromoneLayers};
 
 use bevy::prelude::*;
 
+use crate::simulation::MapChanged;
+
+/// Entities that depend on the map (grid textures, nest): rebuilt on [`MapChanged`].
+#[derive(Component)]
+struct MapScoped;
+
 /// Draw order, back to front.
 mod layer {
     pub const PHEROMONES: f32 = 0.0;
@@ -41,6 +47,12 @@ impl Plugin for ScenePlugin {
             )
             .add_systems(
                 Update,
+                (despawn_map_scoped, field::spawn, markers::spawn_nest)
+                    .chain()
+                    .run_if(on_message::<MapChanged>),
+            )
+            .add_systems(
+                Update,
                 (
                     camera::fit,
                     field::update_pheromones,
@@ -50,5 +62,11 @@ impl Plugin for ScenePlugin {
                     ants::update,
                 ),
             );
+    }
+}
+
+fn despawn_map_scoped(mut commands: Commands, scoped: Query<Entity, With<MapScoped>>) {
+    for entity in &scoped {
+        commands.entity(entity).despawn();
     }
 }
