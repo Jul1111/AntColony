@@ -78,6 +78,29 @@ pub trait AcoVariant: Debug + Send + Sync {
     fn on_reset(&self, _pheromones: &mut PheromoneMatrix) {}
 }
 
+/// Identifies a variant without its parameters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VariantKind {
+    /// Ant Colony System.
+    Acs,
+    /// MAX-MIN Ant System.
+    MaxMin,
+}
+
+impl VariantKind {
+    /// Every known variant, in display order.
+    pub const ALL: [Self; 2] = [Self::Acs, Self::MaxMin];
+
+    /// Human readable name.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Acs => "Ant Colony System",
+            Self::MaxMin => "MAX-MIN Ant System",
+        }
+    }
+}
+
 /// Declarative description of a variant, loaded from configuration.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -101,6 +124,14 @@ pub enum VariantConfig {
 }
 
 impl VariantConfig {
+    /// Which variant this configures.
+    pub fn kind(&self) -> VariantKind {
+        match self {
+            Self::Acs { .. } => VariantKind::Acs,
+            Self::MaxMin { .. } => VariantKind::MaxMin,
+        }
+    }
+
     /// Checks the variant parameters.
     pub fn validate(&self) -> AcoResult<()> {
         match self {

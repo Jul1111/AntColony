@@ -154,6 +154,16 @@ impl UiRanges {
     }
 }
 
+/// `[ui.style]`: widget look.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UiStyle {
+    /// Widget corner radius, in pixels.
+    pub corner_radius: f32,
+    /// Spacing between widgets, in pixels.
+    pub item_spacing: f32,
+}
+
 /// `[ui]`: control panel layout.
 #[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
 #[serde(deny_unknown_fields)]
@@ -164,6 +174,10 @@ pub struct UiConfig {
     pub panel_width: f32,
     /// Iterations shown on the convergence chart.
     pub history_window: usize,
+    /// Convergence chart height, in logical pixels.
+    pub chart_height: f32,
+    /// Widget look.
+    pub style: UiStyle,
     /// Slider bounds.
     pub ranges: UiRanges,
 }

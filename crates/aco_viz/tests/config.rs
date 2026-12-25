@@ -58,3 +58,37 @@ fn missing_file_reports_its_path() {
     assert!(matches!(error, ConfigError::Io { .. }));
     assert!(error.to_string().contains("does/not/exist.toml"));
 }
+
+#[test]
+fn active_variant_comes_from_its_preset() {
+    let text = with("variant = \"acs\"", "variant = \"max_min\"");
+    let config = parse(&text).unwrap();
+    assert_eq!(
+        config.colony_params().variant.kind(),
+        aco_core::VariantKind::MaxMin
+    );
+}
+
+#[test]
+fn invalid_inactive_preset_is_rejected() {
+    // MAX-MIN is not active, but its preset must still be valid.
+    let text = with("tau_min = 0.001", "tau_min = 5.0");
+    assert!(matches!(parse(&text), Err(ConfigError::Invalid { .. })));
+}
+
+#[test]
+fn presets_remember_edited_values() {
+    use aco_core::{VariantConfig, VariantKind};
+    let mut presets = AppConfig::embedded().unwrap().variants;
+    presets.remember(&VariantConfig::Acs {
+        q0: 0.42,
+        local_evaporation: 0.2,
+    });
+    assert_eq!(
+        presets.get(VariantKind::Acs),
+        VariantConfig::Acs {
+            q0: 0.42,
+            local_evaporation: 0.2
+        }
+    );
+}

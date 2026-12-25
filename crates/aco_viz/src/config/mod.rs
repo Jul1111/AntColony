@@ -1,20 +1,22 @@
 //! Application configuration: loading, validation and Bevy resources.
 
+mod colony;
 mod plugin;
 mod sections;
 mod theme;
 
+pub use colony::{AcsPreset, ColonySection, MaxMinPreset, VariantPresets};
 pub use plugin::{ColonySettings, ConfigPlugin, InstanceSettings};
 pub use sections::{
     Bounds, KeysConfig, PanelSide, RenderConfig, SimulationConfig, Span, UiConfig, UiRanges,
-    WindowConfig,
+    UiStyle, WindowConfig,
 };
 pub use theme::{HexColor, Theme};
 
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use aco_core::{ColonyParams, InstanceConfig};
+use aco_core::{ColonyParams, InstanceConfig, VariantKind};
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -80,7 +82,9 @@ pub struct AppConfig {
     /// `[instance]`.
     pub instance: InstanceConfig,
     /// `[colony]`.
-    pub colony: ColonyParams,
+    pub colony: ColonySection,
+    /// `[variants]`.
+    pub variants: VariantPresets,
     /// `[simulation]`.
     pub simulation: SimulationConfig,
     /// `[render]`.
@@ -94,6 +98,11 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
+    /// Colony parameters at startup: `[colony]` with its active `[variants]` preset.
+    pub fn colony_params(&self) -> ColonyParams {
+        self.colony.to_params(&self.variants)
+    }
+
     /// Parses and validates the embedded default configuration.
     pub fn embedded() -> Result<Self, ConfigError> {
         Self::parse(DEFAULT_CONFIG, ConfigOrigin::Embedded)
@@ -131,9 +140,15 @@ impl AppConfig {
 
     /// Checks values serde cannot check by itself.
     pub fn validate(&self) -> Result<(), String> {
-        self.colony
+        self.colony_params()
             .validate()
             .map_err(|e| format!("[colony] {e}"))?;
+        for kind in VariantKind::ALL {
+            self.variants
+                .get(kind)
+                .validate()
+                .map_err(|e| format!("[variants] {e}"))?;
+        }
         self.instance
             .validate()
             .map_err(|e| format!("[instance] {e}"))?;
@@ -158,6 +173,7 @@ impl AppConfig {
                 f64::from(self.render.best_tour_width),
             ),
             ("ui.panel_width", f64::from(self.ui.panel_width)),
+            ("ui.chart_height", f64::from(self.ui.chart_height)),
         ];
         if let Some((name, _)) = positive.iter().find(|(_, v)| !(v.is_finite() && *v > 0.0)) {
             return Err(format!("{name} must be a finite number > 0"));
@@ -171,6 +187,9 @@ impl AppConfig {
         }
         if !(0.0..=1.0).contains(&self.render.edge_visibility_threshold) {
             return Err("render.edge_visibility_threshold must be in [0, 1]".into());
+        }
+        if self.ui.style.corner_radius < 0.0 || self.ui.style.item_spacing < 0.0 {
+            return Err("ui.style values must be >= 0".into());
         }
         if self.ui.history_window == 0 {
             return Err("ui.history_window must be at least 1".into());

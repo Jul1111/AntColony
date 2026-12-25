@@ -43,4 +43,6 @@ pub struct Theme {
     pub text: HexColor,
     /// UI accent (sliders, buttons, chart).
     pub accent: HexColor,
+    /// Error messages.
+    pub error: HexColor,
 }

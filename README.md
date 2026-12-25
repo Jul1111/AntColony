@@ -19,6 +19,15 @@ Reference: [Algorithme de colonies de fourmis (Wikipedia)](https://fr.wikipedia.
 | `crates/aco_core` | Pure algorithm: instances, pheromones, ants, variants. No GUI dependency. |
 | `crates/aco_viz`  | Bevy application: config loading, simulation driver, rendering, UI. |
 
+## Run
+
+```sh
+cargo run --release -p aco_viz                      # embedded config/default.toml
+cargo run --release -p aco_viz -- --config my.toml  # custom config (or ACO_CONFIG=my.toml)
+```
+
+Default shortcuts (see `[keys]`): `Space` play/pause, `S` step, `R` reset, `N` new cities.
+
 ## Status
 
 Work in progress — see open pull requests.

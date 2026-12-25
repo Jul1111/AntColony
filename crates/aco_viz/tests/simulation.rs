@@ -43,7 +43,7 @@ fn moves_made(app: &App) -> usize {
 #[test]
 fn clock_runs_whole_steps_and_keeps_the_fraction() {
     let config = config();
-    let mut sim = Simulation::new(config.instance, config.colony, 10.0).unwrap();
+    let mut sim = Simulation::new(config.instance.clone(), config.colony_params(), 10.0).unwrap();
     assert_eq!(sim.advance_clock(0.25, 50), 2);
     assert!((sim.clock_fraction() - 0.5).abs() < 1e-6);
     assert_eq!(sim.advance_clock(0.05, 50), 1);
@@ -53,7 +53,7 @@ fn clock_runs_whole_steps_and_keeps_the_fraction() {
 #[test]
 fn clock_caps_steps_per_frame_and_drops_the_backlog() {
     let config = config();
-    let mut sim = Simulation::new(config.instance, config.colony, 1000.0).unwrap();
+    let mut sim = Simulation::new(config.instance.clone(), config.colony_params(), 1000.0).unwrap();
     assert_eq!(sim.advance_clock(1.0, 50), 50);
     assert!(sim.clock_fraction() < 1.0);
 }

@@ -10,6 +10,8 @@ repository.workspace = true
 aco_core = { path = "../aco_core" }
 # `serialize` lets `KeyCode` be read straight from the TOML config.
 bevy = { workspace = true, features = ["serialize"] }
+bevy_egui = { workspace = true }
+egui_plot = { workspace = true }
 rand = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }

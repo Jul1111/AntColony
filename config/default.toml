@@ -24,18 +24,17 @@ evaporation = 0.1           # global evaporation rate (ρ)
 deposit = 1.0               # deposit factor (Q): a tour of length L deposits Q / L
 initial_pheromone = 0.01    # τ₀
 # seed = 42                 # uncomment for reproducible runs
+variant = "acs"             # active variant at startup: acs | max_min
 
-# ACO variant. `kind` = "acs" (Ant Colony System) or "max_min" (MAX-MIN Ant System).
-[colony.variant]
-kind = "acs"
+# Variant presets: values used when a variant is selected (at startup or in the UI).
+[variants.acs]              # Ant Colony System
 q0 = 0.9                    # exploitation probability
 local_evaporation = 0.1     # local evaporation rate (ξ)
 
-# [colony.variant]
-# kind = "max_min"
-# tau_min = 0.001
-# tau_max = 1.0
-# deposit_source = "iteration_best"   # iteration_best | best_so_far
+[variants.max_min]          # MAX-MIN Ant System
+tau_min = 0.001
+tau_max = 1.0
+deposit_source = "iteration_best"   # iteration_best | best_so_far
 
 [simulation]
 steps_per_second = 20.0     # one step = every ant moves to its next city
@@ -56,6 +55,12 @@ ant_fade = 0.3                          # share of the first / last step of an i
 panel_side = "right"        # left | right
 panel_width = 320.0
 history_window = 500        # iterations shown on the convergence chart
+chart_height = 180.0        # convergence chart height, in pixels
+
+# Widget look.
+[ui.style]
+corner_radius = 6.0
+item_spacing = 8.0
 
 # Slider bounds as [min, max].
 [ui.ranges]
@@ -80,6 +85,7 @@ best_tour = "#3FB950"
 panel = "#161B22"
 text = "#C9D1D9"
 accent = "#58A6FF"
+error = "#F85149"
 
 # Key names follow Bevy's `KeyCode` (Space, KeyS, ArrowUp, Digit1, ...).
 [keys]

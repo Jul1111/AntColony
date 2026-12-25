@@ -30,7 +30,8 @@ impl Plugin for ConfigPlugin {
     fn build(&self, app: &mut App) {
         let config = self.config.clone();
         app.insert_resource(ClearColor(config.theme.background.into()))
-            .insert_resource(ColonySettings(config.colony))
+            .insert_resource(ColonySettings(config.colony_params()))
+            .insert_resource(config.variants)
             .insert_resource(InstanceSettings(config.instance))
             .insert_resource(config.simulation)
             .insert_resource(config.render)
