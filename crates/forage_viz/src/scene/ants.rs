@@ -7,7 +7,8 @@ use bevy::prelude::*;
 use forage_core::AntState;
 
 use super::layer;
-use crate::config::{RenderConfig, Theme};
+use super::palette::ActivePalette;
+use crate::config::RenderConfig;
 use crate::simulation::Sim;
 
 /// Corners of an ant drawn as a triangle centred on `position`, pointing along `heading`.
@@ -43,7 +44,7 @@ pub(super) fn spawn(
         AntMesh(mesh.clone()),
         Mesh2d(mesh),
         // Vertex colors are multiplied by the material color.
-        MeshMaterial2d(materials.add(Color::WHITE)),
+        MeshMaterial2d(materials.add(super::shapes::vertex_color_material())),
         Transform::from_xyz(0.0, 0.0, layer::ANTS),
         // The mesh changes every frame: its bounding box computed at spawn is meaningless.
         NoFrustumCulling,
@@ -53,7 +54,7 @@ pub(super) fn spawn(
 
 pub(super) fn update(
     sim: Res<Sim>,
-    theme: Res<Theme>,
+    palette: Res<ActivePalette>,
     render: Res<RenderConfig>,
     view: Single<(&AntMesh, &mut Visibility)>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -70,12 +71,13 @@ pub(super) fn update(
         return;
     };
     let color = |state| {
+        // Sprites arrive in the next PR; until then the state shows as a tint.
         let color = match state {
-            AntState::Searching => theme.ant_searching,
-            AntState::Carrying => theme.ant_carrying,
-            AntState::Homing => theme.ant_homing,
+            AntState::Searching => Color::from(palette.palette.ants),
+            AntState::Carrying => Color::from(palette.palette.food),
+            AntState::Homing => Color::from(palette.palette.ants).with_alpha(0.6),
         };
-        LinearRgba::from(Color::from(color)).to_f32_array()
+        LinearRgba::from(color).to_f32_array()
     };
     let mut positions = Vec::with_capacity(ants.len() * 3);
     let mut colors = Vec::with_capacity(ants.len() * 3);

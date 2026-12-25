@@ -46,19 +46,116 @@ reset = "KeyR"
 
 # Colors as #RRGGBB or #RRGGBBAA.
 [theme]
-background = "#0E1117"
-panel = "#161B22"
-text = "#C9D1D9"
-accent = "#58A6FF"
-error = "#F85149"
-wall = "#30363D"
-nest = "#D29922"
-food = "#3FB950"
-home_pheromone = "#1F6FEB66"   # translucent: keeps food trails in front
-food_pheromone = "#2EA043"
-ant_searching = "#E6EDF3"
-ant_carrying = "#56D364"
-ant_homing = "#8B949E"
+panel = "#1C1E23"
+text = "#D8DBE2"
+accent = "#FFB547"
+error = "#FF6B6B"
+palette = "Graphite · Amber"   # one of the palettes below
+background_grey = 45.0         # 0 = dark grey .. 100 = mid grey
+glow = 0.6                     # 0 = none .. 1 = strong
+
+# Scene palettes: pheromone trails, food, walls, nest, ants, UI accent, and the
+# background hue (its lightness comes from background_grey).
+
+[[theme.palettes]]
+name = "Graphite · Amber"
+home = "#6FA8FF"
+food = "#FFB547"
+walls = "#B8C0CC"
+nest = "#FFD27A"
+ants = "#F4F6FA"
+accent = "#FFB547"
+tint = "#5A6273"
+
+[[theme.palettes]]
+name = "Slate · Mint"
+home = "#8F9BFF"
+food = "#4BE3A5"
+walls = "#A9C3D6"
+nest = "#FFD166"
+ants = "#EFFFF8"
+accent = "#4BE3A5"
+tint = "#50606E"
+
+[[theme.palettes]]
+name = "Steel · Coral"
+home = "#5CC8FF"
+food = "#FF7A6B"
+walls = "#B4BCC6"
+nest = "#FFCF5C"
+ants = "#FFFFFF"
+accent = "#FF7A6B"
+tint = "#566070"
+
+[[theme.palettes]]
+name = "Mono · Lime"
+home = "#9AA3B2"
+food = "#A6F25C"
+walls = "#D4D8DE"
+nest = "#F2F2F2"
+ants = "#FFFFFF"
+accent = "#A6F25C"
+tint = "#5E5E5E"
+
+[[theme.palettes]]
+name = "Warm grey · Gold"
+home = "#9EC5E8"
+food = "#FFCC4D"
+walls = "#C9C1B6"
+nest = "#FF9F5A"
+ants = "#FFFAF0"
+accent = "#FFCC4D"
+tint = "#6B6157"
+
+[[theme.palettes]]
+name = "Ocean · Sunset"
+home = "#3FD0D4"
+food = "#FF8F5A"
+walls = "#9FC2D9"
+nest = "#FFD36E"
+ants = "#FDF6EC"
+accent = "#FF8F5A"
+tint = "#3F5A6B"
+
+[[theme.palettes]]
+name = "Lavender · Peach"
+home = "#A99BFF"
+food = "#FFB38A"
+walls = "#C6BFDC"
+nest = "#FFE08A"
+ants = "#FFF8F2"
+accent = "#FFB38A"
+tint = "#5D5870"
+
+[[theme.palettes]]
+name = "Ice · Rose"
+home = "#8FD8FF"
+food = "#FF7EB3"
+walls = "#CFE3EE"
+nest = "#FFF0A0"
+ants = "#FFFFFF"
+accent = "#FF7EB3"
+tint = "#55657A"
+
+[[theme.palettes]]
+name = "Forest · Ember"
+home = "#7FC8A9"
+food = "#FF9F43"
+walls = "#B9C7B0"
+nest = "#F7D774"
+ants = "#F6FBEF"
+accent = "#FF9F43"
+tint = "#4F5F4F"
+
+[[theme.palettes]]
+name = "High contrast"
+home = "#00B4FF"
+food = "#FFE600"
+walls = "#FFFFFF"
+nest = "#FF4D4D"
+ants = "#FFFFFF"
+accent = "#FFE600"
+tint = "#4A4A4A"
 
 [simulation]
 # Bundled map name (double_bridge | maze | open_field) or path to a map .toml file.
@@ -116,4 +213,13 @@ margin = 24.0               # space around the world, in logical pixels
 ant_length = 5.0            # in world units
 ant_width = 3.0             # in world units
 pheromone_intensity = 1.5   # pheromone level drawn at full color
-empty_food_opacity = 0.25   # opacity of a nearly exhausted food source
+home_trail_opacity = 0.28   # food trails are opaque and stay in front
+grid_spacing = 12.0         # background grid, in world units
+# Walls are drawn from a distance field computed on the wall grid (distances in cells).
+wall_pixels_per_cell = 4    # resolution of the wall texture
+wall_rim_width = 0.35       # glowing outline
+wall_glow_width = 2.0       # soft halo outside the outline
+wall_contour_spacing = 2.5  # topographic lines inside walls
+food_crystal_size = 2.6     # radius of a food crystal, in world units
+pulse_speed = 2.2           # food crystals pulse, radians per second
+nest_ring_period = 1.6      # seconds for a nest ring to expand

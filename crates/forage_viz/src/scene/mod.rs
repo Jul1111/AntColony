@@ -7,10 +7,15 @@ mod ants;
 mod camera;
 mod field;
 mod markers;
+mod palette;
+mod shapes;
 
 pub use ants::ant_triangle;
 pub use camera::fit_world;
-pub use field::{pheromone_pixel, FieldColors, PheromoneLayers};
+pub use field::{pheromone_pixel, wall_distance, wall_pixel, FieldColors, PheromoneLayers};
+pub use markers::{draw_food, draw_nest};
+pub use palette::{background, ActivePalette};
+pub use shapes::{hexagon, honeycomb, Shapes};
 
 use bevy::prelude::*;
 
@@ -22,6 +27,7 @@ struct MapScoped;
 
 /// Draw order, back to front.
 mod layer {
+    pub const FLOOR: f32 = -1.0;
     pub const PHEROMONES: f32 = 0.0;
     pub const WALLS: f32 = 1.0;
     pub const MARKERS: f32 = 2.0;
@@ -30,24 +36,23 @@ mod layer {
 
 /// Renders the [`crate::simulation::Sim`] resource.
 ///
-/// Requires the `Theme`, `RenderConfig` and `UiConfig` resources.
+/// Requires the `Theme`, `RenderConfig` and `UiConfig` resources; inserts
+/// [`ActivePalette`] (from `[theme] palette`) and the matching `ClearColor`.
 pub struct ScenePlugin;
 
 impl Plugin for ScenePlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<PheromoneLayers>()
+        let palette = ActivePalette::from_theme(app.world().resource::<crate::config::Theme>());
+        app.insert_resource(ClearColor(palette.background()))
+            .insert_resource(palette)
+            .init_resource::<PheromoneLayers>()
             .add_systems(
                 Startup,
-                (
-                    camera::spawn,
-                    field::spawn,
-                    markers::spawn_nest,
-                    ants::spawn,
-                ),
+                (camera::spawn, field::spawn, markers::spawn, ants::spawn),
             )
             .add_systems(
                 Update,
-                (despawn_map_scoped, field::spawn, markers::spawn_nest)
+                (despawn_map_scoped, field::spawn)
                     .chain()
                     .run_if(on_message::<MapChanged>),
             )
@@ -57,8 +62,8 @@ impl Plugin for ScenePlugin {
                     camera::fit,
                     field::update_pheromones,
                     field::update_walls,
-                    markers::sync_nest,
-                    markers::sync_food,
+                    markers::update,
+                    palette::apply_background,
                     ants::update,
                 ),
             );

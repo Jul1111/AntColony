@@ -1,91 +1,152 @@
-//! Nest and food sources, drawn as discs. A source fades as it empties.
+//! Nest and food sources, redrawn every frame in one mesh.
+//!
+//! - Food: a honeycomb of pulsing crystals on a soft halo. Outer crystals vanish
+//!   first as the source empties; a ring shows the amount left.
+//! - Nest: rings expanding outward, a rotating dashed circle and a hexagonal core.
 
+use std::f32::consts::{FRAC_PI_2, TAU};
+
+use bevy::asset::RenderAssetUsages;
+use bevy::camera::visibility::NoFrustumCulling;
+use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
+use forage_core::{FoodSource, Nest};
 
-use super::{layer, MapScoped};
-use crate::config::{RenderConfig, Theme};
+use super::layer;
+use super::palette::ActivePalette;
+use super::shapes::{hexagon, honeycomb, Shapes};
+use crate::config::RenderConfig;
 use crate::simulation::Sim;
 
-/// A disc showing the food source at this index of `World::food` and position.
-#[derive(Component)]
-pub(super) struct FoodView {
-    index: usize,
-    position: Vec2,
-}
+/// Number of dashes of the nest's rotating circle.
+const NEST_DASHES: usize = 12;
 
-/// The nest disc.
 #[derive(Component)]
-pub(super) struct NestView;
+pub(super) struct MarkerMesh(Handle<Mesh>);
 
-pub(super) fn spawn_nest(
+pub(super) fn spawn(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
-    sim: Res<Sim>,
-    theme: Res<Theme>,
 ) {
-    let nest = &sim.world().nest;
+    // Starts as one degenerate triangle: the renderer rejects meshes without vertices.
+    let mesh = meshes.add(
+        Mesh::new(
+            PrimitiveTopology::TriangleList,
+            RenderAssetUsages::default(),
+        )
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, vec![[0.0f32; 3]; 3])
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.0f32; 4]; 3]),
+    );
     commands.spawn((
-        MapScoped,
-        NestView,
-        Mesh2d(meshes.add(Circle::new(nest.radius))),
-        MeshMaterial2d(materials.add(Color::from(theme.nest))),
-        Transform::from_translation(nest.position.extend(layer::MARKERS)),
+        MarkerMesh(mesh.clone()),
+        Mesh2d(mesh),
+        MeshMaterial2d(materials.add(super::shapes::vertex_color_material())),
+        Transform::from_xyz(0.0, 0.0, layer::MARKERS),
+        NoFrustumCulling,
     ));
 }
 
-/// Follows the nest when it is moved.
-pub(super) fn sync_nest(sim: Res<Sim>, mut nest: Single<&mut Transform, With<NestView>>) {
-    let position = sim.world().nest.position;
-    if nest.translation.truncate() != position {
-        nest.translation = position.extend(nest.translation.z);
+/// Rebuilds the marker mesh. Animations follow real time, so they keep moving
+/// while the simulation is paused.
+pub(super) fn update(
+    sim: Res<Sim>,
+    palette: Res<ActivePalette>,
+    render: Res<RenderConfig>,
+    time: Res<Time<Real>>,
+    view: Single<&MarkerMesh>,
+    mut meshes: ResMut<Assets<Mesh>>,
+) {
+    let Some(mut mesh) = meshes.get_mut(&view.0) else {
+        return;
+    };
+    let t = time.elapsed_secs();
+    let mut shapes = Shapes::default();
+    let food = LinearRgba::from(Color::from(palette.palette.food));
+    for source in &sim.world().food {
+        draw_food(&mut shapes, source, food, &render, palette.glow, t);
     }
+    let nest = LinearRgba::from(Color::from(palette.palette.nest));
+    draw_nest(
+        &mut shapes,
+        &sim.world().nest,
+        nest,
+        &render,
+        palette.glow,
+        t,
+    );
+    if shapes.triangles() == 0 {
+        shapes.positions = vec![[0.0; 3]; 3];
+        shapes.colors = vec![[0.0; 4]; 3];
+    }
+    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, shapes.positions);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, shapes.colors);
 }
 
-/// Respawns the food discs when sources are added, removed or run out, and
-/// fades them as they empty.
-pub(super) fn sync_food(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-    sim: Res<Sim>,
-    theme: Res<Theme>,
-    render: Res<RenderConfig>,
-    views: Query<(Entity, &FoodView, &MeshMaterial2d<ColorMaterial>)>,
+/// Appends one food source.
+pub fn draw_food(
+    shapes: &mut Shapes,
+    source: &FoodSource,
+    color: LinearRgba,
+    render: &RenderConfig,
+    glow: f32,
+    t: f32,
 ) {
-    let food = &sim.world().food;
-    let color = |ratio: f32| {
-        let opacity = render.empty_food_opacity + (1.0 - render.empty_food_opacity) * ratio;
-        Color::from(theme.food).with_alpha(opacity)
-    };
-    let stale = views.iter().count() != food.len()
-        || views.iter().any(|(_, view, _)| {
-            food.get(view.index)
-                .is_none_or(|f| f.position != view.position)
-        });
-    if stale {
-        for (entity, ..) in &views {
-            commands.entity(entity).despawn();
-        }
-        for (index, source) in food.iter().enumerate() {
-            commands.spawn((
-                FoodView {
-                    index,
-                    position: source.position,
-                },
-                Mesh2d(meshes.add(Circle::new(source.radius))),
-                MeshMaterial2d(materials.add(color(source.fill_ratio()))),
-                Transform::from_translation(source.position.extend(layer::MARKERS)),
-            ));
-        }
-        return;
+    let ratio = source.fill_ratio();
+    let center = source.position;
+    let size = render.food_crystal_size;
+    shapes.halo(
+        center,
+        source.radius * 1.6,
+        color.with_alpha(0.25 * glow * (0.4 + ratio)),
+    );
+    let cells = honeycomb(source.radius, size);
+    let shown = (cells.len() as f32 * ratio).ceil() as usize;
+    for (i, cell) in cells.iter().take(shown).enumerate() {
+        let pulse = 0.55 + 0.45 * (t * render.pulse_speed + i as f32 * 1.7).sin();
+        let corners = hexagon(center + *cell, size * 0.86, 0.0);
+        shapes.polygon(&corners, color.with_alpha(0.2 + 0.35 * pulse));
+        shapes.outline(&corners, size * 0.16, color.with_alpha(0.7 + 0.3 * pulse));
     }
-    for (_, view, material) in &views {
-        let wanted = color(food[view.index].fill_ratio());
-        if let Some(mut material) = materials.get_mut(&material.0) {
-            if material.color != wanted {
-                material.color = wanted;
-            }
-        }
+    let ring = source.radius + size * 1.4;
+    shapes.ring(center, ring, size * 0.45, color.with_alpha(0.2));
+    shapes.arc(center, ring, FRAC_PI_2, -ratio * TAU, size * 0.55, color);
+}
+
+/// Appends the nest.
+pub fn draw_nest(
+    shapes: &mut Shapes,
+    nest: &Nest,
+    color: LinearRgba,
+    render: &RenderConfig,
+    glow: f32,
+    t: f32,
+) {
+    let (center, radius) = (nest.position, nest.radius);
+    let width = radius * 0.08;
+    shapes.halo(center, radius * 1.5, color.with_alpha(0.22 * glow));
+    for k in 0..2 {
+        let p = (t / render.nest_ring_period + k as f32 * 0.5).fract();
+        shapes.ring(
+            center,
+            radius * (1.0 + 0.9 * p),
+            width,
+            color.with_alpha(0.8 * (1.0 - p)),
+        );
     }
+    let dash = TAU / NEST_DASHES as f32;
+    let spin = -t * 0.4;
+    for i in 0..NEST_DASHES {
+        shapes.arc(
+            center,
+            radius * 0.95,
+            spin + dash * i as f32,
+            dash * 0.55,
+            width,
+            color,
+        );
+    }
+    let core = hexagon(center, radius * 0.5, t * 0.3);
+    shapes.polygon(&core, color.with_alpha(0.35));
+    shapes.outline(&core, width * 1.1, color);
 }

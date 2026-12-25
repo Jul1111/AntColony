@@ -7,10 +7,10 @@ use egui_plot::{Line, Plot, PlotPoints};
 use forage_core::ForageParams;
 
 use super::style::to_egui;
-use crate::config::{Bounds, EditTool, KeysConfig, Sliders, Theme, UiConfig};
+use crate::config::{Bounds, EditTool, KeysConfig, Palette, Sliders, Theme, UiConfig};
 use crate::editor::EditorState;
 use crate::maps_plugin::{MapCatalog, MapRequest, MapStatus};
-use crate::scene::PheromoneLayers;
+use crate::scene::{ActivePalette, PheromoneLayers};
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
 
@@ -70,6 +70,28 @@ pub fn layers(ui: &mut egui::Ui, layers: &mut PheromoneLayers) {
         ui.checkbox(&mut layers.home, "home trail");
         ui.checkbox(&mut layers.food, "food trail");
     });
+}
+
+/// Scene palette, background grey and glow. Only writes `active` when a value
+/// changes, so the scene redraws its textures only then.
+pub fn look(ui: &mut egui::Ui, theme: &Theme, active: &mut ResMut<ActivePalette>) {
+    let mut next = (**active).clone();
+    egui::ComboBox::from_label("palette")
+        .selected_text(&next.palette.name)
+        .show_ui(ui, |ui| {
+            for palette in &theme.palettes {
+                let selected = palette.name == next.palette.name;
+                if ui.selectable_label(selected, &palette.name).clicked() {
+                    next.palette = palette.clone();
+                }
+            }
+        });
+    // Bounds are the ones `[theme]` validates: grey 0..=100, glow 0..=1.
+    ui.add(egui::Slider::new(&mut next.grey, 0.0..=100.0).text("background grey"));
+    ui.add(egui::Slider::new(&mut next.glow, 0.0..=1.0).text("glow"));
+    if next != **active {
+        **active = next;
+    }
 }
 
 /// One slider per behaviour parameter; `defaults` restores the configuration.
@@ -186,7 +208,7 @@ pub fn statistics(ui: &mut egui::Ui, sim: &Sim, history: &StatsHistory) {
 }
 
 /// Delivery rate and carrying ants over time.
-pub fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, theme: &Theme) {
+pub fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, palette: &Palette) {
     let series = |value: fn(&crate::stats::Sample) -> f64| -> PlotPoints<'static> {
         history.samples().map(|s| [s.time, value(s)]).collect()
     };
@@ -207,14 +229,14 @@ pub fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, them
         ui,
         "rate",
         "Food delivered / s",
-        theme.food.into(),
+        palette.food.into(),
         series(|s| s.rate),
     );
     chart(
         ui,
         "carrying",
         "Ants carrying food",
-        theme.ant_carrying.into(),
+        palette.home.into(),
         series(|s| s.carrying as f64),
     );
 }
