@@ -1,0 +1,18 @@
+[package]
+name = "aco_core"
+description = "Ant Colony Optimization algorithms (ACS, MAX-MIN) for the travelling salesman problem."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rand = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }
+
+[lints]
+workspace = true
