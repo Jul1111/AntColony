@@ -8,10 +8,25 @@ title = "AntColony"
 width = 1600.0
 height = 900.0
 
-# City layout. `kind` selects the generator: uniform | circle | clusters | explicit.
+# Active city layout at startup: uniform | circle | clusters. Its values come from [layouts].
 [instance]
-kind = "uniform"
+layout = "uniform"
+
+# Layout presets: values used when a layout is selected (at startup or in the UI).
+# Sizes are in world units; the scene is fitted to the window anyway.
+[layouts.uniform]           # cities drawn uniformly in a rectangle
 count = 40
+width = 1000.0
+height = 1000.0
+
+[layouts.circle]            # cities evenly spaced on a circle (optimal tour = the circle)
+count = 40
+radius = 500.0
+
+[layouts.clusters]          # groups of cities scattered in a rectangle
+clusters = 5
+per_cluster = 8
+spread = 80.0
 width = 1000.0
 height = 1000.0
 
@@ -64,6 +79,10 @@ item_spacing = 8.0
 
 # Slider bounds as [min, max].
 [ui.ranges]
+city_count = [3, 300]
+clusters = [1, 20]
+per_cluster = [1, 50]
+spread = [1.0, 300.0]
 ant_count = [1, 200]
 alpha = [0.0, 5.0]
 beta = [0.0, 10.0]

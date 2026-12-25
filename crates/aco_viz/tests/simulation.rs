@@ -43,7 +43,7 @@ fn moves_made(app: &App) -> usize {
 #[test]
 fn clock_runs_whole_steps_and_keeps_the_fraction() {
     let config = config();
-    let mut sim = Simulation::new(config.instance.clone(), config.colony_params(), 10.0).unwrap();
+    let mut sim = Simulation::new(config.instance_config(), config.colony_params(), 10.0).unwrap();
     assert_eq!(sim.advance_clock(0.25, 50), 2);
     assert!((sim.clock_fraction() - 0.5).abs() < 1e-6);
     assert_eq!(sim.advance_clock(0.05, 50), 1);
@@ -53,7 +53,8 @@ fn clock_runs_whole_steps_and_keeps_the_fraction() {
 #[test]
 fn clock_caps_steps_per_frame_and_drops_the_backlog() {
     let config = config();
-    let mut sim = Simulation::new(config.instance.clone(), config.colony_params(), 1000.0).unwrap();
+    let mut sim =
+        Simulation::new(config.instance_config(), config.colony_params(), 1000.0).unwrap();
     assert_eq!(sim.advance_clock(1.0, 50), 50);
     assert!(sim.clock_fraction() < 1.0);
 }
@@ -87,10 +88,7 @@ fn toggle_pause_switches_phase() {
 fn reaching_max_iterations_finishes_the_run() {
     let mut config = config();
     config.simulation.max_iterations = Some(1);
-    let cities = match config.instance {
-        aco_core::InstanceConfig::Uniform { count, .. } => count,
-        _ => unreachable!("default config uses a uniform instance"),
-    };
+    let cities = config.instance_config().node_count();
     let mut app = headless(config);
     for _ in 0..cities {
         send(&mut app, SimCommand::Step);
@@ -159,5 +157,48 @@ fn scene_transform_fits_bounds_beside_the_panel() {
     assert_eq!(
         t.to_screen(Point::new(50.0, 100.0)),
         Vec2::new(-100.0, 300.0)
+    );
+}
+
+fn city_count(app: &App) -> usize {
+    app.world()
+        .resource::<Simulation>()
+        .colony()
+        .instance()
+        .len()
+}
+
+#[test]
+fn set_layout_generates_cities_with_the_new_layout() {
+    let mut app = headless(config());
+    let layout = aco_core::InstanceConfig::Circle {
+        count: 7,
+        radius: 10.0,
+    };
+    send(&mut app, SimCommand::SetLayout(layout.clone()));
+    assert_eq!(city_count(&app), 7);
+    let simulation = app.world().resource::<Simulation>();
+    assert_eq!(simulation.layout(), &layout);
+    assert_eq!(simulation.instance_generation(), 1);
+    assert_eq!(simulation.colony().iteration(), 0);
+
+    // "New cities" keeps the layout.
+    send(&mut app, SimCommand::NewInstance);
+    assert_eq!(city_count(&app), 7);
+}
+
+#[test]
+fn invalid_layout_keeps_the_current_cities() {
+    let mut app = headless(config());
+    let before = city_count(&app);
+    let layout = aco_core::InstanceConfig::Circle {
+        count: 1,
+        radius: 10.0,
+    };
+    send(&mut app, SimCommand::SetLayout(layout));
+    assert_eq!(city_count(&app), before);
+    assert_eq!(
+        app.world().resource::<Simulation>().instance_generation(),
+        0
     );
 }

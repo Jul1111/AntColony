@@ -167,44 +167,76 @@ pub enum InstanceConfig {
         /// Rectangle height.
         height: f64,
     },
-    /// Explicit list of nodes.
-    Explicit {
-        /// The nodes.
-        nodes: Vec<Point>,
-    },
+}
+
+/// Identifies a layout without its parameters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LayoutKind {
+    /// Uniform random rectangle.
+    Uniform,
+    /// Evenly spaced on a circle.
+    Circle,
+    /// Clusters scattered in a rectangle.
+    Clusters,
+}
+
+impl LayoutKind {
+    /// Every known layout, in display order.
+    pub const ALL: [Self; 3] = [Self::Uniform, Self::Circle, Self::Clusters];
+
+    /// Human readable name.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Uniform => "Uniform",
+            Self::Circle => "Circle",
+            Self::Clusters => "Clusters",
+        }
+    }
 }
 
 impl InstanceConfig {
-    /// Checks that the generator will produce a valid instance.
-    pub fn validate(&self) -> AcoResult<()> {
-        let count = match self {
-            Self::Uniform {
-                count,
-                width,
-                height,
-            } => {
-                positive("instance.width", *width)?;
-                positive("instance.height", *height)?;
-                *count
-            }
-            Self::Circle { count, radius } => {
-                positive("instance.radius", *radius)?;
-                *count
-            }
+    /// Which layout this configures.
+    pub fn kind(&self) -> LayoutKind {
+        match self {
+            Self::Uniform { .. } => LayoutKind::Uniform,
+            Self::Circle { .. } => LayoutKind::Circle,
+            Self::Clusters { .. } => LayoutKind::Clusters,
+        }
+    }
+
+    /// Number of nodes the generator produces.
+    pub fn node_count(&self) -> usize {
+        match self {
+            Self::Uniform { count, .. } | Self::Circle { count, .. } => *count,
             Self::Clusters {
                 clusters,
                 per_cluster,
+                ..
+            } => clusters * per_cluster,
+        }
+    }
+
+    /// Checks that the generator will produce a valid instance.
+    pub fn validate(&self) -> AcoResult<()> {
+        match self {
+            Self::Uniform { width, height, .. } => {
+                positive("instance.width", *width)?;
+                positive("instance.height", *height)?;
+            }
+            Self::Circle { radius, .. } => positive("instance.radius", *radius)?,
+            Self::Clusters {
                 spread,
                 width,
                 height,
+                ..
             } => {
                 non_negative("instance.spread", *spread)?;
                 positive("instance.width", *width)?;
                 positive("instance.height", *height)?;
-                clusters * per_cluster
             }
-            Self::Explicit { nodes } => nodes.len(),
-        };
+        }
+        let count = self.node_count();
         if count < 2 {
             return Err(AcoError::InvalidInstance(format!(
                 "at least 2 nodes are required, got {count}"
@@ -253,7 +285,6 @@ impl InstanceGenerator for InstanceConfig {
                 }
                 nodes
             }
-            Self::Explicit { nodes } => nodes.clone(),
         };
         Instance::new(nodes)
     }

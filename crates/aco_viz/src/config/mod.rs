@@ -1,11 +1,13 @@
 //! Application configuration: loading, validation and Bevy resources.
 
 mod colony;
+mod layout;
 mod plugin;
 mod sections;
 mod theme;
 
 pub use colony::{AcsPreset, ColonySection, MaxMinPreset, VariantPresets};
+pub use layout::{CirclePreset, ClustersPreset, InstanceSection, LayoutPresets, UniformPreset};
 pub use plugin::{ColonySettings, ConfigPlugin, InstanceSettings};
 pub use sections::{
     Bounds, KeysConfig, PanelSide, RenderConfig, SimulationConfig, Span, UiConfig, UiRanges,
@@ -16,7 +18,7 @@ pub use theme::{HexColor, Theme};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use aco_core::{ColonyParams, InstanceConfig, VariantKind};
+use aco_core::{ColonyParams, InstanceConfig, LayoutKind, VariantKind};
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -80,7 +82,9 @@ pub struct AppConfig {
     /// `[window]`.
     pub window: WindowConfig,
     /// `[instance]`.
-    pub instance: InstanceConfig,
+    pub instance: InstanceSection,
+    /// `[layouts]`.
+    pub layouts: LayoutPresets,
     /// `[colony]`.
     pub colony: ColonySection,
     /// `[variants]`.
@@ -98,6 +102,11 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
+    /// City generator at startup: the active `[layouts]` preset.
+    pub fn instance_config(&self) -> InstanceConfig {
+        self.layouts.get(self.instance.layout)
+    }
+
     /// Colony parameters at startup: `[colony]` with its active `[variants]` preset.
     pub fn colony_params(&self) -> ColonyParams {
         self.colony.to_params(&self.variants)
@@ -149,9 +158,12 @@ impl AppConfig {
                 .validate()
                 .map_err(|e| format!("[variants] {e}"))?;
         }
-        self.instance
-            .validate()
-            .map_err(|e| format!("[instance] {e}"))?;
+        for kind in LayoutKind::ALL {
+            self.layouts
+                .get(kind)
+                .validate()
+                .map_err(|e| format!("[layouts.{}] {e}", kind.label().to_lowercase()))?;
+        }
         if self.simulation.max_steps_per_frame == 0 {
             return Err("simulation.max_steps_per_frame must be at least 1".into());
         }

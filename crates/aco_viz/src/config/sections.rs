@@ -110,6 +110,14 @@ impl<T: PartialOrd + Copy> Bounds<T> {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UiRanges {
+    /// Number of cities (uniform and circle layouts).
+    pub city_count: Bounds<usize>,
+    /// Number of clusters.
+    pub clusters: Bounds<usize>,
+    /// Cities per cluster.
+    pub per_cluster: Bounds<usize>,
+    /// Cluster spread, in world units.
+    pub spread: Bounds<f64>,
     /// Number of ants.
     pub ant_count: Bounds<usize>,
     /// Pheromone weight (α).
@@ -135,8 +143,14 @@ pub struct UiRanges {
 impl UiRanges {
     /// Name of the first range whose `min >= max`, if any.
     pub fn first_invalid(&self) -> Option<&'static str> {
-        let usize_ok = [("ant_count", self.ant_count.is_valid())];
+        let usize_ok = [
+            ("city_count", self.city_count.is_valid()),
+            ("clusters", self.clusters.is_valid()),
+            ("per_cluster", self.per_cluster.is_valid()),
+            ("ant_count", self.ant_count.is_valid()),
+        ];
         let f64_ok = [
+            ("spread", self.spread.is_valid()),
             ("alpha", self.alpha.is_valid()),
             ("beta", self.beta.is_valid()),
             ("evaporation", self.evaporation.is_valid()),

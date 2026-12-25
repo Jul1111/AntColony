@@ -101,22 +101,52 @@ fn handle_commands(
                 restart_phase(phase.get(), &mut next_phase);
                 events.write(SimEvent::Reset);
             }
-            SimCommand::NewInstance => match simulation.new_instance() {
-                Ok(()) => {
-                    progress.0 = 0.0;
-                    restart_phase(phase.get(), &mut next_phase);
-                    events.write(SimEvent::InstanceChanged);
-                }
-                Err(error) => {
-                    events.write(SimEvent::CommandRejected(error.to_string()));
-                }
-            },
+            SimCommand::NewInstance => {
+                let result = simulation.new_instance();
+                report_new_cities(
+                    result,
+                    &mut progress,
+                    phase.get(),
+                    &mut next_phase,
+                    &mut events,
+                );
+            }
+            SimCommand::SetLayout(layout) => {
+                let result = simulation.set_layout(layout.clone());
+                report_new_cities(
+                    result,
+                    &mut progress,
+                    phase.get(),
+                    &mut next_phase,
+                    &mut events,
+                );
+            }
             SimCommand::SetParams(params) => {
                 if let Err(error) = simulation.colony_mut().update_params(params.clone()) {
                     events.write(SimEvent::CommandRejected(error.to_string()));
                 }
             }
             SimCommand::SetSpeed(speed) => simulation.set_speed(*speed),
+        }
+    }
+}
+
+/// Restarts the display after new cities were generated, or reports the failure.
+fn report_new_cities(
+    result: aco_core::AcoResult<()>,
+    progress: &mut StepProgress,
+    phase: &SimPhase,
+    next_phase: &mut NextState<SimPhase>,
+    events: &mut MessageWriter<SimEvent>,
+) {
+    match result {
+        Ok(()) => {
+            progress.0 = 0.0;
+            restart_phase(phase, next_phase);
+            events.write(SimEvent::InstanceChanged);
+        }
+        Err(error) => {
+            events.write(SimEvent::CommandRejected(error.to_string()));
         }
     }
 }

@@ -12,7 +12,7 @@ pub use draft::{Draft, Edit};
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 
-use crate::config::{PanelSide, Theme, UiConfig, VariantPresets};
+use crate::config::{LayoutPresets, PanelSide, Theme, UiConfig, VariantPresets};
 use crate::input::KeyboardCaptured;
 use crate::simulation::{SimCommand, SimEvent, SimPhase, SimSet, Simulation};
 use panel::PanelContext;
@@ -31,6 +31,7 @@ impl Plugin for UiPlugin {
 
 fn init_draft(mut commands: Commands, simulation: Res<Simulation>) {
     commands.insert_resource(Draft {
+        layout: simulation.layout().clone(),
         params: simulation.colony().params().clone(),
         speed: simulation.speed(),
         error: None,
@@ -45,6 +46,7 @@ fn sync_draft(
 ) {
     for event in events.read() {
         if let SimEvent::CommandRejected(reason) = event {
+            draft.layout = simulation.layout().clone();
             draft.params = simulation.colony().params().clone();
             draft.speed = simulation.speed();
             draft.error = Some(reason.clone());
@@ -74,6 +76,7 @@ fn draw_panel(
     theme: Res<Theme>,
     mut draft: ResMut<Draft>,
     mut presets: ResMut<VariantPresets>,
+    mut layouts: ResMut<LayoutPresets>,
     mut captured: ResMut<KeyboardCaptured>,
     mut writer: MessageWriter<SimCommand>,
 ) -> Result {
@@ -104,6 +107,9 @@ fn draw_panel(
             egui::ScrollArea::vertical().show(ui, |ui| {
                 section(ui, "Controls", |ui| {
                     commands.extend(panel::controls(ui, &view, &mut draft));
+                });
+                section(ui, "Cities", |ui| {
+                    commands.extend(panel::cities(ui, &config.ranges, &mut draft, &mut layouts));
                 });
                 section(ui, "Stats", |ui| panel::stats(ui, &view, &draft));
                 section(ui, "Parameters", |ui| {

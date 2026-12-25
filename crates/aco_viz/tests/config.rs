@@ -92,3 +92,39 @@ fn presets_remember_edited_values() {
         }
     );
 }
+
+#[test]
+fn active_layout_comes_from_its_preset() {
+    let text = with("layout = \"uniform\"", "layout = \"clusters\"");
+    let config = parse(&text).unwrap();
+    assert_eq!(
+        config.instance_config().kind(),
+        aco_core::LayoutKind::Clusters
+    );
+    assert_eq!(config.instance_config().node_count(), 5 * 8);
+}
+
+#[test]
+fn invalid_inactive_layout_is_rejected() {
+    // Circle is not active, but its preset must still be valid.
+    let text = with("radius = 500.0", "radius = -1.0");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("layouts.circle"), "{error}");
+}
+
+#[test]
+fn layout_presets_remember_edited_values() {
+    use aco_core::{InstanceConfig, LayoutKind};
+    let mut presets = AppConfig::embedded().unwrap().layouts;
+    presets.remember(&InstanceConfig::Circle {
+        count: 99,
+        radius: 3.0,
+    });
+    assert_eq!(
+        presets.get(LayoutKind::Circle),
+        InstanceConfig::Circle {
+            count: 99,
+            radius: 3.0
+        }
+    );
+}

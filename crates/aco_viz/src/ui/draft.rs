@@ -1,14 +1,16 @@
 //! Values being edited in the panel, before they reach the simulation.
 
-use aco_core::ColonyParams;
+use aco_core::{ColonyParams, InstanceConfig};
 use bevy::prelude::*;
 
-/// Editable copy of the colony parameters and speed.
+/// Editable copy of the city layout, colony parameters and speed.
 ///
 /// Sliders edit this copy every frame; it is sent to the simulation as a
 /// [`SimCommand`](crate::simulation::SimCommand) only when an edit is committed.
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub struct Draft {
+    /// City layout being edited.
+    pub layout: InstanceConfig,
     /// Parameters being edited.
     pub params: ColonyParams,
     /// Speed being edited, in steps per second.
