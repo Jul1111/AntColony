@@ -1,0 +1,41 @@
+# Serpentine maze: the food is reachable only through alternating gaps.
+name = "Maze"
+width = 800.0
+height = 600.0
+
+[nest]
+position = [60.0, 60.0]
+radius = 20.0
+
+[[food]]
+position = [740.0, 540.0]
+radius = 25.0
+amount = 2000
+
+[[walls]]
+kind = "segment"
+from = [0.0, 150.0]
+to = [620.0, 150.0]
+width = 14.0
+
+[[walls]]
+kind = "segment"
+from = [180.0, 300.0]
+to = [800.0, 300.0]
+width = 14.0
+
+[[walls]]
+kind = "segment"
+from = [0.0, 450.0]
+to = [620.0, 450.0]
+width = 14.0
+
+[[walls]]
+kind = "circle"
+center = [400.0, 225.0]
+radius = 30.0
+
+[[walls]]
+kind = "circle"
+center = [400.0, 375.0]
+radius = 30.0

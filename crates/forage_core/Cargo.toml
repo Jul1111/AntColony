@@ -1,0 +1,19 @@
+[package]
+name = "forage_core"
+description = "Ant colony foraging simulation: pheromone fields, ants, world and maps."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+glam = { workspace = true }
+rand = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }
+
+[lints]
+workspace = true

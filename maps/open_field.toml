@@ -1,0 +1,49 @@
+# Open field: the nest in the middle, four food sources in the corners and a few
+# rocks to walk around.
+name = "Open field"
+width = 1000.0
+height = 700.0
+
+[nest]
+position = [500.0, 350.0]
+radius = 25.0
+
+[[food]]
+position = [150.0, 150.0]
+radius = 20.0
+amount = 500
+
+[[food]]
+position = [850.0, 150.0]
+radius = 20.0
+amount = 500
+
+[[food]]
+position = [150.0, 550.0]
+radius = 20.0
+amount = 500
+
+[[food]]
+position = [850.0, 550.0]
+radius = 20.0
+amount = 500
+
+[[walls]]
+kind = "circle"
+center = [330.0, 350.0]
+radius = 40.0
+
+[[walls]]
+kind = "circle"
+center = [670.0, 350.0]
+radius = 40.0
+
+[[walls]]
+kind = "circle"
+center = [500.0, 180.0]
+radius = 30.0
+
+[[walls]]
+kind = "circle"
+center = [500.0, 520.0]
+radius = 30.0

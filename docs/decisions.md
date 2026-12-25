@@ -198,3 +198,20 @@ Format: `D-<number> — <title>` · date · status.
 - **Scale:** up to ~5,000 ants, simulated on the CPU; pheromone grid rendered as a texture.
 - **Alternatives:** a single food field plus a nest compass (path integration); grid-cell
   movement; GPU compute simulation.
+
+## D-22 — Non-additive pheromone marks and short-range perception
+2026-12-25 · Accepted
+
+- **Decision:** an ant raises its cell to `max(current, level)` instead of adding to it, with
+  `level = deposit × e^(−t / decay_time)` (D-21). An ant within `sensor_distance` of its
+  target (the nest for carrying and homing ants, the nearest food source for searching
+  ants) steers straight toward it. A blocked move turns the ant back with a random
+  spread of `bounce_spread_deg`.
+- **Why:** with additive deposits the field peaks where traffic is densest, not at the nest:
+  in a test run, carrying ants circled 70 units from the nest and delivered nothing in
+  5 minutes. With marks, a fresher trace (closer to its source) always wins, so the field
+  increases toward the source; perception gets ants through the last few units.
+  Measured on the double bridge with 2,000 ants: all food delivered, and the short route
+  carries far more food pheromone than the long one (423 vs 8 after 30 s).
+- **Alternatives:** marks without perception; additive deposits plus a nest that emits
+  home pheromone continuously (busy trails stay attractors).
