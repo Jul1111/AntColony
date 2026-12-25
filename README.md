@@ -19,6 +19,10 @@ Reference: [Algorithme de colonies de fourmis (Wikipedia)](https://fr.wikipedia.
 | `crates/aco_core` | Pure algorithm: instances, pheromones, ants, variants. No GUI dependency. |
 | `crates/aco_viz`  | Bevy application: config loading, simulation driver, rendering, UI. |
 
+## Decisions
+
+Accepted architectural choices are logged in [`docs/decisions.md`](docs/decisions.md).
+
 ## Status
 
 Work in progress — see open pull requests.

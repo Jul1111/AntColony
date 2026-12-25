@@ -1,0 +1,154 @@
+# Architecture decisions
+
+Durable log of accepted architectural choices. Each entry records what was decided,
+why, and which alternatives were set aside. Entries are append-only: a decision that
+changes gets a new entry that supersedes the old one (mark the old one `Superseded by D-xx`).
+
+Format: `D-<number> — <title>` · date · status.
+
+---
+
+## D-01 — Rust + Bevy for the application
+2026-12-25 · Accepted
+
+- **Decision:** the visualizer is written in Rust with the Bevy engine.
+- **Why:** native performance for animating many ants and edges; ECS fits a
+  simulation made of many independent entities.
+- **Alternatives:** egui/eframe (lighter, less suited to a rich animated scene),
+  Iced (Elm architecture, more work for an animated canvas).
+
+## D-02 — Cargo workspace with two crates
+2026-12-25 · Accepted
+
+- **Decision:** `crates/aco_core` holds the pure algorithm (no GUI dependency, deterministic
+  for a given seed); `crates/aco_viz` holds the Bevy application. Each crate has its own
+  `src/` and `tests/`.
+- **Why:** the algorithm stays testable and reusable without a window; the compiler
+  enforces that the core never depends on Bevy; another front end could be added later.
+- **Alternatives:** a single crate with modules (boundary by convention only); three crates
+  with a separate config crate (not needed yet).
+
+## D-03 — Configuration in TOML, no hardcoded values
+2026-12-25 · Accepted
+
+- **Decision:** every value (algorithm parameters, city generation, render sizes, theme
+  colors, window, speed, key bindings, slider bounds) lives in `config/default.toml`,
+  embedded in the binary and overridable with `--config <path>` or `ACO_CONFIG`.
+  One file, one section per domain: `window`, `instance`, `colony`, `simulation`, `render`,
+  `ui`, `theme`, `keys`. Unknown keys are rejected.
+- **Why:** the application must be evolvable; TOML is the Rust ecosystem standard.
+- **Alternatives:** RON (closer to Rust types), YAML (fragile indentation), several files.
+
+## D-04 — Problem scope: symmetric Euclidean TSP
+2026-12-25 · Accepted
+
+- **Decision:** the colony solves the travelling salesman problem only, as in the
+  reference article. No generic `Problem` abstraction for now.
+- **Why:** YAGNI; a trait can be extracted when a second problem appears.
+
+## D-05 — Variants: Ant Colony System and MAX-MIN Ant System
+2026-12-25 · Accepted
+
+- **Decision:** implement ACS (Dorigo & Gambardella, 1997) and MMAS (Stützle & Hoos, 2000).
+- **Alternatives:** Ant System, Elitist Ant System (not selected for the first version).
+
+## D-06 — One `AcoVariant` trait with three hooks
+2026-12-25 · Accepted
+
+- **Decision:** variants implement `choose_next` (transition rule), `local_update` (after each
+  move, used by ACS) and `global_update` (end of iteration). A tagged config enum
+  (`kind = "acs" | "max_min"`) builds the variant.
+- **Why:** adding a variant = one struct + one enum entry.
+- **Alternatives:** two composable traits (`TransitionRule` + `PheromoneUpdate`), more
+  flexible but more abstract.
+
+## D-07 — Step-by-step simulation
+2026-12-25 · Accepted
+
+- **Decision:** the core exposes `step()` (every ant moves one city) and `iterate()`
+  (steps until every tour is closed).
+- **Why:** the GUI can show ants moving and ACS local updates in real time.
+- **Alternatives:** compute whole iterations and replay them (hides local updates).
+
+## D-08 — Git workflow
+2026-12-25 · Accepted
+
+- **Decision:** private repository; one feature = one `feat/<name>` branch = one pull request;
+  Claude opens PRs, the owner reviews and merges; Claude never merges. Every design step is
+  validated by the owner before code is written.
+
+## D-09 — Five Bevy plugins communicating through messages
+2026-12-25 · Accepted
+
+- **Decision:** `ConfigPlugin`, `SimulationPlugin`, `RenderPlugin`, `UiPlugin`, `InputPlugin`.
+  They share data only through resources and messages (`SimCommand` in, `SimEvent` out),
+  never through direct calls.
+- **Why:** each plugin can be replaced, disabled or tested alone.
+
+## D-10 — UI with bevy_egui, chart with egui_plot
+2026-12-25 · Accepted
+
+- **Decision:** the control panel uses `bevy_egui`; the convergence chart uses `egui_plot`.
+  UI text is in English.
+- **Alternatives:** native `bevy_ui` (much more code for sliders and charts), Bevy Feathers
+  (experimental), hand-drawn chart (no axes or hover).
+
+## D-11 — Scene rendered with meshes and materials
+2026-12-25 · Accepted
+
+- **Decision:** cities and ants are entities with meshes and materials; pheromone edges and the
+  best tour are each one dynamic mesh rebuilt when the colony changes (one draw call).
+- **Why:** smooth anti-aliased shapes, per-element color/alpha, scales to hundreds of cities.
+- **Alternatives:** gizmos (debug look, global line width); one entity per edge
+  (thousands of entities and materials).
+
+## D-12 — Simulation clock and phases
+2026-12-25 · Accepted
+
+- **Decision:** an accumulator turns `steps_per_second` into whole steps per frame (capped by
+  `max_steps_per_frame`); the remaining fraction animates ants. Phases: `Paused`, `Running`,
+  `Finished` (`max_iterations` reached).
+- **Why:** speed independent of frame rate; a high speed cannot freeze the app.
+- **Alternatives:** running the colony on a background thread (more complex, only useful for
+  very large instances).
+
+## D-13 — World-to-screen transform
+2026-12-25 · Accepted
+
+- **Decision:** a `SceneTransform` resource maps world coordinates to pixels, fitting the
+  instance beside the UI panel; render sizes in config are in pixels.
+- **Alternatives:** a camera framing world units (ready for zoom/pan, but sizes must be
+  converted at every zoom level).
+
+## D-14 — Ant animation
+2026-12-25 · Accepted
+
+- **Decision:** ants interpolate linearly along their last move and fade in/out around
+  iteration changes (`render.ant_fade`).
+
+## D-15 — Visual style and layout
+2026-12-25 · Accepted
+
+- **Decision:** dark minimal theme by default; side panel with four collapsible sections
+  (Controls, Stats, Parameters, Convergence).
+
+## D-16 — Variant presets and live parameter edits
+2026-12-25 · Accepted
+
+- **Decision:** `[colony].variant` selects the active variant; `[variants.acs]` and
+  `[variants.max_min]` hold the values used whenever a variant is selected, and session
+  edits are remembered per variant. Slider edits are sent when the slider is released.
+- **Alternatives:** remembering only the last typed value; sending on every drag frame;
+  an Apply button.
+
+## D-17 — Pull request breakdown for the first version
+2026-12-25 · Accepted
+
+- **Decision:** `feat/core`, then three stacked PRs for the application:
+  (1) skeleton + `ConfigPlugin` + TOML, (2) simulation + rendering, (3) UI + input.
+
+## D-18 — Architecture decision log
+2026-12-25 · Accepted
+
+- **Decision:** accepted architectural choices are recorded in `docs/decisions.md`; the pull
+  request implementing a new decision appends its entry.
