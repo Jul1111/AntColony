@@ -80,11 +80,13 @@ fn spawn_trails(
         Mesh2d(meshes.add(LineBatch::empty_mesh())),
         MeshMaterial2d(material.clone()),
         Transform::from_xyz(0.0, 0.0, layers::PHEROMONES),
+        Visibility::Hidden,
     ));
     commands.spawn((
         BestTourMesh,
         Mesh2d(meshes.add(LineBatch::empty_mesh())),
         MeshMaterial2d(material),
         Transform::from_xyz(0.0, 0.0, layers::BEST_TOUR),
+        Visibility::Hidden,
     ));
 }

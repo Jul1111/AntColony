@@ -27,6 +27,11 @@ impl LineBatch {
             .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
+    /// Whether no segment was added.
+    pub fn is_empty(&self) -> bool {
+        self.indices.is_empty()
+    }
+
     /// Builds an empty mesh ready to receive batches.
     pub fn empty_mesh() -> Mesh {
         let mut mesh = Mesh::new(

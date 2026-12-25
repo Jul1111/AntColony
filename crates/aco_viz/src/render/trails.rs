@@ -21,7 +21,7 @@ pub(super) fn update_pheromones(
     transform: Res<SceneTransform>,
     render: Res<RenderConfig>,
     theme: Res<Theme>,
-    query: Query<&Mesh2d, With<PheromoneMesh>>,
+    mut query: Query<(&Mesh2d, &mut Visibility), With<PheromoneMesh>>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     if !(simulation.is_changed() || transform.is_changed()) {
@@ -46,7 +46,7 @@ pub(super) fn update_pheromones(
             );
         }
     }
-    write_batch(batch, &query, &mut meshes);
+    write_batch(batch, &mut query, &mut meshes);
 }
 
 /// Rebuilds the best-tour mesh.
@@ -55,7 +55,7 @@ pub(super) fn update_best_tour(
     transform: Res<SceneTransform>,
     render: Res<RenderConfig>,
     theme: Res<Theme>,
-    query: Query<&Mesh2d, With<BestTourMesh>>,
+    mut query: Query<(&Mesh2d, &mut Visibility), With<BestTourMesh>>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     if !(simulation.is_changed() || transform.is_changed()) {
@@ -74,15 +74,25 @@ pub(super) fn update_best_tour(
             );
         }
     }
-    write_batch(batch, &query, &mut meshes);
+    write_batch(batch, &mut query, &mut meshes);
 }
 
+/// Writes `batch` into the mesh; an empty batch hides the entity instead,
+/// since the renderer rejects meshes without vertices.
 fn write_batch<M: Component>(
     batch: LineBatch,
-    query: &Query<&Mesh2d, With<M>>,
+    query: &mut Query<(&Mesh2d, &mut Visibility), With<M>>,
     meshes: &mut Assets<Mesh>,
 ) {
-    if let Some(mut mesh) = query.iter().next().and_then(|m| meshes.get_mut(&m.0)) {
+    let Some((handle, mut visibility)) = query.iter_mut().next() else {
+        return;
+    };
+    if batch.is_empty() {
+        visibility.set_if_neq(Visibility::Hidden);
+        return;
+    }
+    if let Some(mut mesh) = meshes.get_mut(&handle.0) {
         batch.write_to(&mut mesh);
+        visibility.set_if_neq(Visibility::Inherited);
     }
 }
