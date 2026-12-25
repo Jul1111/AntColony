@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use forage_viz::config::AppConfig;
 use forage_viz::maps::{self, MapError};
-use forage_viz::simulation::{Sim, SimulationPlugin};
+use forage_viz::simulation::{Sim, SimCommand, SimulationPlugin};
 use forage_viz::StartupError;
 
 #[test]
@@ -80,4 +80,71 @@ fn start_paused_keeps_the_simulation_still() {
         app.update();
     }
     assert_eq!(app.world().resource::<Sim>().time(), 0.0);
+}
+
+fn send(app: &mut App, command: SimCommand) {
+    app.world_mut().write_message(command);
+    app.update();
+}
+
+#[test]
+fn commands_pause_step_and_reset() {
+    let config = AppConfig::embedded().unwrap();
+    let mut app = headless_app(&config);
+    for _ in 0..6 {
+        app.update();
+    }
+    send(&mut app, SimCommand::TogglePause);
+    assert!(app.world().resource::<Time<Virtual>>().is_paused());
+    let paused_at = app.world().resource::<Sim>().time();
+    app.update();
+    assert_eq!(app.world().resource::<Sim>().time(), paused_at);
+
+    send(&mut app, SimCommand::Step);
+    let stepped = app.world().resource::<Sim>().time() - paused_at;
+    assert!(
+        (stepped - 1.0 / config.simulation.ticks_per_second).abs() < 1e-6,
+        "{stepped}"
+    );
+
+    let seed = app.world().resource::<Sim>().seed();
+    send(&mut app, SimCommand::Reset);
+    assert_eq!(app.world().resource::<Sim>().time(), 0.0);
+    assert_eq!(app.world().resource::<Sim>().seed(), seed);
+}
+
+#[test]
+fn commands_change_speed_and_parameters() {
+    let config = AppConfig::embedded().unwrap();
+    let mut app = headless_app(&config);
+    send(&mut app, SimCommand::SetSpeed(4.0));
+    assert_eq!(
+        app.world().resource::<Time<Virtual>>().relative_speed_f64(),
+        4.0
+    );
+
+    let mut params = config.forage_params();
+    params.ants.count = 7;
+    send(&mut app, SimCommand::SetParams(params.clone()));
+    assert_eq!(app.world().resource::<Sim>().params(), &params);
+
+    params.ants.speed = -1.0;
+    send(&mut app, SimCommand::SetParams(params));
+    assert_eq!(
+        app.world().resource::<Sim>().params().ants.count,
+        7,
+        "invalid params are ignored"
+    );
+}
+
+#[test]
+fn step_is_ignored_while_running() {
+    let config = AppConfig::embedded().unwrap();
+    let mut app = headless_app(&config);
+    app.update();
+    let before = app.world().resource::<Sim>().time();
+    send(&mut app, SimCommand::Step);
+    let after = app.world().resource::<Sim>().time();
+    // Only the normal 100 ms frame elapsed.
+    assert!((after - before - 0.1).abs() < 0.02, "{}", after - before);
 }

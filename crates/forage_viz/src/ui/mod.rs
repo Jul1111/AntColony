@@ -1,15 +1,31 @@
 //! Control panel built with egui.
 //!
 //! The panel is themed from `[theme]` / `[ui.style]` and laid out on the side
-//! given by `[ui]`. Simulation sections are added by the foraging plugins.
+//! given by `[ui]`. It reads the simulation and sends `SimCommand`s.
 
+mod panel;
 mod style;
 
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 
-use crate::config::{PanelSide, Theme, UiConfig};
+use crate::config::{DefaultParams, KeysConfig, PanelSide, Theme, UiConfig};
 use crate::input::KeyboardCaptured;
+use crate::scene::PheromoneLayers;
+use crate::simulation::{Sim, SimCommand};
+use crate::stats::StatsHistory;
+
+/// Everything the panel reads.
+#[derive(bevy::ecs::system::SystemParam)]
+struct PanelData<'w> {
+    config: Res<'w, UiConfig>,
+    theme: Res<'w, Theme>,
+    keys: Res<'w, KeysConfig>,
+    defaults: Res<'w, DefaultParams>,
+    sim: Res<'w, Sim>,
+    history: Res<'w, StatsHistory>,
+    time: Res<'w, Time<Virtual>>,
+}
 
 /// Side panel shell.
 pub struct UiPlugin;
@@ -36,9 +52,12 @@ fn apply_style(
 
 fn draw_panel(
     mut contexts: EguiContexts,
-    config: Res<UiConfig>,
+    data: PanelData,
+    mut layers: ResMut<PheromoneLayers>,
+    mut commands: MessageWriter<SimCommand>,
     mut captured: ResMut<KeyboardCaptured>,
 ) -> Result {
+    let config = &data.config;
     let ctx = contexts.ctx_mut()?;
     // egui panels are laid out inside a root `Ui` covering the whole viewport.
     let mut root = egui::Ui::new(
@@ -57,7 +76,27 @@ fn draw_panel(
         .resizable(false)
         .show(&mut root, |ui| {
             ui.heading("AntColony");
-            ui.label("Foraging simulation: work in progress.");
+            ui.label(egui::RichText::new(&data.sim.map().name).weak());
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                ui.separator();
+                panel::controls(ui, &data.time, &config.sliders, &data.keys, &mut commands);
+                panel::layers(ui, &mut layers);
+                ui.separator();
+                panel::statistics(ui, &data.sim, &data.history);
+                panel::charts(ui, &data.history, config, &data.theme);
+                ui.separator();
+                egui::CollapsingHeader::new("Parameters")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        panel::parameters(
+                            ui,
+                            &data.sim,
+                            &data.defaults.0,
+                            &config.sliders,
+                            &mut commands,
+                        );
+                    });
+            });
         });
     captured.set_if_neq(KeyboardCaptured(ctx.egui_wants_keyboard_input()));
     Ok(())

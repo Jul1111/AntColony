@@ -2,9 +2,11 @@
 //!
 //! One `FixedUpdate` run = one simulation tick of `1 / ticks_per_second` seconds.
 //! Pausing and speeding up go through `Time<Virtual>`, which drives `Time<Fixed>`.
+//!
+//! Other plugins never change the simulation directly: they send [`SimCommand`]s.
 
 use bevy::prelude::*;
-use forage_core::Simulation;
+use forage_core::{ForageParams, Simulation};
 
 use crate::config::{AppConfig, SimulationConfig};
 use crate::{maps, StartupError};
@@ -27,7 +29,24 @@ impl Sim {
     }
 }
 
-/// Steps [`Sim`] at `[simulation] ticks_per_second`.
+/// A request to change the simulation or its clock.
+#[derive(Message, Debug, Clone, PartialEq)]
+pub enum SimCommand {
+    /// Pause when running, resume when paused.
+    TogglePause,
+    /// Advance one tick (only while paused).
+    Step,
+    /// Restart with the same seed.
+    Reset,
+    /// Restart with a new random seed.
+    NewSeed,
+    /// Set the speed multiplier of the simulation clock.
+    SetSpeed(f64),
+    /// Apply new behaviour parameters.
+    SetParams(ForageParams),
+}
+
+/// Steps [`Sim`] at `[simulation] ticks_per_second` and applies [`SimCommand`]s.
 ///
 /// Requires the [`Sim`] and [`SimulationConfig`] resources.
 pub struct SimulationPlugin;
@@ -40,14 +59,45 @@ impl Plugin for SimulationPlugin {
             .expect("SimulationPlugin needs the SimulationConfig resource")
             .ticks_per_second;
         app.insert_resource(Time::<Fixed>::from_hz(ticks_per_second))
-            .add_systems(Startup, apply_start_paused)
-            .add_systems(FixedUpdate, step);
+            .add_message::<SimCommand>()
+            .add_systems(Startup, apply_start_settings)
+            .add_systems(FixedUpdate, step)
+            .add_systems(Update, apply_commands);
     }
 }
 
-fn apply_start_paused(config: Res<SimulationConfig>, mut time: ResMut<Time<Virtual>>) {
+fn apply_start_settings(config: Res<SimulationConfig>, mut time: ResMut<Time<Virtual>>) {
+    time.set_relative_speed_f64(config.speed);
     if config.start_paused {
         time.pause();
+    }
+}
+
+fn apply_commands(
+    mut commands: MessageReader<SimCommand>,
+    mut sim: ResMut<Sim>,
+    mut time: ResMut<Time<Virtual>>,
+    fixed: Res<Time<Fixed>>,
+) {
+    for command in commands.read() {
+        match command {
+            SimCommand::TogglePause if time.is_paused() => time.unpause(),
+            SimCommand::TogglePause => time.pause(),
+            SimCommand::Step => {
+                if time.is_paused() {
+                    let dt = fixed.timestep().as_secs_f32();
+                    sim.step(dt);
+                }
+            }
+            SimCommand::Reset => sim.reset(),
+            SimCommand::NewSeed => sim.reset_with_seed(None),
+            SimCommand::SetSpeed(speed) => time.set_relative_speed_f64(*speed),
+            SimCommand::SetParams(params) => {
+                if let Err(error) = sim.set_params(params.clone()) {
+                    warn!("parameters rejected: {error}");
+                }
+            }
+        }
     }
 }
 

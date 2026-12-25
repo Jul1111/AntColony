@@ -4,10 +4,10 @@ mod plugin;
 mod sections;
 mod theme;
 
-pub use plugin::ConfigPlugin;
+pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
-    Bounds, PanelSide, RenderConfig, SimulationConfig, Span, UiConfig, UiStyle, WindowConfig,
-    WorldConfig,
+    Bounds, KeysConfig, PanelSide, RenderConfig, SimulationConfig, Sliders, Span, StatsConfig,
+    UiConfig, UiStyle, WindowConfig, WorldConfig,
 };
 pub use theme::{HexColor, Theme};
 
@@ -79,10 +79,14 @@ pub struct AppConfig {
     pub window: WindowConfig,
     /// `[ui]`.
     pub ui: UiConfig,
+    /// `[keys]`.
+    pub keys: KeysConfig,
     /// `[theme]`.
     pub theme: Theme,
     /// `[simulation]`.
     pub simulation: SimulationConfig,
+    /// `[stats]`.
+    pub stats: StatsConfig,
     /// `[world]`.
     pub world: WorldConfig,
     /// `[ants]`.
@@ -144,6 +148,9 @@ impl AppConfig {
             ("window.width", self.window.width),
             ("window.height", self.window.height),
             ("ui.panel_width", self.ui.panel_width),
+            ("ui.chart_height", self.ui.chart_height),
+            ("stats.sample_interval", self.stats.sample_interval as f32),
+            ("stats.rate_window", self.stats.rate_window as f32),
             ("world.cell_size", self.world.cell_size),
             (
                 "simulation.ticks_per_second",
@@ -158,6 +165,23 @@ impl AppConfig {
         }
         if self.ui.style.corner_radius < 0.0 || self.ui.style.item_spacing < 0.0 {
             return Err("ui.style values must be >= 0".into());
+        }
+        if let Some(name) = self.ui.sliders.first_invalid() {
+            return Err(format!(
+                "ui.sliders.{name} must be [min, max] with min < max"
+            ));
+        }
+        if !self
+            .ui
+            .sliders
+            .speed_multiplier
+            .range()
+            .contains(&self.simulation.speed)
+        {
+            return Err("simulation.speed must be within ui.sliders.speed_multiplier".into());
+        }
+        if self.stats.history < 2 {
+            return Err("stats.history must be at least 2".into());
         }
         if !(render.margin.is_finite() && render.margin >= 0.0) {
             return Err("render.margin must be a finite number >= 0".into());

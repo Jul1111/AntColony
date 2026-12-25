@@ -239,3 +239,25 @@ Format: `D-<number> — <title>` · date · status.
   in PR 4); one texture and one mesh keep 5,000 ants and two fields to a few draw calls.
 - **Alternatives:** a custom tick accumulator; a world-to-pixel transform (D-13); one
   sprite per ant; one texture per field.
+
+## D-24 — Control panel, commands and statistics
+2026-12-25 · Accepted
+
+- **Decision:**
+  - Other plugins change the simulation only by sending `SimCommand` messages
+    (`TogglePause`, `Step`, `Reset`, `NewSeed`, `SetSpeed`, `SetParams`). The
+    `SimulationPlugin` is the only writer of `Sim` and `Time<Virtual>`.
+  - The panel has:
+    - play/pause, step (only while paused), reset with the same seed, and new seed;
+    - a logarithmic speed slider and checkboxes for the pheromone layers;
+    - one slider per `[ants]` / `[pheromones]` parameter, applied live, plus a
+      "Defaults" button that restores the configuration values;
+    - counters and two `egui_plot` charts: delivery rate and carrying ants.
+  - Slider bounds come from `[ui.sliders]`, shortcuts from `[keys]` (Bevy `KeyCode` names,
+    through Bevy's `serialize` feature), and chart sampling from `[stats]`.
+  - A separate `StatsPlugin` samples `StatsHistory`; the history restarts when the
+    simulated time goes backwards (reset), so it needs no reset message.
+- **Why:** a single writer keeps the clock and the simulation consistent and testable
+  headless; the UI stays a pure view that sends requests.
+- **Alternatives:** the panel mutating `Sim` and `Time<Virtual>` directly (tighter coupling);
+  no chart, or a single cumulative curve.

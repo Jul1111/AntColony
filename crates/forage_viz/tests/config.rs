@@ -68,3 +68,28 @@ fn render_opacity_is_bounded() {
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("empty_food_opacity"), "{error}");
 }
+
+#[test]
+fn slider_bounds_must_be_ordered() {
+    let text = with("decay_time = [1.0, 120.0]", "decay_time = [120.0, 1.0]");
+    let error = parse(&text).unwrap_err();
+    assert!(
+        error.to_string().contains("ui.sliders.decay_time"),
+        "{error}"
+    );
+}
+
+#[test]
+fn initial_speed_must_fit_the_slider() {
+    let text = with("speed = 1.0 ", "speed = 50.0 ");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("simulation.speed"), "{error}");
+}
+
+#[test]
+fn keys_are_bevy_key_codes() {
+    let config = AppConfig::embedded().unwrap();
+    assert_eq!(config.keys.pause, bevy::prelude::KeyCode::Space);
+    let text = with("pause = \"Space\"", "pause = \"NotAKey\"");
+    assert!(matches!(parse(&text), Err(ConfigError::Parse { .. })));
+}

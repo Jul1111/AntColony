@@ -86,6 +86,12 @@ impl Simulation {
         self.spawn_budget = 0.0;
     }
 
+    /// Restarts like [`Simulation::reset`], with `seed` (drawn when `None`) from now on.
+    pub fn reset_with_seed(&mut self, seed: Option<u64>) {
+        self.seed = seed.unwrap_or_else(rand::random);
+        self.reset();
+    }
+
     /// Applies new parameters. Extra ants are removed when the count drops.
     pub fn set_params(&mut self, params: ForageParams) -> ForageResult<()> {
         params.validate()?;
