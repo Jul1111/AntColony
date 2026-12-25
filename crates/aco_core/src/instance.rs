@@ -4,6 +4,7 @@ use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AcoError, AcoResult};
+use crate::params::{non_negative, positive};
 use crate::SimRng;
 
 /// A point in world space. Units are abstract; the renderer fits them to the screen.
@@ -171,6 +172,46 @@ pub enum InstanceConfig {
         /// The nodes.
         nodes: Vec<Point>,
     },
+}
+
+impl InstanceConfig {
+    /// Checks that the generator will produce a valid instance.
+    pub fn validate(&self) -> AcoResult<()> {
+        let count = match self {
+            Self::Uniform {
+                count,
+                width,
+                height,
+            } => {
+                positive("instance.width", *width)?;
+                positive("instance.height", *height)?;
+                *count
+            }
+            Self::Circle { count, radius } => {
+                positive("instance.radius", *radius)?;
+                *count
+            }
+            Self::Clusters {
+                clusters,
+                per_cluster,
+                spread,
+                width,
+                height,
+            } => {
+                non_negative("instance.spread", *spread)?;
+                positive("instance.width", *width)?;
+                positive("instance.height", *height)?;
+                clusters * per_cluster
+            }
+            Self::Explicit { nodes } => nodes.len(),
+        };
+        if count < 2 {
+            return Err(AcoError::InvalidInstance(format!(
+                "at least 2 nodes are required, got {count}"
+            )));
+        }
+        Ok(())
+    }
 }
 
 impl InstanceGenerator for InstanceConfig {

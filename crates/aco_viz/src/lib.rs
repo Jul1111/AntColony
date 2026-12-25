@@ -4,11 +4,15 @@
 //! resources and messages. [`build_app`] wires them together.
 
 pub mod config;
+pub mod render;
+pub mod simulation;
 
 use bevy::prelude::*;
 use bevy::window::WindowResolution;
 
 use config::{AppConfig, ConfigPlugin};
+use render::RenderPlugin;
+use simulation::SimulationPlugin;
 
 /// Builds the Bevy application from a loaded configuration.
 pub fn build_app(config: AppConfig) -> App {
@@ -24,6 +28,8 @@ pub fn build_app(config: AppConfig) -> App {
         primary_window: Some(window),
         ..default()
     }))
-    .add_plugins(ConfigPlugin::new(config));
+    // ConfigPlugin first: the other plugins read its resources while building.
+    .add_plugins(ConfigPlugin::new(config))
+    .add_plugins((SimulationPlugin, RenderPlugin));
     app
 }

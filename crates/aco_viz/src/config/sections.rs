@@ -24,6 +24,8 @@ pub struct SimulationConfig {
     pub steps_per_second: f64,
     /// Whether the simulation waits for the user before running.
     pub start_paused: bool,
+    /// Upper bound on steps run in a single frame, so high speeds cannot stall rendering.
+    pub max_steps_per_frame: u32,
     /// Stop automatically after this many iterations; `None` runs forever.
     #[serde(default)]
     pub max_iterations: Option<u64>,
@@ -62,6 +64,8 @@ pub struct RenderConfig {
     pub edge_visibility_threshold: f32,
     /// Width of the best tour.
     pub best_tour_width: f32,
+    /// Share of the first / last step of an iteration spent fading ants in / out, in `[0, 0.5]`.
+    pub ant_fade: f32,
 }
 
 /// Which side of the window holds the control panel.

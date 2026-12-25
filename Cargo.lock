@@ -111,6 +111,7 @@ version = "0.1.0"
 dependencies = [
  "aco_core",
  "bevy",
+ "rand",
  "serde",
  "thiserror 2.0.24",
  "toml",

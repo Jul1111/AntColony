@@ -40,6 +40,7 @@ local_evaporation = 0.1     # local evaporation rate (ξ)
 [simulation]
 steps_per_second = 20.0     # one step = every ant moves to its next city
 start_paused = true
+max_steps_per_frame = 50     # cap so a very high speed cannot freeze the app
 # max_iterations = 500      # omit for an unlimited run
 
 [render]
@@ -49,6 +50,7 @@ ant_radius = 3.0
 edge_width = { min = 0.5, max = 4.0 }   # pheromone edge width, scaled by τ / τmax
 edge_visibility_threshold = 0.05        # edges with τ / τmax below this are hidden
 best_tour_width = 3.0
+ant_fade = 0.3                          # share of the first / last step of an iteration spent fading ants in / out, in [0, 0.5]
 
 [ui]
 panel_side = "right"        # left | right

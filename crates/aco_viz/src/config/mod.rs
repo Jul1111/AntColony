@@ -134,6 +134,15 @@ impl AppConfig {
         self.colony
             .validate()
             .map_err(|e| format!("[colony] {e}"))?;
+        self.instance
+            .validate()
+            .map_err(|e| format!("[instance] {e}"))?;
+        if self.simulation.max_steps_per_frame == 0 {
+            return Err("simulation.max_steps_per_frame must be at least 1".into());
+        }
+        if !(0.0..=0.5).contains(&self.render.ant_fade) {
+            return Err("render.ant_fade must be in [0, 0.5]".into());
+        }
 
         let positive = [
             ("window.width", f64::from(self.window.width)),
