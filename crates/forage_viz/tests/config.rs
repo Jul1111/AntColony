@@ -28,7 +28,7 @@ fn unknown_key_is_rejected() {
 
 #[test]
 fn invalid_color_is_rejected() {
-    let text = with("background = \"#0E1117\"", "background = \"not-a-color\"");
+    let text = with("panel = \"#1C1E23\"", "panel = \"not-a-color\"");
     assert!(matches!(parse(&text), Err(ConfigError::Parse { .. })));
 }
 
@@ -63,10 +63,10 @@ fn seed_is_optional() {
 }
 
 #[test]
-fn render_opacity_is_bounded() {
-    let text = with("empty_food_opacity = 0.25", "empty_food_opacity = 1.5");
+fn theme_values_are_bounded() {
+    let text = with("glow = 0.6 ", "glow = 1.5 ");
     let error = parse(&text).unwrap_err();
-    assert!(error.to_string().contains("empty_food_opacity"), "{error}");
+    assert!(error.to_string().contains("theme.glow"), "{error}");
 }
 
 #[test]
@@ -105,4 +105,16 @@ fn editor_values_must_fit_their_sliders() {
 fn unknown_editor_tool_is_rejected() {
     let text = with("tool = \"walls\"", "tool = \"lasers\"");
     assert!(matches!(parse(&text), Err(ConfigError::Parse { .. })));
+}
+
+#[test]
+fn startup_palette_must_exist() {
+    let text = with("palette = \"Graphite · Amber\"", "palette = \"Nope\"");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("theme.palette"), "{error}");
+}
+
+#[test]
+fn ten_palettes_ship_by_default() {
+    assert_eq!(AppConfig::embedded().unwrap().theme.palettes.len(), 10);
 }

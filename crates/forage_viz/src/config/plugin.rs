@@ -27,8 +27,7 @@ impl Plugin for ConfigPlugin {
     fn build(&self, app: &mut App) {
         let config = self.config.clone();
         let defaults = DefaultParams(config.forage_params());
-        app.insert_resource(ClearColor(config.theme.background.into()))
-            .insert_resource(config.ui)
+        app.insert_resource(config.ui)
             .insert_resource(config.theme)
             .insert_resource(defaults)
             .insert_resource(config.keys)

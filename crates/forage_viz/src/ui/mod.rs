@@ -13,7 +13,7 @@ use crate::config::{DefaultParams, KeysConfig, PanelSide, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
 use crate::input::KeyboardCaptured;
 use crate::maps_plugin::{MapCatalog, MapRequest, MapStatus};
-use crate::scene::PheromoneLayers;
+use crate::scene::{ActivePalette, PheromoneLayers};
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
 
@@ -35,6 +35,7 @@ struct PanelData<'w> {
 #[derive(bevy::ecs::system::SystemParam)]
 struct PanelOutput<'w, 's> {
     layers: ResMut<'w, PheromoneLayers>,
+    palette: ResMut<'w, ActivePalette>,
     editor: ResMut<'w, EditorState>,
     commands: MessageWriter<'w, SimCommand>,
     requests: MessageWriter<'w, MapRequest>,
@@ -70,6 +71,7 @@ fn draw_panel(mut contexts: EguiContexts, data: PanelData, mut out: PanelOutput)
     let config = &data.config;
     let PanelOutput {
         layers,
+        palette,
         editor,
         commands,
         requests,
@@ -102,7 +104,13 @@ fn draw_panel(mut contexts: EguiContexts, data: PanelData, mut out: PanelOutput)
                 panel::layers(ui, layers);
                 ui.separator();
                 panel::statistics(ui, &data.sim, &data.history);
-                panel::charts(ui, &data.history, config, &data.theme);
+                panel::charts(ui, &data.history, config, &palette.palette);
+                ui.separator();
+                egui::CollapsingHeader::new("Look")
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        panel::look(ui, &data.theme, palette);
+                    });
                 ui.separator();
                 egui::CollapsingHeader::new("Map")
                     .default_open(true)

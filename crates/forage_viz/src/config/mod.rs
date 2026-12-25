@@ -10,7 +10,7 @@ pub use sections::{
     RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle, WindowConfig,
     WorldConfig,
 };
-pub use theme::{HexColor, Theme};
+pub use theme::{HexColor, Palette, Theme};
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -167,6 +167,16 @@ impl AppConfig {
             ("render.ant_length", render.ant_length),
             ("render.ant_width", render.ant_width),
             ("render.pheromone_intensity", render.pheromone_intensity),
+            ("render.grid_spacing", render.grid_spacing),
+            (
+                "render.wall_pixels_per_cell",
+                render.wall_pixels_per_cell as f32,
+            ),
+            ("render.wall_rim_width", render.wall_rim_width),
+            ("render.wall_glow_width", render.wall_glow_width),
+            ("render.wall_contour_spacing", render.wall_contour_spacing),
+            ("render.food_crystal_size", render.food_crystal_size),
+            ("render.nest_ring_period", render.nest_ring_period),
         ];
         if let Some((name, _)) = positive.iter().find(|(_, v)| !(v.is_finite() && *v > 0.0)) {
             return Err(format!("{name} must be a finite number > 0"));
@@ -201,8 +211,20 @@ impl AppConfig {
         if !(render.margin.is_finite() && render.margin >= 0.0) {
             return Err("render.margin must be a finite number >= 0".into());
         }
-        if !(0.0..=1.0).contains(&render.empty_food_opacity) {
-            return Err("render.empty_food_opacity must be in [0, 1]".into());
+        if !(0.0..=1.0).contains(&render.home_trail_opacity) {
+            return Err("render.home_trail_opacity must be in [0, 1]".into());
+        }
+        let theme = &self.theme;
+        if theme.find_palette(&theme.palette).is_none() {
+            return Err(format!(
+                "theme.palette `{}` is not one of theme.palettes",
+                theme.palette
+            ));
+        }
+        if !(0.0..=100.0).contains(&theme.background_grey) || !(0.0..=1.0).contains(&theme.glow) {
+            return Err(
+                "theme.background_grey must be in [0, 100] and theme.glow in [0, 1]".into(),
+            );
         }
         self.forage_params().validate().map_err(|e| e.to_string())
     }

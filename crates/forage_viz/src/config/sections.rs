@@ -234,8 +234,24 @@ pub struct RenderConfig {
     pub ant_width: f32,
     /// Pheromone level drawn at full color.
     pub pheromone_intensity: f32,
-    /// Opacity of a nearly exhausted food source (a full one is opaque).
-    pub empty_food_opacity: f32,
+    /// Opacity of a saturated home trail (food trails are opaque, so they stay in front).
+    pub home_trail_opacity: f32,
+    /// Background grid spacing, in world units.
+    pub grid_spacing: f32,
+    /// Resolution of the wall texture, in pixels per wall cell.
+    pub wall_pixels_per_cell: u32,
+    /// Width of the glowing wall outline, in cells.
+    pub wall_rim_width: f32,
+    /// Width of the soft halo outside walls, in cells.
+    pub wall_glow_width: f32,
+    /// Spacing of the topographic lines inside walls, in cells.
+    pub wall_contour_spacing: f32,
+    /// Radius of a food crystal, in world units.
+    pub food_crystal_size: f32,
+    /// Pulse speed of food crystals, in radians per second.
+    pub pulse_speed: f32,
+    /// Seconds for a nest ring to expand.
+    pub nest_ring_period: f32,
 }
 
 /// Mouse editing tool.

@@ -306,3 +306,40 @@ Format: `D-<number> — <title>` · date · status.
   shape exactly, in plain TOML; never overwriting protects the bundled and user maps.
 - **Alternatives:** a native file dialog (extra dependency); exporting walls as shapes
   (lossy for painted cells); resetting parameters on each map change.
+
+## D-27 — Glow look, palettes and world rendering
+2026-12-25 · Accepted
+
+- **Decision:**
+  - The scene uses a "sci-fi glow" look on a grey background, chosen from animated
+    mock-ups (organic vs. neon, then glow palettes on grey).
+  - `[theme]` keeps only the interface colors (`panel`, `text`, `accent`, `error`), plus:
+    - `palette`: the scene palette used at startup;
+    - `background_grey` (0 to 100) and `glow` (0 to 1);
+    - `[[theme.palettes]]`: named sets of colors (`home`, `food`, `walls`, `nest`,
+      `ants`, `accent`, `tint`). Ten palettes ship by default.
+  - The background takes its hue from the palette's `tint` and its lightness from
+    `background_grey`, from 12 % to 34 %. A faint grid sits under the world.
+  - Walls are drawn from a signed distance field computed on the wall grid (chamfer
+    distance), sampled bilinearly into a texture of `[render] wall_pixels_per_cell`. It
+    gives a glowing rim, a soft halo outside, and topographic lines inside. It works for
+    any wall, painted ones included, and is redrawn when the walls or the palette change.
+  - Food sources and the nest form one vertex-colored mesh, rebuilt every frame on real
+    time, so the animations keep moving while the simulation is paused:
+    - food: a honeycomb of pulsing crystals on a halo. Outer crystals vanish first as the
+      source empties, and a ring shows the amount left;
+    - nest: expanding rings, a rotating dashed circle and a hexagonal core.
+  - The scene owns an `ActivePalette` resource. The panel's "Look" section changes the
+    palette, the grey and the glow; textures and the clear color follow.
+  - New `[render]` keys: `home_trail_opacity`, `grid_spacing`, `wall_rim_width`,
+    `wall_glow_width`, `wall_contour_spacing`, `wall_pixels_per_cell`,
+    `food_crystal_size`, `pulse_speed`, `nest_ring_period`.
+    `empty_food_opacity` is removed.
+- **Why:** a distance field gives the same look to every wall, whatever its source.
+  Palettes in TOML make the look customizable without code. One mesh per frame keeps
+  animated markers cheap, the same way ants are drawn.
+- **Alternatives:**
+  - a dedicated drawing per map shape (painted walls would look different);
+  - gizmo lines (no fill or halo);
+  - a custom shader (deferred to the bloom PR).
+- **Next:** ant sprites, camera and bloom, game HUD with a palette editor, menus, polish.
