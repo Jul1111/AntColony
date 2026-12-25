@@ -210,8 +210,10 @@ diffusion = 0.0             # per second, 0 disables it
 
 [render]
 margin = 24.0               # space around the world, in logical pixels
-ant_length = 5.0            # in world units
-ant_width = 3.0             # in world units
+ant_length = 5.0            # body length, in world units
+ant_sprite_pixels = 64      # sprite frame size in the generated atlas (power of two)
+ant_stride = 2.5            # world units walked per gait cycle
+homing_opacity = 0.6        # ants walking home empty-handed are dimmer
 pheromone_intensity = 1.5   # pheromone level drawn at full color
 home_trail_opacity = 0.28   # food trails are opaque and stay in front
 grid_spacing = 12.0         # background grid, in world units

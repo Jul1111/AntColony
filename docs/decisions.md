@@ -343,3 +343,33 @@ Format: `D-<number> — <title>` · date · status.
   - gizmo lines (no fill or halo);
   - a custom shader (deferred to the bloom PR).
 - **Next:** ant sprites, camera and bloom, game HUD with a palette editor, menus, polish.
+
+## D-28 — Generated animated ant sprites
+2026-12-25 · Accepted
+
+- **Decision:**
+  - The ant sprites are drawn by code, so the app ships no image file.
+    - The atlas has 6 frames of a tripod-gait walk cycle, in two rows: a plain ant, and an
+      ant carrying a crumb.
+    - Each sprite has legs, antennae, an abdomen, a thorax and a head, built from
+      anti-aliased capsules and ellipses.
+  - The atlas uses the palette colors: `ants` for the body and `food` for the crumb. A
+    halo scaled by `glow` is baked in. The atlas is redrawn when the palette changes.
+  - Mipmaps (box filter weighted by alpha, down to 4 px per frame) and a trilinear sampler
+    keep legs from shimmering when ants are small on screen.
+  - All ants stay one mesh rebuilt every frame (D-23), now made of textured quads.
+    - Vertex colors only carry the opacity: ants walking home empty-handed are drawn at
+      `homing_opacity`.
+  - The walk frame follows simulation time, ant speed and `[render] ant_stride`, plus a
+    per-ant offset (golden ratio of its index). Ants freeze when paused and do not march
+    in step.
+  - `[render]`: `ant_length` stays the body length. `ant_width` is removed (the sprite
+    sets the proportions). New keys: `ant_sprite_pixels` (a power of two, at least 16),
+    `ant_stride`, `homing_opacity`.
+- **Why:**
+  - Generating the atlas keeps every color tied to the palette and needs no assets.
+  - A single mesh keeps 2000 ants cheap and avoids syncing one entity per ant.
+- **Alternatives:**
+  - one Bevy `Sprite` entity per ant;
+  - tinting by state instead of a crumb;
+  - larger ants (detail will come from the camera zoom).

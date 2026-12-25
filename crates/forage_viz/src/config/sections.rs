@@ -230,8 +230,12 @@ pub struct RenderConfig {
     pub margin: f32,
     /// Ant length, in world units.
     pub ant_length: f32,
-    /// Ant width, in world units.
-    pub ant_width: f32,
+    /// Side of one sprite frame in the generated atlas, in pixels (power of two, at least 16).
+    pub ant_sprite_pixels: u32,
+    /// World units walked per gait cycle.
+    pub ant_stride: f32,
+    /// Opacity of ants that gave up and walk home empty-handed.
+    pub homing_opacity: f32,
     /// Pheromone level drawn at full color.
     pub pheromone_intensity: f32,
     /// Opacity of a saturated home trail (food trails are opaque, so they stay in front).

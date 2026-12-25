@@ -165,7 +165,7 @@ impl AppConfig {
                 self.simulation.ticks_per_second as f32,
             ),
             ("render.ant_length", render.ant_length),
-            ("render.ant_width", render.ant_width),
+            ("render.ant_stride", render.ant_stride),
             ("render.pheromone_intensity", render.pheromone_intensity),
             ("render.grid_spacing", render.grid_spacing),
             (
@@ -210,6 +210,12 @@ impl AppConfig {
         }
         if !(render.margin.is_finite() && render.margin >= 0.0) {
             return Err("render.margin must be a finite number >= 0".into());
+        }
+        if render.ant_sprite_pixels < 16 || !render.ant_sprite_pixels.is_power_of_two() {
+            return Err("render.ant_sprite_pixels must be a power of two, at least 16".into());
+        }
+        if !(0.0..=1.0).contains(&render.homing_opacity) {
+            return Err("render.homing_opacity must be in [0, 1]".into());
         }
         if !(0.0..=1.0).contains(&render.home_trail_opacity) {
             return Err("render.home_trail_opacity must be in [0, 1]".into());
