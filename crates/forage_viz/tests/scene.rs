@@ -88,3 +88,17 @@ fn ant_triangle_points_along_its_heading() {
     let [tip, ..] = ant_triangle(Vec2::ZERO, std::f32::consts::FRAC_PI_2, 4.0, 2.0);
     assert!(tip.abs_diff_eq(Vec2::new(0.0, 2.0), 1e-6));
 }
+
+#[test]
+fn translucent_color_caps_the_opacity() {
+    let colors = FieldColors {
+        home: LinearRgba::BLUE.with_alpha(0.4),
+        ..colors()
+    };
+    assert_eq!(pheromone_pixel(2.0, 0.0, &colors)[3], 102);
+    assert_eq!(
+        pheromone_pixel(2.0, 2.0, &colors)[3],
+        255,
+        "food stays opaque"
+    );
+}

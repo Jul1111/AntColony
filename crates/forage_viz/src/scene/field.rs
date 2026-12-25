@@ -42,7 +42,8 @@ pub struct FieldColors {
 /// sRGBA pixel for a cell holding `home` and `food` pheromone.
 ///
 /// Each level is scaled by `intensity` and clamped to `[0, 1]`; the hue mixes
-/// both colors in proportion, the opacity follows the stronger field.
+/// both colors in proportion, the opacity follows the stronger field, scaled by
+/// that field's color alpha (so a translucent theme color stays translucent).
 pub fn pheromone_pixel(home: f32, food: f32, colors: &FieldColors) -> [u8; 4] {
     let h = (home / colors.intensity).clamp(0.0, 1.0);
     let f = (food / colors.intensity).clamp(0.0, 1.0);
@@ -51,7 +52,8 @@ pub fn pheromone_pixel(home: f32, food: f32, colors: &FieldColors) -> [u8; 4] {
         return [0; 4];
     }
     let mix = (colors.home.to_vec3() * h + colors.food.to_vec3() * f) / sum;
-    let color = LinearRgba::from_vec3(mix).with_alpha(h.max(f));
+    let opacity = (h * colors.home.alpha).max(f * colors.food.alpha);
+    let color = LinearRgba::from_vec3(mix).with_alpha(opacity);
     Color::from(color).to_srgba().to_u8_array()
 }
 
