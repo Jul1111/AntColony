@@ -1,23 +1,24 @@
 # AntColony
 
-Interactive visualization of **Ant Colony Optimization** (ACO) applied to the
-travelling salesman problem, written in Rust with a [Bevy](https://bevyengine.org) GUI.
+Interactive simulation of **ant colony foraging**, written in Rust with a
+[Bevy](https://bevyengine.org) GUI: ants leave the nest, find food and lay pheromone
+trails, and the shortest paths emerge.
 
 Reference: [Algorithme de colonies de fourmis (Wikipedia)](https://fr.wikipedia.org/wiki/Algorithme_de_colonies_de_fourmis)
 
 ## Goals
 
-- Watch ants build tours step by step and pheromone trails emerge in real time.
-- Compare ACO variants: **Ant Colony System** and **MAX-MIN Ant System**.
+- Watch ants explore freely, find food and bring it home, with two pheromone fields (home / food).
+- Edit the world with the mouse (walls, food, nest) and load predefined maps such as the double bridge.
 - Fully configuration driven: no hardcoded values, everything lives in `config/*.toml`.
-- Evolvable architecture: new variants, instance generators or views plug in behind traits.
+- Evolvable architecture: independent Bevy plugins, pure simulation crate.
 
 ## Layout
 
 | Crate | Role |
 |-------|------|
-| `crates/aco_core` | Pure algorithm: instances, pheromones, ants, variants. No GUI dependency. |
-| `crates/aco_viz`  | Bevy application: config loading, simulation driver, rendering, UI. |
+| `crates/forage_core` | Pure foraging simulation (coming next). No GUI dependency. |
+| `crates/forage_viz`  | Bevy application: config loading, rendering, UI. |
 
 ## Decisions
 
@@ -26,11 +27,9 @@ Accepted architectural choices are logged in [`docs/decisions.md`](docs/decision
 ## Run
 
 ```sh
-cargo run --release -p aco_viz                      # embedded config/default.toml
-cargo run --release -p aco_viz -- --config my.toml  # custom config (or ACO_CONFIG=my.toml)
+cargo run --release -p forage_viz                      # embedded config/default.toml
+cargo run --release -p forage_viz -- --config my.toml  # custom config (or ACO_CONFIG=my.toml)
 ```
-
-Default shortcuts (see `[keys]`): `Space` play/pause, `S` step, `R` reset, `N` new cities.
 
 ## Status
 
