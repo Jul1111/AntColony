@@ -128,6 +128,12 @@ pub struct Sliders {
     pub evaporation: Bounds<f32>,
     /// `pheromones.diffusion`.
     pub diffusion: Bounds<f32>,
+    /// Editor brush radius.
+    pub brush_radius: Bounds<f32>,
+    /// Radius of a new food source.
+    pub food_radius: Bounds<f32>,
+    /// Units in a new food source.
+    pub food_amount: Bounds<u32>,
 }
 
 impl Sliders {
@@ -146,12 +152,17 @@ impl Sliders {
             ("decay_time", self.decay_time),
             ("evaporation", self.evaporation),
             ("diffusion", self.diffusion),
+            ("brush_radius", self.brush_radius),
+            ("food_radius", self.food_radius),
         ];
         if !self.speed_multiplier.is_valid() || self.speed_multiplier.min <= 0.0 {
             return Some("speed_multiplier");
         }
         if !self.count.is_valid() {
             return Some("count");
+        }
+        if !self.food_amount.is_valid() || self.food_amount.min == 0 {
+            return Some("food_amount");
         }
         f32_bounds
             .into_iter()
@@ -223,4 +234,32 @@ pub struct RenderConfig {
     pub pheromone_intensity: f32,
     /// Opacity of a nearly exhausted food source (a full one is opaque).
     pub empty_food_opacity: f32,
+}
+
+/// Mouse editing tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EditTool {
+    /// Left paints walls, right erases them.
+    Walls,
+    /// Left adds a food source, right removes the one under the cursor.
+    Food,
+    /// Left moves the nest.
+    Nest,
+    /// Either button erases pheromones.
+    Pheromones,
+}
+
+/// `[editor]`: initial editor settings.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct EditorConfig {
+    /// Selected tool.
+    pub tool: EditTool,
+    /// Brush radius for walls and the pheromone eraser, in world units.
+    pub brush_radius: f32,
+    /// Radius of a new food source, in world units.
+    pub food_radius: f32,
+    /// Units in a new food source.
+    pub food_amount: u32,
 }

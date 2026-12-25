@@ -148,3 +148,27 @@ fn step_is_ignored_while_running() {
     // Only the normal 100 ms frame elapsed.
     assert!((after - before - 0.1).abs() < 0.02, "{}", after - before);
 }
+
+#[test]
+fn edit_and_revert_commands_reach_the_simulation() {
+    let config = AppConfig::embedded().unwrap();
+    let mut app = headless_app(&config);
+    let free = forage_core::Vec2::new(100.0, 450.0);
+    assert!(!app.world().resource::<Sim>().world().is_blocked(free));
+    send(
+        &mut app,
+        SimCommand::Edit(forage_core::Edit::PaintWalls {
+            center: free,
+            radius: 10.0,
+        }),
+    );
+    assert!(app.world().resource::<Sim>().world().is_blocked(free));
+    // Invalid edits are logged and ignored.
+    send(
+        &mut app,
+        SimCommand::Edit(forage_core::Edit::MoveNest { position: free }),
+    );
+    assert_ne!(app.world().resource::<Sim>().world().nest.position, free);
+    send(&mut app, SimCommand::RevertMap);
+    assert!(!app.world().resource::<Sim>().world().is_blocked(free));
+}

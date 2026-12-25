@@ -261,3 +261,27 @@ Format: `D-<number> — <title>` · date · status.
   headless; the UI stays a pure view that sends requests.
 - **Alternatives:** the panel mutating `Sim` and `Time<Virtual>` directly (tighter coupling);
   no chart, or a single cumulative curve.
+
+## D-25 — Mouse editing of the world
+2026-12-25 · Accepted
+
+- **Decision:**
+  - The core gains an `Edit` type: paint or erase walls, add or remove food, move the
+    nest, erase pheromones. `Simulation::apply` applies an edit to the running world
+    and to a **base world**. `reset()` restarts from the base, so edits survive a reset;
+    `revert_map()` rebuilds the base from the original map.
+  - The nest and food sources are protected from walls; nest or food inside a wall is
+    rejected. New wall cells lose their pheromone, and ants caught in them move to the
+    nearest free cell (breadth-first search).
+  - `walls_revision()` changes with the walls, so the wall texture is redrawn only then.
+  - In the app, an `EditorPlugin` turns mouse presses into `SimCommand::Edit`:
+    - brushes (walls, pheromone eraser) stamp every half radius along a drag;
+    - food and nest act once per press;
+    - the panel sets `PointerCaptured` while the pointer is over it;
+    - a gizmo circle previews the brush.
+  - The panel's "Edit" section selects the tool and its sizes, and offers "Revert map".
+    Initial values come from `[editor]`, slider bounds from `[ui.sliders]`.
+- **Why:** editing through commands keeps the simulation plugin the only writer (D-24);
+  a base world lets a hand-drawn map be replayed with several seeds.
+- **Alternatives:** reset dropping every edit; removing ants caught in walls;
+  camera zoom and pan (left for later).

@@ -6,7 +6,7 @@
 //! Other plugins never change the simulation directly: they send [`SimCommand`]s.
 
 use bevy::prelude::*;
-use forage_core::{ForageParams, Simulation};
+use forage_core::{Edit, ForageParams, Simulation};
 
 use crate::config::{AppConfig, SimulationConfig};
 use crate::{maps, StartupError};
@@ -44,6 +44,10 @@ pub enum SimCommand {
     SetSpeed(f64),
     /// Apply new behaviour parameters.
     SetParams(ForageParams),
+    /// Change the world (walls, food, nest, pheromones).
+    Edit(Edit),
+    /// Drop every edit and restart from the original map.
+    RevertMap,
 }
 
 /// Steps [`Sim`] at `[simulation] ticks_per_second` and applies [`SimCommand`]s.
@@ -97,6 +101,12 @@ fn apply_commands(
                     warn!("parameters rejected: {error}");
                 }
             }
+            SimCommand::Edit(edit) => {
+                if let Err(error) = sim.apply(*edit) {
+                    warn!("{error}");
+                }
+            }
+            SimCommand::RevertMap => sim.revert_map(),
         }
     }
 }

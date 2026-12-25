@@ -7,7 +7,8 @@ use egui_plot::{Line, Plot, PlotPoints};
 use forage_core::ForageParams;
 
 use super::style::to_egui;
-use crate::config::{Bounds, KeysConfig, Sliders, Theme, UiConfig};
+use crate::config::{Bounds, EditTool, KeysConfig, Sliders, Theme, UiConfig};
+use crate::editor::EditorState;
 use crate::scene::PheromoneLayers;
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
@@ -215,4 +216,61 @@ pub fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, them
         theme.ant_carrying.into(),
         series(|s| s.carrying as f64),
     );
+}
+
+/// Editing tool, its settings, and reverting the map.
+pub fn editor(
+    ui: &mut egui::Ui,
+    state: &mut EditorState,
+    sliders: &Sliders,
+    commands: &mut MessageWriter<SimCommand>,
+) {
+    ui.horizontal_wrapped(|ui| {
+        for (tool, name) in [
+            (EditTool::Walls, "Walls"),
+            (EditTool::Food, "Food"),
+            (EditTool::Nest, "Nest"),
+            (EditTool::Pheromones, "Pheromones"),
+        ] {
+            ui.selectable_value(&mut state.tool, tool, name);
+        }
+    });
+    let hint = match state.tool {
+        EditTool::Walls => "Left: paint walls · Right: erase",
+        EditTool::Food => "Left: add food · Right: remove a source",
+        EditTool::Nest => "Left: move the nest",
+        EditTool::Pheromones => "Click and drag: erase pheromones",
+    };
+    ui.label(egui::RichText::new(hint).weak());
+    match state.tool {
+        EditTool::Walls | EditTool::Pheromones => {
+            slider(
+                ui,
+                &mut state.brush_radius,
+                sliders.brush_radius,
+                "brush radius",
+            );
+        }
+        EditTool::Food => {
+            slider(
+                ui,
+                &mut state.food_radius,
+                sliders.food_radius,
+                "food radius",
+            );
+            ui.add(
+                egui::Slider::new(&mut state.food_amount, sliders.food_amount.range())
+                    .logarithmic(true)
+                    .text("food amount"),
+            );
+        }
+        EditTool::Nest => {}
+    }
+    if ui
+        .button("Revert map")
+        .on_hover_text("Drop every edit and restart from the original map")
+        .clicked()
+    {
+        commands.write(SimCommand::RevertMap);
+    }
 }

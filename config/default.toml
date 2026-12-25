@@ -34,6 +34,9 @@ deposit = [0.1, 5.0]
 decay_time = [1.0, 120.0]
 evaporation = [0.0, 1.0]
 diffusion = [0.0, 5.0]
+brush_radius = [2.0, 60.0]
+food_radius = [5.0, 60.0]
+food_amount = [10, 10000]
 
 # Keyboard shortcuts, as Bevy KeyCode names (Space, ArrowRight, KeyR, Digit1, ...).
 [keys]
@@ -64,6 +67,14 @@ map = "double_bridge"
 ticks_per_second = 60.0     # fixed simulation steps per second at speed x1
 speed = 1.0                 # initial speed multiplier
 start_paused = false
+
+# Mouse editor. Walls: left paint / right erase. Food: left add / right remove.
+# Nest: left moves it. Pheromones: either button erases.
+[editor]
+tool = "walls"              # walls | food | nest | pheromones
+brush_radius = 12.0         # walls and pheromone eraser, in world units
+food_radius = 20.0          # new food sources, in world units
+food_amount = 1000          # units in a new food source
 
 [stats]
 sample_interval = 0.5       # simulated seconds between two chart points

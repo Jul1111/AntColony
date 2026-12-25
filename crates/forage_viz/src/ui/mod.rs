@@ -10,6 +10,7 @@ use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 
 use crate::config::{DefaultParams, KeysConfig, PanelSide, Theme, UiConfig};
+use crate::editor::{EditorState, PointerCaptured};
 use crate::input::KeyboardCaptured;
 use crate::scene::PheromoneLayers;
 use crate::simulation::{Sim, SimCommand};
@@ -54,8 +55,10 @@ fn draw_panel(
     mut contexts: EguiContexts,
     data: PanelData,
     mut layers: ResMut<PheromoneLayers>,
+    mut editor: ResMut<EditorState>,
     mut commands: MessageWriter<SimCommand>,
     mut captured: ResMut<KeyboardCaptured>,
+    mut pointer: ResMut<PointerCaptured>,
 ) -> Result {
     let config = &data.config;
     let ctx = contexts.ctx_mut()?;
@@ -85,6 +88,12 @@ fn draw_panel(
                 panel::statistics(ui, &data.sim, &data.history);
                 panel::charts(ui, &data.history, config, &data.theme);
                 ui.separator();
+                egui::CollapsingHeader::new("Edit")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        panel::editor(ui, &mut editor, &config.sliders, &mut commands);
+                    });
+                ui.separator();
                 egui::CollapsingHeader::new("Parameters")
                     .default_open(true)
                     .show(ui, |ui| {
@@ -99,5 +108,8 @@ fn draw_panel(
             });
         });
     captured.set_if_neq(KeyboardCaptured(ctx.egui_wants_keyboard_input()));
+    pointer.set_if_neq(PointerCaptured(
+        ctx.egui_wants_pointer_input() || ctx.is_pointer_over_egui(),
+    ));
     Ok(())
 }
