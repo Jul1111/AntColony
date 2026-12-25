@@ -12,6 +12,7 @@ use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 use crate::config::{DefaultParams, KeysConfig, PanelSide, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
 use crate::input::KeyboardCaptured;
+use crate::maps_plugin::{MapCatalog, MapRequest, MapStatus};
 use crate::scene::PheromoneLayers;
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
@@ -26,6 +27,20 @@ struct PanelData<'w> {
     sim: Res<'w, Sim>,
     history: Res<'w, StatsHistory>,
     time: Res<'w, Time<Virtual>>,
+    catalog: Res<'w, MapCatalog>,
+    status: Res<'w, MapStatus>,
+}
+
+/// Everything the panel changes or sends.
+#[derive(bevy::ecs::system::SystemParam)]
+struct PanelOutput<'w, 's> {
+    layers: ResMut<'w, PheromoneLayers>,
+    editor: ResMut<'w, EditorState>,
+    commands: MessageWriter<'w, SimCommand>,
+    requests: MessageWriter<'w, MapRequest>,
+    keyboard: ResMut<'w, KeyboardCaptured>,
+    pointer: ResMut<'w, PointerCaptured>,
+    save_name: Local<'s, String>,
 }
 
 /// Side panel shell.
@@ -51,16 +66,17 @@ fn apply_style(
     Ok(())
 }
 
-fn draw_panel(
-    mut contexts: EguiContexts,
-    data: PanelData,
-    mut layers: ResMut<PheromoneLayers>,
-    mut editor: ResMut<EditorState>,
-    mut commands: MessageWriter<SimCommand>,
-    mut captured: ResMut<KeyboardCaptured>,
-    mut pointer: ResMut<PointerCaptured>,
-) -> Result {
+fn draw_panel(mut contexts: EguiContexts, data: PanelData, mut out: PanelOutput) -> Result {
     let config = &data.config;
+    let PanelOutput {
+        layers,
+        editor,
+        commands,
+        requests,
+        keyboard,
+        pointer,
+        save_name,
+    } = &mut out;
     let ctx = contexts.ctx_mut()?;
     // egui panels are laid out inside a root `Ui` covering the whole viewport.
     let mut root = egui::Ui::new(
@@ -82,16 +98,30 @@ fn draw_panel(
             ui.label(egui::RichText::new(&data.sim.map().name).weak());
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.separator();
-                panel::controls(ui, &data.time, &config.sliders, &data.keys, &mut commands);
-                panel::layers(ui, &mut layers);
+                panel::controls(ui, &data.time, &config.sliders, &data.keys, commands);
+                panel::layers(ui, layers);
                 ui.separator();
                 panel::statistics(ui, &data.sim, &data.history);
                 panel::charts(ui, &data.history, config, &data.theme);
                 ui.separator();
+                egui::CollapsingHeader::new("Map")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        panel::maps(
+                            ui,
+                            &data.catalog,
+                            &data.status,
+                            save_name,
+                            &data.sim.map().name,
+                            &data.theme,
+                            requests,
+                        );
+                    });
+                ui.separator();
                 egui::CollapsingHeader::new("Edit")
                     .default_open(true)
                     .show(ui, |ui| {
-                        panel::editor(ui, &mut editor, &config.sliders, &mut commands);
+                        panel::editor(ui, editor, &config.sliders, commands);
                     });
                 ui.separator();
                 egui::CollapsingHeader::new("Parameters")
@@ -102,12 +132,12 @@ fn draw_panel(
                             &data.sim,
                             &data.defaults.0,
                             &config.sliders,
-                            &mut commands,
+                            commands,
                         );
                     });
             });
         });
-    captured.set_if_neq(KeyboardCaptured(ctx.egui_wants_keyboard_input()));
+    keyboard.set_if_neq(KeyboardCaptured(ctx.egui_wants_keyboard_input()));
     pointer.set_if_neq(PointerCaptured(
         ctx.egui_wants_pointer_input() || ctx.is_pointer_over_egui(),
     ));

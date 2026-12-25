@@ -81,6 +81,15 @@ sample_interval = 0.5       # simulated seconds between two chart points
 history = 600               # chart points kept
 rate_window = 10.0          # seconds over which the delivery rate is averaged
 
+[maps]
+directory = "maps"          # .toml maps listed in the panel; "Save as" writes here
+
+# "New empty" map.
+[maps.empty]
+width = 800.0
+height = 500.0
+nest_radius = 20.0
+
 [world]
 cell_size = 4.0             # pheromone / wall grid resolution, in world units
 

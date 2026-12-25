@@ -9,6 +9,7 @@ use forage_core::ForageParams;
 use super::style::to_egui;
 use crate::config::{Bounds, EditTool, KeysConfig, Sliders, Theme, UiConfig};
 use crate::editor::EditorState;
+use crate::maps_plugin::{MapCatalog, MapRequest, MapStatus};
 use crate::scene::PheromoneLayers;
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
@@ -272,5 +273,70 @@ pub fn editor(
         .clicked()
     {
         commands.write(SimCommand::RevertMap);
+    }
+}
+
+/// Map list, refresh, new empty map, save, and the outcome of the last action.
+pub fn maps(
+    ui: &mut egui::Ui,
+    catalog: &MapCatalog,
+    status: &MapStatus,
+    save_name: &mut String,
+    current: &str,
+    theme: &Theme,
+    requests: &mut MessageWriter<MapRequest>,
+) {
+    let selected_label = catalog
+        .selected
+        .and_then(|i| catalog.entries.get(i))
+        .map_or(current, |e| e.label.as_str());
+    egui::ComboBox::from_id_salt("map")
+        .selected_text(selected_label)
+        .width(ui.available_width())
+        .show_ui(ui, |ui| {
+            for (index, entry) in catalog.entries.iter().enumerate() {
+                let selected = catalog.selected == Some(index);
+                if ui.selectable_label(selected, &entry.label).clicked() && !selected {
+                    requests.write(MapRequest::Load(index));
+                }
+            }
+        });
+    ui.horizontal(|ui| {
+        if ui
+            .button("Refresh")
+            .on_hover_text("Scan the maps folder again")
+            .clicked()
+        {
+            requests.write(MapRequest::Refresh);
+        }
+        if ui
+            .button("New empty")
+            .on_hover_text("A map with only the nest: draw it with the editor")
+            .clicked()
+        {
+            requests.write(MapRequest::NewEmpty);
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.add(
+            egui::TextEdit::singleline(save_name)
+                .hint_text("map name")
+                .desired_width(ui.available_width() - 70.0),
+        );
+        if ui
+            .add_enabled(!save_name.trim().is_empty(), egui::Button::new("Save as"))
+            .on_hover_text("Save the edited map in the maps folder (never overwrites)")
+            .clicked()
+        {
+            requests.write(MapRequest::Save(save_name.clone()));
+        }
+    });
+    if let Some(message) = &status.message {
+        let color = if status.is_error {
+            to_egui(theme.error.into())
+        } else {
+            to_egui(theme.text.into())
+        };
+        ui.label(egui::RichText::new(message).color(color));
     }
 }

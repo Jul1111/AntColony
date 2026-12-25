@@ -20,8 +20,11 @@ Reference: [Algorithme de colonies de fourmis (Wikipedia)](https://fr.wikipedia.
 | `crates/forage_core` | Pure foraging simulation: world, ants, pheromone fields, maps. No GUI dependency. |
 | `crates/forage_viz`  | Bevy application: config loading, rendering, UI. |
 
-Predefined maps live in `maps/` (double bridge, maze, open field). Choose one with
-`[simulation] map` in the configuration: a bundled name or a path to your own `.toml` map.
+Predefined maps live in `maps/` (double bridge, maze, open field). Choose the starting map with
+`[simulation] map` in the configuration (a bundled name or a path to a `.toml` map), then switch
+maps from the panel. Draw your own with the mouse editor, starting from any map or from
+"New empty", and keep it with "Save as": it is written to `[maps] directory` and listed in
+the panel.
 
 ## Decisions
 

@@ -53,6 +53,7 @@ fn headless_app(config: &AppConfig) -> App {
             100,
         )))
         .insert_resource(config.simulation.clone())
+        .insert_resource(config.world)
         .insert_resource(Sim::from_config(config).unwrap())
         .add_plugins(SimulationPlugin);
     app
