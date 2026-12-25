@@ -22,6 +22,8 @@ impl Plugin for ConfigPlugin {
         let config = self.config.clone();
         app.insert_resource(ClearColor(config.theme.background.into()))
             .insert_resource(config.ui)
-            .insert_resource(config.theme);
+            .insert_resource(config.theme)
+            .insert_resource(config.simulation)
+            .insert_resource(config.render);
     }
 }

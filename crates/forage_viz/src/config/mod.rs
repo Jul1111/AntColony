@@ -5,12 +5,16 @@ mod sections;
 mod theme;
 
 pub use plugin::ConfigPlugin;
-pub use sections::{Bounds, PanelSide, Span, UiConfig, UiStyle, WindowConfig};
+pub use sections::{
+    Bounds, PanelSide, RenderConfig, SimulationConfig, Span, UiConfig, UiStyle, WindowConfig,
+    WorldConfig,
+};
 pub use theme::{HexColor, Theme};
 
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use forage_core::{AntParams, ForageParams, PheromoneParams};
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -77,6 +81,16 @@ pub struct AppConfig {
     pub ui: UiConfig,
     /// `[theme]`.
     pub theme: Theme,
+    /// `[simulation]`.
+    pub simulation: SimulationConfig,
+    /// `[world]`.
+    pub world: WorldConfig,
+    /// `[ants]`.
+    pub ants: AntParams,
+    /// `[pheromones]`.
+    pub pheromones: PheromoneParams,
+    /// `[render]`.
+    pub render: RenderConfig,
 }
 
 impl AppConfig {
@@ -115,12 +129,29 @@ impl AppConfig {
         Ok(config)
     }
 
+    /// Behaviour parameters of the simulation (`[ants]` and `[pheromones]`).
+    pub fn forage_params(&self) -> ForageParams {
+        ForageParams {
+            ants: self.ants.clone(),
+            pheromones: self.pheromones.clone(),
+        }
+    }
+
     /// Checks values serde cannot check by itself.
     pub fn validate(&self) -> Result<(), String> {
+        let render = &self.render;
         let positive = [
             ("window.width", self.window.width),
             ("window.height", self.window.height),
             ("ui.panel_width", self.ui.panel_width),
+            ("world.cell_size", self.world.cell_size),
+            (
+                "simulation.ticks_per_second",
+                self.simulation.ticks_per_second as f32,
+            ),
+            ("render.ant_length", render.ant_length),
+            ("render.ant_width", render.ant_width),
+            ("render.pheromone_intensity", render.pheromone_intensity),
         ];
         if let Some((name, _)) = positive.iter().find(|(_, v)| !(v.is_finite() && *v > 0.0)) {
             return Err(format!("{name} must be a finite number > 0"));
@@ -128,7 +159,13 @@ impl AppConfig {
         if self.ui.style.corner_radius < 0.0 || self.ui.style.item_spacing < 0.0 {
             return Err("ui.style values must be >= 0".into());
         }
-        Ok(())
+        if !(render.margin.is_finite() && render.margin >= 0.0) {
+            return Err("render.margin must be a finite number >= 0".into());
+        }
+        if !(0.0..=1.0).contains(&render.empty_food_opacity) {
+            return Err("render.empty_food_opacity must be in [0, 1]".into());
+        }
+        self.forage_params().validate().map_err(|e| e.to_string())
     }
 }
 

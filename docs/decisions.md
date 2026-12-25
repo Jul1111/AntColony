@@ -215,3 +215,27 @@ Format: `D-<number> — <title>` · date · status.
   carries far more food pheromone than the long one (423 vs 8 after 30 s).
 - **Alternatives:** marks without perception; additive deposits plus a nest that emits
   home pheromone continuously (busy trails stay attractors).
+
+## D-23 — Simulation clock and scene rendering for foraging
+2026-12-25 · Accepted
+
+- **Decision:**
+  - The simulation is a `Sim` resource stepped in `FixedUpdate` at
+    `[simulation] ticks_per_second`; pause and speed go through `Time<Virtual>`.
+  - The scene is placed in world units (origin bottom-left, y up). A `Camera2d` is scaled
+    and offset every frame to frame the world in the area left by the panel, with
+    `[render] margin`.
+  - Both pheromone fields are blended into one grid texture (hue mixes the two colors in
+    proportion, opacity follows the stronger field); `PheromoneLayers` selects which fields
+    are drawn. Walls are a second, static texture.
+  - The nest and food sources are disc meshes; a source fades toward
+    `empty_food_opacity` as it empties.
+  - All ants are one mesh of vertex-colored triangles rebuilt every frame
+    (`NoFrustumCulling`, since its bounds change).
+  - Maps are chosen with `[simulation] map`: a bundled name or a path to a `.toml` file.
+    Map or parameter errors stop the startup with a message.
+- **Why:** Bevy already provides a fixed timestep with catch-up and a pausable virtual
+  clock; a camera in world units gives screen-to-world conversion for free (mouse editing
+  in PR 4); one texture and one mesh keep 5,000 ants and two fields to a few draw calls.
+- **Alternatives:** a custom tick accumulator; a world-to-pixel transform (D-13); one
+  sprite per ant; one texture per field.

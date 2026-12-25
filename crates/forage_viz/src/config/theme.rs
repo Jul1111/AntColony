@@ -37,4 +37,20 @@ pub struct Theme {
     pub accent: HexColor,
     /// Error messages.
     pub error: HexColor,
+    /// Walls.
+    pub wall: HexColor,
+    /// The nest.
+    pub nest: HexColor,
+    /// Food sources.
+    pub food: HexColor,
+    /// Home pheromone (laid by searching ants).
+    pub home_pheromone: HexColor,
+    /// Food pheromone (laid by carrying ants).
+    pub food_pheromone: HexColor,
+    /// Ants looking for food.
+    pub ant_searching: HexColor,
+    /// Ants carrying food.
+    pub ant_carrying: HexColor,
+    /// Ants heading home empty-handed.
+    pub ant_homing: HexColor,
 }

@@ -31,9 +31,20 @@ pub struct FoodSource {
     pub radius: f32,
     /// Units left.
     pub amount: u32,
+    /// Units at the start.
+    pub capacity: u32,
 }
 
 impl FoodSource {
+    /// Share of the food left, in `[0, 1]`.
+    pub fn fill_ratio(&self) -> f32 {
+        if self.capacity == 0 {
+            0.0
+        } else {
+            self.amount as f32 / self.capacity as f32
+        }
+    }
+
     /// Whether `point` is inside the source.
     pub fn contains(&self, point: Vec2) -> bool {
         point.distance_squared(self.position) <= self.radius * self.radius

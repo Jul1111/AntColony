@@ -2892,6 +2892,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_egui",
+ "forage_core",
  "serde",
  "thiserror 2.0.24",
  "toml",

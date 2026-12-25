@@ -24,3 +24,46 @@ panel = "#161B22"
 text = "#C9D1D9"
 accent = "#58A6FF"
 error = "#F85149"
+wall = "#30363D"
+nest = "#D29922"
+food = "#3FB950"
+home_pheromone = "#1F6FEB"
+food_pheromone = "#2EA043"
+ant_searching = "#E6EDF3"
+ant_carrying = "#56D364"
+ant_homing = "#8B949E"
+
+[simulation]
+# Bundled map name (double_bridge | maze | open_field) or path to a map .toml file.
+map = "double_bridge"
+# seed = 42                 # uncomment for a reproducible run; random when absent
+ticks_per_second = 60.0     # fixed simulation steps per second at speed x1
+start_paused = false
+
+[world]
+cell_size = 4.0             # pheromone / wall grid resolution, in world units
+
+# Angles in degrees, distances in world units, times in seconds.
+[ants]
+count = 2000
+spawn_per_second = 100.0
+speed = 60.0
+turn_rate_deg = 360.0
+wander_deg = 90.0
+sensor_angle_deg = 35.0
+sensor_distance = 12.0
+bounce_spread_deg = 45.0
+give_up_time = 60.0
+
+[pheromones]
+deposit = 1.0               # mark level right after leaving the nest or a food source
+decay_time = 20.0           # mark level = deposit * e^(-t / decay_time)
+evaporation = 0.05          # per second
+diffusion = 0.0             # per second, 0 disables it
+
+[render]
+margin = 24.0               # space around the world, in logical pixels
+ant_length = 5.0            # in world units
+ant_width = 3.0             # in world units
+pheromone_intensity = 0.6   # pheromone level drawn at full color
+empty_food_opacity = 0.25   # opacity of a nearly exhausted food source

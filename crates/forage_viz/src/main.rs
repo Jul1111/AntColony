@@ -6,11 +6,15 @@
 use std::process::ExitCode;
 
 use forage_viz::config::{config_path_from_env, AppConfig};
+use forage_viz::StartupError;
 
 fn main() -> ExitCode {
-    match AppConfig::load(config_path_from_env().as_deref()) {
-        Ok(config) => {
-            forage_viz::build_app(config).run();
+    let app = AppConfig::load(config_path_from_env().as_deref())
+        .map_err(StartupError::from)
+        .and_then(forage_viz::build_app);
+    match app {
+        Ok(mut app) => {
+            app.run();
             ExitCode::SUCCESS
         }
         Err(error) => {

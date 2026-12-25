@@ -9,6 +9,7 @@ license = "MIT"
 repository = "https://github.com/Jul1111/AntColony"
 
 [workspace.dependencies]
+forage_core = { path = "crates/forage_core" }
 bevy = "0.20"
 bevy_egui = "0.43"
 glam = { version = "0.33", features = ["serde"] }
