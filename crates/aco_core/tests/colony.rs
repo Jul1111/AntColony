@@ -236,3 +236,17 @@ fn unknown_config_keys_are_rejected() {
     "#;
     assert!(toml::from_str::<ColonyParams>(toml).is_err());
 }
+
+#[test]
+fn layout_kind_and_node_count_match_the_generator() {
+    let clusters = InstanceConfig::Clusters {
+        clusters: 3,
+        per_cluster: 4,
+        spread: 5.0,
+        width: 100.0,
+        height: 100.0,
+    };
+    assert_eq!(clusters.kind(), aco_core::LayoutKind::Clusters);
+    assert_eq!(clusters.node_count(), 12);
+    assert_eq!(instance(clusters).len(), 12);
+}

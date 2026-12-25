@@ -152,3 +152,17 @@ Format: `D-<number> — <title>` · date · status.
 
 - **Decision:** accepted architectural choices are recorded in `docs/decisions.md`; the pull
   request implementing a new decision appends its entry.
+
+## D-19 — City layouts selectable in the UI
+2026-12-25 · Accepted
+
+- **Decision:** `[instance].layout` selects the active layout (`uniform`, `circle`, `clusters`);
+  `[layouts.*]` hold the values used whenever a layout is selected, and session edits are
+  remembered per layout (same pattern as D-16). A **Cities** panel section edits the layout
+  and its counts (city count, or clusters / cities per cluster / spread); a committed edit
+  sends `SimCommand::SetLayout`, which generates new cities and restarts the colony.
+  World sizes (width, height, radius) stay config-only, since the scene is fitted to the window.
+  The `explicit` layout (fixed list of cities) is removed.
+- **Why:** choose the number of cities without editing the config file.
+- **Alternatives:** a single "cities" slider on the active layout only; applying the change
+  only on "New cities"; keeping `explicit` as an optional config-only layout.

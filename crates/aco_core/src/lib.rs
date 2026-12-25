@@ -35,7 +35,7 @@ pub mod variant;
 pub use ant::Ant;
 pub use colony::{Colony, IterationReport, IterationStats, StepOutcome};
 pub use error::{AcoError, AcoResult};
-pub use instance::{Bounds, Instance, InstanceConfig, InstanceGenerator, Point};
+pub use instance::{Bounds, Instance, InstanceConfig, InstanceGenerator, LayoutKind, Point};
 pub use params::ColonyParams;
 pub use pheromone::PheromoneMatrix;
 pub use tour::Tour;

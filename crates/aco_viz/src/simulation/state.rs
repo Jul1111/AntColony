@@ -71,6 +71,20 @@ impl Simulation {
         self.speed = speed;
     }
 
+    /// The city generator in use.
+    pub fn layout(&self) -> &InstanceConfig {
+        &self.generator
+    }
+
+    /// Switches to another city generator and generates new cities with it.
+    /// On error the previous generator is kept.
+    pub fn set_layout(&mut self, layout: InstanceConfig) -> AcoResult<()> {
+        layout.validate()?;
+        let previous = std::mem::replace(&mut self.generator, layout);
+        self.new_instance()
+            .inspect_err(|_| self.generator = previous)
+    }
+
     /// Generates new cities and rebuilds the colony with the current parameters.
     pub fn new_instance(&mut self) -> AcoResult<()> {
         let instance = self.generator.generate(&mut self.instance_rng)?;

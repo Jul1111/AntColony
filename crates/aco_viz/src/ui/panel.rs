@@ -1,12 +1,12 @@
 //! The four panel sections: controls, stats, parameters, convergence.
 
-use aco_core::{DepositSource, VariantConfig, VariantKind};
+use aco_core::{DepositSource, InstanceConfig, LayoutKind, VariantConfig, VariantKind};
 use bevy_egui::egui::{self, Slider, Ui};
 use egui_plot::{Legend, Line, Plot, PlotPoints};
 
 use super::draft::{Draft, Edit};
 use super::style::to_egui;
-use crate::config::{Theme, UiConfig, UiRanges, VariantPresets};
+use crate::config::{LayoutPresets, Theme, UiConfig, UiRanges, VariantPresets};
 use crate::simulation::{SimCommand, SimPhase, Simulation};
 
 /// Everything the panel reads.
@@ -46,9 +46,6 @@ pub fn controls(ui: &mut Ui, ctx: &PanelContext<'_>, draft: &mut Draft) -> Vec<S
         if ui.button("↺ Reset").clicked() {
             commands.push(SimCommand::Reset);
         }
-        if ui.button("✦ New cities").clicked() {
-            commands.push(SimCommand::NewInstance);
-        }
     });
     let range = ctx.ui.ranges.steps_per_second;
     let response = ui.add(
@@ -59,6 +56,77 @@ pub fn controls(ui: &mut Ui, ctx: &PanelContext<'_>, draft: &mut Draft) -> Vec<S
     if Edit::from_response(&response) == Edit::Commit {
         commands.push(SimCommand::SetSpeed(draft.speed));
     }
+    commands
+}
+
+/// Draws the cities section; returns the commands to send.
+///
+/// A committed edit switches the simulation to the edited layout (new cities,
+/// colony restarted); "New cities" redraws cities with the current layout.
+pub fn cities(
+    ui: &mut Ui,
+    ranges: &UiRanges,
+    draft: &mut Draft,
+    presets: &mut LayoutPresets,
+) -> Vec<SimCommand> {
+    let mut edit = Edit::None;
+    let count_slider = |ui: &mut Ui, value: &mut usize, range, text: &str| {
+        Edit::from_response(&ui.add(Slider::new(value, range).text(text)))
+    };
+
+    let current = draft.layout.kind();
+    let mut selected = current;
+    egui::ComboBox::from_label("layout")
+        .selected_text(selected.label())
+        .show_ui(ui, |ui| {
+            for kind in LayoutKind::ALL {
+                ui.selectable_value(&mut selected, kind, kind.label());
+            }
+        });
+    if selected != current {
+        presets.remember(&draft.layout);
+        draft.layout = presets.get(selected);
+        edit = Edit::Commit;
+    }
+
+    match &mut draft.layout {
+        InstanceConfig::Uniform { count, .. } | InstanceConfig::Circle { count, .. } => {
+            edit = edit.or(count_slider(ui, count, ranges.city_count.range(), "cities"));
+        }
+        InstanceConfig::Clusters {
+            clusters,
+            per_cluster,
+            spread,
+            ..
+        } => {
+            edit = edit.or(count_slider(
+                ui,
+                clusters,
+                ranges.clusters.range(),
+                "clusters",
+            ));
+            edit = edit.or(count_slider(
+                ui,
+                per_cluster,
+                ranges.per_cluster.range(),
+                "cities per cluster",
+            ));
+            let response = ui.add(Slider::new(spread, ranges.spread.range()).text("spread"));
+            edit = edit.or(Edit::from_response(&response));
+        }
+    }
+
+    let mut commands = Vec::new();
+    if edit == Edit::Commit {
+        presets.remember(&draft.layout);
+        commands.push(SimCommand::SetLayout(draft.layout.clone()));
+    }
+    ui.horizontal(|ui| {
+        ui.label(format!("{} cities", draft.layout.node_count()));
+        if ui.button("✦ New cities").clicked() {
+            commands.push(SimCommand::NewInstance);
+        }
+    });
     commands
 }
 

@@ -29,10 +29,14 @@ impl ConfigPlugin {
 impl Plugin for ConfigPlugin {
     fn build(&self, app: &mut App) {
         let config = self.config.clone();
+        // Derived values first: the inserts below move sections out of `config`.
+        let colony = ColonySettings(config.colony_params());
+        let instance = InstanceSettings(config.instance_config());
         app.insert_resource(ClearColor(config.theme.background.into()))
-            .insert_resource(ColonySettings(config.colony_params()))
+            .insert_resource(colony)
             .insert_resource(config.variants)
-            .insert_resource(InstanceSettings(config.instance))
+            .insert_resource(instance)
+            .insert_resource(config.layouts)
             .insert_resource(config.simulation)
             .insert_resource(config.render)
             .insert_resource(config.ui)

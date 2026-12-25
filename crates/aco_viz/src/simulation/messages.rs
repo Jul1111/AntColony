@@ -1,6 +1,6 @@
 //! Messages into and out of the simulation.
 
-use aco_core::{ColonyParams, IterationStats};
+use aco_core::{ColonyParams, InstanceConfig, IterationStats};
 use bevy::prelude::*;
 
 /// Requests sent to the simulation (by the UI, keyboard shortcuts, ...).
@@ -18,6 +18,8 @@ pub enum SimCommand {
     Reset,
     /// Generate new cities and restart.
     NewInstance,
+    /// Switch to another city layout, generate cities with it and restart.
+    SetLayout(InstanceConfig),
     /// Apply new colony parameters; pheromones are kept.
     SetParams(ColonyParams),
     /// Change the speed, in steps per second.
