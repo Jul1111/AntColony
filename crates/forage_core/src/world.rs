@@ -1,0 +1,109 @@
+//! The world: walls, nest and food sources.
+
+use glam::Vec2;
+
+use crate::grid::Grid;
+
+/// The colony's nest.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Nest {
+    /// Centre.
+    pub position: Vec2,
+    /// Radius: an ant inside it is home.
+    pub radius: f32,
+    /// Food units brought home.
+    pub stored: u64,
+}
+
+impl Nest {
+    /// Whether `point` is inside the nest.
+    pub fn contains(&self, point: Vec2) -> bool {
+        point.distance_squared(self.position) <= self.radius * self.radius
+    }
+}
+
+/// A source of food with a finite amount.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FoodSource {
+    /// Centre.
+    pub position: Vec2,
+    /// Radius: an ant inside it can pick up food.
+    pub radius: f32,
+    /// Units left.
+    pub amount: u32,
+}
+
+impl FoodSource {
+    /// Whether `point` is inside the source.
+    pub fn contains(&self, point: Vec2) -> bool {
+        point.distance_squared(self.position) <= self.radius * self.radius
+    }
+}
+
+/// Everything ants interact with, except pheromones.
+#[derive(Debug, Clone, PartialEq)]
+pub struct World {
+    size: Vec2,
+    walls: Grid<bool>,
+    /// The nest.
+    pub nest: Nest,
+    /// Food sources still holding food.
+    pub food: Vec<FoodSource>,
+}
+
+impl World {
+    /// Assembles a world. Walls must cover `size` (see [`Grid::covering`]).
+    pub fn new(size: Vec2, walls: Grid<bool>, nest: Nest, food: Vec<FoodSource>) -> Self {
+        Self {
+            size,
+            walls,
+            nest,
+            food,
+        }
+    }
+
+    /// World size, in world units.
+    pub fn size(&self) -> Vec2 {
+        self.size
+    }
+
+    /// The wall grid.
+    pub fn walls(&self) -> &Grid<bool> {
+        &self.walls
+    }
+
+    /// Whether `point` is blocked: inside a wall or outside the world.
+    pub fn is_blocked(&self, point: Vec2) -> bool {
+        let outside =
+            point.x < 0.0 || point.y < 0.0 || point.x >= self.size.x || point.y >= self.size.y;
+        outside || self.walls.at(point).copied().unwrap_or(true)
+    }
+
+    /// Index of a food source containing `point` that still holds food.
+    pub fn food_at(&self, point: Vec2) -> Option<usize> {
+        self.food
+            .iter()
+            .position(|source| source.amount > 0 && source.contains(point))
+    }
+
+    /// Takes one unit from source `index`. Returns false when it was empty.
+    pub fn take_food(&mut self, index: usize) -> bool {
+        match self.food.get_mut(index) {
+            Some(source) if source.amount > 0 => {
+                source.amount -= 1;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Removes exhausted sources.
+    pub fn remove_empty_food(&mut self) {
+        self.food.retain(|source| source.amount > 0);
+    }
+
+    /// Food units left in every source.
+    pub fn food_remaining(&self) -> u64 {
+        self.food.iter().map(|s| u64::from(s.amount)).sum()
+    }
+}

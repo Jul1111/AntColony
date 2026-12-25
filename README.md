@@ -17,8 +17,10 @@ Reference: [Algorithme de colonies de fourmis (Wikipedia)](https://fr.wikipedia.
 
 | Crate | Role |
 |-------|------|
-| `crates/forage_core` | Pure foraging simulation (coming next). No GUI dependency. |
+| `crates/forage_core` | Pure foraging simulation: world, ants, pheromone fields, maps. No GUI dependency. |
 | `crates/forage_viz`  | Bevy application: config loading, rendering, UI. |
+
+Predefined maps live in `maps/` (double bridge, maze, open field).
 
 ## Decisions
 
