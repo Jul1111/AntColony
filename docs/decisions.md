@@ -373,3 +373,39 @@ Format: `D-<number> — <title>` · date · status.
   - one Bevy `Sprite` entity per ant;
   - tinting by state instead of a crumb;
   - larger ants (detail will come from the camera zoom).
+
+## D-29 — Camera zoom and pan, bloom and vignette
+2026-12-25 · Accepted
+
+- **Decision:**
+  - A `ViewPlugin` owns two resources:
+    - `CameraView`: zoom and centre, current and target;
+    - `ViewDrag`: the drag state.
+  - The scene's camera turns the view into a transform with `frame_view`, the zoomed
+    form of `fit_world`.
+  - Controls:
+    - the wheel or a trackpad pinch zooms toward the cursor;
+    - a middle drag, or the `[keys] pan` key held with a left drag, moves the view;
+    - `[keys] fit_view` frames the whole map again, and so does a new map.
+  - Zoom stays within `[camera] min_zoom..max_zoom`, and the view eases toward its target
+    at `smoothing` per second. The centre is clamped so the view stays inside the map.
+  - The panel blocks zooming while the pointer is over it. While the pan key is held or
+    the view is dragged, the editor does not paint.
+  - When the pan key is also the pause key (Space by default), pause toggles on release,
+    and only if the view was not moved meanwhile.
+  - The camera uses Bevy's native `Bloom` (additive, with a threshold) and `Vignette`,
+    with `Tonemapping::None` so palette colors are unchanged.
+    - Bloom strength is `bloom_intensity × glow`.
+    - While bloom is on, the halos drawn into textures are scaled by
+      `baked_glow_with_bloom` so the two do not add up.
+    - "Effects" in the panel's Look section switches bloom and the vignette off.
+  - New `[camera]` section; new keys `[keys] pan` and `fit_view`; new `[render]` keys
+    `effects`, `bloom_intensity`, `bloom_threshold`, `baked_glow_with_bloom`,
+    `vignette_intensity`, `vignette_radius`.
+- **Why:** the left button stays with the editor. Native post-processing needs no
+  shader. Easing makes zoom feel smooth.
+- **Alternatives:**
+  - right drag to pan (the eraser would move);
+  - keyboard panning;
+  - a separate pause key;
+  - a custom post-process shader.

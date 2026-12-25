@@ -245,7 +245,7 @@ fn fill_walls(
         let y = (ph - 1 - row) as f32 / k as f32 + 0.5 / k as f32;
         for px in 0..pw {
             let x = px as f32 / k as f32 + 0.5 / k as f32;
-            let pixel = wall_pixel(sample(x, y), color, render, palette.glow);
+            let pixel = wall_pixel(sample(x, y), color, render, palette.baked_glow());
             let at = (row * pw + px) * 4;
             data[at..at + 4].copy_from_slice(&pixel);
         }

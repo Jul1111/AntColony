@@ -43,6 +43,8 @@ food_amount = [10, 10000]
 pause = "Space"
 step = "ArrowRight"
 reset = "KeyR"
+pan = "Space"        # hold + left drag to move the view (middle drag works too)
+fit_view = "KeyF"    # frame the whole map
 
 # Colors as #RRGGBB or #RRGGBBAA.
 [theme]
@@ -215,6 +217,12 @@ ant_sprite_pixels = 64      # sprite frame size in the generated atlas (power of
 ant_stride = 2.5            # world units walked per gait cycle
 homing_opacity = 0.6        # ants walking home empty-handed are dimmer
 pheromone_intensity = 1.5   # pheromone level drawn at full color
+effects = true              # bloom + vignette (switchable in the panel)
+bloom_intensity = 0.35      # at full glow
+bloom_threshold = 0.55      # brightness above which colors bloom
+baked_glow_with_bloom = 0.5 # texture halos are scaled by this while bloom is on
+vignette_intensity = 0.45   # darkening of the window corners
+vignette_radius = 0.9       # size of the clear centre
 home_trail_opacity = 0.28   # food trails are opaque and stay in front
 grid_spacing = 12.0         # background grid, in world units
 # Walls are drawn from a distance field computed on the wall grid (distances in cells).
@@ -225,3 +233,12 @@ wall_contour_spacing = 2.5  # topographic lines inside walls
 food_crystal_size = 2.6     # radius of a food crystal, in world units
 pulse_speed = 2.2           # food crystals pulse, radians per second
 nest_ring_period = 1.6      # seconds for a nest ring to expand
+
+# Zoom with the wheel or a trackpad pinch (toward the cursor); move the view
+# with a middle drag or [keys] pan + left drag; [keys] fit_view frames the map.
+[camera]
+min_zoom = 1.0              # 1 = whole map
+max_zoom = 8.0
+zoom_step = 0.15            # zoom factor per wheel line
+pixels_per_line = 20.0      # trackpad scroll pixels per wheel line
+smoothing = 12.0            # easing speed toward the target view, per second

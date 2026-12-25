@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::config::{Palette, Theme};
+use crate::config::{Palette, RenderConfig, Theme};
 
 /// Scene colors in use. The panel changes it; the scene redraws when it changes.
 #[derive(Resource, Debug, Clone, PartialEq)]
@@ -13,11 +13,15 @@ pub struct ActivePalette {
     pub grey: f32,
     /// Glow intensity, 0 to 1.
     pub glow: f32,
+    /// Bloom and vignette on.
+    pub effects: bool,
+    /// Halo scale drawn into textures while bloom is on (`[render] baked_glow_with_bloom`).
+    pub baked_with_bloom: f32,
 }
 
 impl ActivePalette {
-    /// The startup palette of `[theme]`.
-    pub fn from_theme(theme: &Theme) -> Self {
+    /// The startup palette of `[theme]`, effects as in `[render]`.
+    pub fn from_config(theme: &Theme, render: &RenderConfig) -> Self {
         let palette = theme
             .find_palette(&theme.palette)
             .expect("validated: theme.palette is one of theme.palettes")
@@ -26,6 +30,17 @@ impl ActivePalette {
             palette,
             grey: theme.background_grey,
             glow: theme.glow,
+            effects: render.effects,
+            baked_with_bloom: render.baked_glow_with_bloom,
+        }
+    }
+
+    /// Halo strength drawn into textures: lower while bloom adds its own glow.
+    pub fn baked_glow(&self) -> f32 {
+        if self.effects {
+            self.glow * self.baked_with_bloom
+        } else {
+            self.glow
         }
     }
 

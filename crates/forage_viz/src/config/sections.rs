@@ -183,6 +183,27 @@ pub struct KeysConfig {
     pub step: KeyCode,
     /// Restart with the same seed.
     pub reset: KeyCode,
+    /// Held with the left mouse button to move the view. When it is also the
+    /// pause key, pause toggles on release, and only if the view was not moved.
+    pub pan: KeyCode,
+    /// Frame the whole map again.
+    pub fit_view: KeyCode,
+}
+
+/// `[camera]`: zoom and pan of the view.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct CameraConfig {
+    /// Smallest zoom; 1 frames the whole map.
+    pub min_zoom: f32,
+    /// Largest zoom.
+    pub max_zoom: f32,
+    /// Zoom factor per wheel line: each line multiplies the zoom by `1 + zoom_step`.
+    pub zoom_step: f32,
+    /// Trackpad scroll pixels counted as one wheel line.
+    pub pixels_per_line: f32,
+    /// How fast the view eases toward its target, per second.
+    pub smoothing: f32,
 }
 
 /// `[stats]`: chart sampling.
@@ -238,6 +259,19 @@ pub struct RenderConfig {
     pub homing_opacity: f32,
     /// Pheromone level drawn at full color.
     pub pheromone_intensity: f32,
+    /// Bloom and vignette on, at startup (the panel can switch them off).
+    pub effects: bool,
+    /// Bloom strength at full glow.
+    pub bloom_intensity: f32,
+    /// Brightness above which colors bloom, 0 to 1.
+    pub bloom_threshold: f32,
+    /// Halos drawn into textures are scaled by this while bloom is on, so the
+    /// two do not add up.
+    pub baked_glow_with_bloom: f32,
+    /// Darkening of the window corners, 0 to 1.
+    pub vignette_intensity: f32,
+    /// Size of the clear centre of the vignette (about 0.5 to 2).
+    pub vignette_radius: f32,
     /// Opacity of a saturated home trail (food trails are opaque, so they stay in front).
     pub home_trail_opacity: f32,
     /// Background grid spacing, in world units.

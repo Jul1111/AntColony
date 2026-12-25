@@ -12,6 +12,7 @@ pub mod scene;
 pub mod simulation;
 pub mod stats;
 pub mod ui;
+pub mod view;
 
 use bevy::prelude::*;
 use bevy::window::WindowResolution;
@@ -26,6 +27,7 @@ use scene::ScenePlugin;
 use simulation::{Sim, SimulationPlugin};
 use stats::StatsPlugin;
 use ui::UiPlugin;
+use view::ViewPlugin;
 
 /// Why the application could not start.
 #[derive(Debug, Error)]
@@ -64,6 +66,7 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
         SimulationPlugin,
         MapsPlugin,
         StatsPlugin,
+        ViewPlugin,
         ScenePlugin,
         EditorPlugin,
         UiPlugin,

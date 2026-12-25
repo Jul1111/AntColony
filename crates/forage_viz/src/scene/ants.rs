@@ -25,7 +25,7 @@ fn colors(palette: &ActivePalette) -> AntColors {
     AntColors {
         body: Color::from(palette.palette.ants).to_srgba(),
         crumb: Color::from(palette.palette.food).to_srgba(),
-        glow: palette.glow,
+        glow: palette.baked_glow(),
     }
 }
 
