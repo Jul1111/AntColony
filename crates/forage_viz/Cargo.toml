@@ -1,17 +1,16 @@
 [package]
-name = "aco_core"
-description = "Ant Colony Optimization algorithms (ACS, MAX-MIN) for the travelling salesman problem."
+name = "forage_viz"
+description = "Interactive Bevy visualization of ant colony foraging."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [dependencies]
-rand = { workspace = true }
+bevy = { workspace = true }
+bevy_egui = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
-
-[dev-dependencies]
 toml = { workspace = true }
 
 [lints]

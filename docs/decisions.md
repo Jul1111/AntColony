@@ -18,7 +18,7 @@ Format: `D-<number> — <title>` · date · status.
   Iced (Elm architecture, more work for an animated canvas).
 
 ## D-02 — Cargo workspace with two crates
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** `crates/aco_core` holds the pure algorithm (no GUI dependency, deterministic
   for a given seed); `crates/aco_viz` holds the Bevy application. Each crate has its own
@@ -40,20 +40,20 @@ Format: `D-<number> — <title>` · date · status.
 - **Alternatives:** RON (closer to Rust types), YAML (fragile indentation), several files.
 
 ## D-04 — Problem scope: symmetric Euclidean TSP
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** the colony solves the travelling salesman problem only, as in the
   reference article. No generic `Problem` abstraction for now.
 - **Why:** YAGNI; a trait can be extracted when a second problem appears.
 
 ## D-05 — Variants: Ant Colony System and MAX-MIN Ant System
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** implement ACS (Dorigo & Gambardella, 1997) and MMAS (Stützle & Hoos, 2000).
 - **Alternatives:** Ant System, Elitist Ant System (not selected for the first version).
 
 ## D-06 — One `AcoVariant` trait with three hooks
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** variants implement `choose_next` (transition rule), `local_update` (after each
   move, used by ACS) and `global_update` (end of iteration). A tagged config enum
@@ -63,7 +63,7 @@ Format: `D-<number> — <title>` · date · status.
   flexible but more abstract.
 
 ## D-07 — Step-by-step simulation
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** the core exposes `step()` (every ant moves one city) and `iterate()`
   (steps until every tour is closed).
@@ -94,7 +94,7 @@ Format: `D-<number> — <title>` · date · status.
   (experimental), hand-drawn chart (no axes or hover).
 
 ## D-11 — Scene rendered with meshes and materials
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** cities and ants are entities with meshes and materials; pheromone edges and the
   best tour are each one dynamic mesh rebuilt when the colony changes (one draw call).
@@ -103,7 +103,7 @@ Format: `D-<number> — <title>` · date · status.
   (thousands of entities and materials).
 
 ## D-12 — Simulation clock and phases
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** an accumulator turns `steps_per_second` into whole steps per frame (capped by
   `max_steps_per_frame`); the remaining fraction animates ants. Phases: `Paused`, `Running`,
@@ -113,7 +113,7 @@ Format: `D-<number> — <title>` · date · status.
   very large instances).
 
 ## D-13 — World-to-screen transform
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** a `SceneTransform` resource maps world coordinates to pixels, fitting the
   instance beside the UI panel; render sizes in config are in pixels.
@@ -121,19 +121,19 @@ Format: `D-<number> — <title>` · date · status.
   converted at every zoom level).
 
 ## D-14 — Ant animation
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** ants interpolate linearly along their last move and fade in/out around
   iteration changes (`render.ant_fade`).
 
 ## D-15 — Visual style and layout
-2026-12-25 · Accepted
+2026-12-25 · Partially superseded by D-20 (dark theme kept; panel sections were TSP-specific)
 
 - **Decision:** dark minimal theme by default; side panel with four collapsible sections
   (Controls, Stats, Parameters, Convergence).
 
 ## D-16 — Variant presets and live parameter edits
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** `[colony].variant` selects the active variant; `[variants.acs]` and
   `[variants.max_min]` hold the values used whenever a variant is selected, and session
@@ -142,7 +142,7 @@ Format: `D-<number> — <title>` · date · status.
   an Apply button.
 
 ## D-17 — Pull request breakdown for the first version
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** `feat/core`, then three stacked PRs for the application:
   (1) skeleton + `ConfigPlugin` + TOML, (2) simulation + rendering, (3) UI + input.
@@ -154,7 +154,7 @@ Format: `D-<number> — <title>` · date · status.
   request implementing a new decision appends its entry.
 
 ## D-19 — City layouts selectable in the UI
-2026-12-25 · Accepted
+2026-12-25 · Superseded by D-20
 
 - **Decision:** `[instance].layout` selects the active layout (`uniform`, `circle`, `clusters`);
   `[layouts.*]` hold the values used whenever a layout is selected, and session edits are
@@ -166,3 +166,35 @@ Format: `D-<number> — <title>` · date · status.
 - **Why:** choose the number of cities without editing the config file.
 - **Alternatives:** a single "cities" slider on the active layout only; applying the change
   only on "New cities"; keeping `explicit` as an optional config-only layout.
+
+## D-20 — Pivot from the travelling salesman problem to foraging
+2026-12-25 · Accepted
+
+- **Decision:** the project now simulates **ant colony foraging** (free ants in 2D between a
+  nest and food sources) and the travelling salesman visualization is removed entirely.
+  Crates: `crates/forage_core` (pure simulation, no GUI dependency) and `crates/forage_viz`
+  (Bevy application). The removal keeps the reusable base: config loading (TOML, D-03),
+  theme, window, `InputPlugin` (`KeyboardCaptured`), themed egui side panel, plugin
+  architecture (D-09), and this log.
+- **Why:** foraging shows the behaviour the algorithm comes from (trails emerging from
+  pheromones), and ants actually find their own paths instead of hopping along graph edges.
+- **Alternatives:** keeping both as two modes; two separate applications; removing the
+  travelling salesman only once foraging is playable.
+- **Supersedes:** D-02 (crate names), D-04, D-05, D-06, D-07, D-11, D-12, D-13, D-14, D-16,
+  D-17, D-19, and the panel sections of D-15.
+
+## D-21 — Foraging model
+2026-12-25 · Accepted (to be implemented)
+
+- **World:** continuous ant positions; a grid (configurable cell size) stores pheromones and walls.
+- **Pheromones:** two fields. Searching ants lay *home* pheromone and follow *food*
+  pheromone; carrying ants lay *food* pheromone and follow *home* pheromone. The deposit
+  decreases with the time since the ant last left the nest or a food source, so the
+  gradient favours the shortest paths. Fields evaporate (optional diffusion).
+- **Movement:** continuous heading; three sensors (left, front, right) sample the target
+  field, the ant turns toward the strongest, plus random wander; walls deflect ants.
+- **Environment (first version):** nest and finite food sources (counted when brought
+  home), walls/obstacles, mouse editing, predefined maps (double bridge, maze, open field).
+- **Scale:** up to ~5,000 ants, simulated on the CPU; pheromone grid rendered as a texture.
+- **Alternatives:** a single food field plus a nest compass (path integration); grid-cell
+  movement; GPU compute simulation.

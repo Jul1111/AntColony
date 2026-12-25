@@ -29,14 +29,6 @@ impl From<HexColor> for Color {
 pub struct Theme {
     /// Scene background.
     pub background: HexColor,
-    /// Cities.
-    pub node: HexColor,
-    /// Ants.
-    pub ant: HexColor,
-    /// Pheromone edges (alpha scales with τ).
-    pub pheromone: HexColor,
-    /// Best tour found so far.
-    pub best_tour: HexColor,
     /// UI panel background.
     pub panel: HexColor,
     /// UI text.

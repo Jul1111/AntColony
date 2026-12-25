@@ -8,11 +8,11 @@
 - Before opening a PR: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
 
 ## Architecture
-- `aco_core` stays free of Bevy / GUI dependencies; it is deterministic given a seed.
-- ACO variants implement the `AcoVariant` trait (`choose_next`, `local_update`, `global_update`)
-  and are selected from config via a tagged enum (`kind = "acs" | "max_min"`).
-- Simulation advances step by step (`step()` = every ant moves one node) and per iteration (`iterate()`).
+- `forage_core` stays free of Bevy / GUI dependencies; it is deterministic given a seed.
+- `forage_viz` is a set of independent Bevy plugins that share data only through resources
+  and messages.
+- The foraging model is described in `docs/decisions.md` (D-21).
 
 ## Configuration
-- No hardcoded values: parameters, instance generation, rendering sizes, theme colors and window
+- No hardcoded values: simulation parameters, world, rendering sizes, theme colors and window
   settings come from TOML (`config/default.toml`, overridable with `--config <path>`).
