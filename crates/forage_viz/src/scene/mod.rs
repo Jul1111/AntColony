@@ -14,7 +14,7 @@ mod shapes;
 pub use ant_atlas::{
     ant_atlas, ant_quad, frame_uv, quad_side, walk_frame, AntColors, FRAMES, ROWS,
 };
-pub use camera::fit_world;
+pub use camera::{bloom_intensity, fit_world, frame_view};
 pub use field::{pheromone_pixel, wall_distance, wall_pixel, FieldColors, PheromoneLayers};
 pub use markers::{draw_food, draw_nest};
 pub use palette::{background, ActivePalette};
@@ -45,7 +45,10 @@ pub struct ScenePlugin;
 
 impl Plugin for ScenePlugin {
     fn build(&self, app: &mut App) {
-        let palette = ActivePalette::from_theme(app.world().resource::<crate::config::Theme>());
+        let palette = ActivePalette::from_config(
+            app.world().resource::<crate::config::Theme>(),
+            app.world().resource::<crate::config::RenderConfig>(),
+        );
         app.insert_resource(ClearColor(palette.background()))
             .insert_resource(palette)
             .init_resource::<PheromoneLayers>()
@@ -63,6 +66,7 @@ impl Plugin for ScenePlugin {
                 Update,
                 (
                     camera::fit,
+                    camera::sync_effects,
                     field::update_pheromones,
                     field::update_walls,
                     markers::update,

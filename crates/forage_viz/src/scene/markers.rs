@@ -64,7 +64,7 @@ pub(super) fn update(
     let mut shapes = Shapes::default();
     let food = LinearRgba::from(Color::from(palette.palette.food));
     for source in &sim.world().food {
-        draw_food(&mut shapes, source, food, &render, palette.glow, t);
+        draw_food(&mut shapes, source, food, &render, palette.baked_glow(), t);
     }
     let nest = LinearRgba::from(Color::from(palette.palette.nest));
     draw_nest(
@@ -72,7 +72,7 @@ pub(super) fn update(
         &sim.world().nest,
         nest,
         &render,
-        palette.glow,
+        palette.baked_glow(),
         t,
     );
     if shapes.triangles() == 0 {

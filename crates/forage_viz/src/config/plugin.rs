@@ -36,6 +36,7 @@ impl Plugin for ConfigPlugin {
             .insert_resource(config.world)
             .insert_resource(config.stats)
             .insert_resource(config.simulation)
-            .insert_resource(config.render);
+            .insert_resource(config.render)
+            .insert_resource(config.camera);
     }
 }

@@ -125,3 +125,20 @@ fn ant_sprite_size_must_be_a_power_of_two() {
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("ant_sprite_pixels"), "{error}");
 }
+
+#[test]
+fn max_zoom_cannot_be_below_min_zoom() {
+    let text = with("max_zoom = 8.0", "max_zoom = 0.5");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("camera.max_zoom"), "{error}");
+}
+
+#[test]
+fn vignette_intensity_is_bounded() {
+    let text = with("vignette_intensity = 0.45", "vignette_intensity = 2.0");
+    let error = parse(&text).unwrap_err();
+    assert!(
+        error.to_string().contains("render.vignette_intensity"),
+        "{error}"
+    );
+}

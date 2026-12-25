@@ -6,9 +6,9 @@ mod theme;
 
 pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
-    Bounds, EditTool, EditorConfig, EmptyMapConfig, KeysConfig, MapsConfig, PanelSide,
-    RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle, WindowConfig,
-    WorldConfig,
+    Bounds, CameraConfig, EditTool, EditorConfig, EmptyMapConfig, KeysConfig, MapsConfig,
+    PanelSide, RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle,
+    WindowConfig, WorldConfig,
 };
 pub use theme::{HexColor, Palette, Theme};
 
@@ -100,6 +100,8 @@ pub struct AppConfig {
     pub pheromones: PheromoneParams,
     /// `[render]`.
     pub render: RenderConfig,
+    /// `[camera]`.
+    pub camera: CameraConfig,
 }
 
 impl AppConfig {
@@ -177,6 +179,11 @@ impl AppConfig {
             ("render.wall_contour_spacing", render.wall_contour_spacing),
             ("render.food_crystal_size", render.food_crystal_size),
             ("render.nest_ring_period", render.nest_ring_period),
+            ("render.vignette_radius", render.vignette_radius),
+            ("camera.min_zoom", self.camera.min_zoom),
+            ("camera.zoom_step", self.camera.zoom_step),
+            ("camera.pixels_per_line", self.camera.pixels_per_line),
+            ("camera.smoothing", self.camera.smoothing),
         ];
         if let Some((name, _)) = positive.iter().find(|(_, v)| !(v.is_finite() && *v > 0.0)) {
             return Err(format!("{name} must be a finite number > 0"));
@@ -213,6 +220,20 @@ impl AppConfig {
         }
         if render.ant_sprite_pixels < 16 || !render.ant_sprite_pixels.is_power_of_two() {
             return Err("render.ant_sprite_pixels must be a power of two, at least 16".into());
+        }
+        let unit = [
+            ("render.bloom_threshold", render.bloom_threshold),
+            ("render.baked_glow_with_bloom", render.baked_glow_with_bloom),
+            ("render.vignette_intensity", render.vignette_intensity),
+        ];
+        if let Some((name, _)) = unit.iter().find(|(_, v)| !(0.0..=1.0).contains(v)) {
+            return Err(format!("{name} must be in [0, 1]"));
+        }
+        if !(render.bloom_intensity.is_finite() && render.bloom_intensity >= 0.0) {
+            return Err("render.bloom_intensity must be a finite number >= 0".into());
+        }
+        if !(self.camera.max_zoom.is_finite() && self.camera.max_zoom >= self.camera.min_zoom) {
+            return Err("camera.max_zoom must be >= camera.min_zoom".into());
         }
         if !(0.0..=1.0).contains(&render.homing_opacity) {
             return Err("render.homing_opacity must be in [0, 1]".into());

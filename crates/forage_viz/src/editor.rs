@@ -8,6 +8,7 @@ use forage_core::{Edit, Vec2};
 
 use crate::config::{EditTool, EditorConfig, Theme};
 use crate::simulation::{Sim, SimCommand};
+use crate::view::ViewDrag;
 
 /// Live editor settings, initialised from `[editor]` and changed from the panel.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
@@ -114,7 +115,22 @@ impl Plugin for EditorPlugin {
             .expect("EditorPlugin needs the EditorConfig resource");
         app.insert_resource(EditorState::from(config))
             .init_resource::<PointerCaptured>()
+            .init_resource::<ViewDrag>()
             .add_systems(Update, (edit_with_mouse, draw_preview));
+    }
+}
+
+/// Whether the pointer is free for editing: not over the panel, not moving the view.
+#[derive(bevy::ecs::system::SystemParam)]
+struct PointerFree<'w> {
+    captured: Res<'w, PointerCaptured>,
+    drag: Res<'w, ViewDrag>,
+}
+
+impl PointerFree<'_> {
+    /// The pan key is held or the view is being dragged.
+    fn dragging_view(&self) -> bool {
+        self.drag.key_held || self.drag.panning
     }
 }
 
@@ -128,11 +144,16 @@ fn edit_with_mouse(
     window: Single<&Window, With<PrimaryWindow>>,
     camera: Single<(&Camera, &GlobalTransform)>,
     mouse: Res<ButtonInput<MouseButton>>,
-    captured: Res<PointerCaptured>,
+    pointer: PointerFree,
     state: Res<EditorState>,
     mut last: Local<Option<Vec2>>,
     mut commands: MessageWriter<SimCommand>,
 ) {
+    // The pan key turns the left button into a view drag.
+    if pointer.dragging_view() {
+        *last = None;
+        return;
+    }
     let button = if mouse.pressed(MouseButton::Left) {
         Button::Primary
     } else if mouse.pressed(MouseButton::Right) {
@@ -143,7 +164,7 @@ fn edit_with_mouse(
     };
     // A press that started on the panel must not paint once the pointer leaves it.
     let pressed_now = mouse.any_just_pressed([MouseButton::Left, MouseButton::Right]);
-    if captured.0 || (last.is_none() && !pressed_now) {
+    if pointer.captured.0 || (last.is_none() && !pressed_now) {
         *last = None;
         return;
     }
@@ -160,13 +181,13 @@ fn edit_with_mouse(
 fn draw_preview(
     window: Single<&Window, With<PrimaryWindow>>,
     camera: Single<(&Camera, &GlobalTransform)>,
-    captured: Res<PointerCaptured>,
+    pointer: PointerFree,
     state: Res<EditorState>,
     sim: Res<Sim>,
     theme: Res<Theme>,
     mut gizmos: Gizmos,
 ) {
-    if captured.0 {
+    if pointer.captured.0 || pointer.dragging_view() {
         return;
     }
     let (camera, transform) = *camera;

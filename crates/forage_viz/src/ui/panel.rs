@@ -89,6 +89,7 @@ pub fn look(ui: &mut egui::Ui, theme: &Theme, active: &mut ResMut<ActivePalette>
     // Bounds are the ones `[theme]` validates: grey 0..=100, glow 0..=1.
     ui.add(egui::Slider::new(&mut next.grey, 0.0..=100.0).text("background grey"));
     ui.add(egui::Slider::new(&mut next.glow, 0.0..=1.0).text("glow"));
+    ui.checkbox(&mut next.effects, "Effects (bloom, vignette)");
     if next != **active {
         **active = next;
     }
