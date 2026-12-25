@@ -1,0 +1,95 @@
+# AntColony — default configuration.
+#
+# Every value used by the application lives here. Copy this file and pass it
+# with `--config <path>` (or the ACO_CONFIG environment variable) to override.
+
+[window]
+title = "AntColony"
+width = 1600.0
+height = 900.0
+
+# City layout. `kind` selects the generator: uniform | circle | clusters | explicit.
+[instance]
+kind = "uniform"
+count = 40
+width = 1000.0
+height = 1000.0
+
+# Colony parameters shared by every variant.
+[colony]
+ant_count = 20
+alpha = 1.0                 # pheromone weight (α)
+beta = 3.0                  # visibility weight (β)
+evaporation = 0.1           # global evaporation rate (ρ)
+deposit = 1.0               # deposit factor (Q): a tour of length L deposits Q / L
+initial_pheromone = 0.01    # τ₀
+# seed = 42                 # uncomment for reproducible runs
+variant = "acs"             # active variant at startup: acs | max_min
+
+# Variant presets: values used when a variant is selected (at startup or in the UI).
+[variants.acs]              # Ant Colony System
+q0 = 0.9                    # exploitation probability
+local_evaporation = 0.1     # local evaporation rate (ξ)
+
+[variants.max_min]          # MAX-MIN Ant System
+tau_min = 0.001
+tau_max = 1.0
+deposit_source = "iteration_best"   # iteration_best | best_so_far
+
+[simulation]
+steps_per_second = 20.0     # one step = every ant moves to its next city
+start_paused = true
+max_steps_per_frame = 50     # cap so a very high speed cannot freeze the app
+# max_iterations = 500      # omit for an unlimited run
+
+[render]
+padding = 40.0                          # margin around the scene, in pixels
+node_radius = 6.0
+ant_radius = 3.0
+edge_width = { min = 0.5, max = 4.0 }   # pheromone edge width, scaled by τ / τmax
+edge_visibility_threshold = 0.05        # edges with τ / τmax below this are hidden
+best_tour_width = 3.0
+ant_fade = 0.3                          # share of the first / last step of an iteration spent fading ants in / out, in [0, 0.5]
+
+[ui]
+panel_side = "right"        # left | right
+panel_width = 320.0
+history_window = 500        # iterations shown on the convergence chart
+chart_height = 180.0        # convergence chart height, in pixels
+
+# Widget look.
+[ui.style]
+corner_radius = 6.0
+item_spacing = 8.0
+
+# Slider bounds as [min, max].
+[ui.ranges]
+ant_count = [1, 200]
+alpha = [0.0, 5.0]
+beta = [0.0, 10.0]
+evaporation = [0.01, 1.0]
+deposit = [0.1, 10.0]
+q0 = [0.0, 1.0]
+local_evaporation = [0.0, 1.0]
+tau_min = [0.0001, 1.0]
+tau_max = [0.01, 10.0]
+steps_per_second = [1.0, 240.0]
+
+# Colors as #RRGGBB or #RRGGBBAA.
+[theme]
+background = "#0E1117"
+node = "#E6EDF3"
+ant = "#F2CC60"
+pheromone = "#58A6FF"
+best_tour = "#3FB950"
+panel = "#161B22"
+text = "#C9D1D9"
+accent = "#58A6FF"
+error = "#F85149"
+
+# Key names follow Bevy's `KeyCode` (Space, KeyS, ArrowUp, Digit1, ...).
+[keys]
+toggle_pause = "Space"
+step = "KeyS"
+reset = "KeyR"
+new_instance = "KeyN"

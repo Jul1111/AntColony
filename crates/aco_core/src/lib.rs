@@ -39,7 +39,7 @@ pub use instance::{Bounds, Instance, InstanceConfig, InstanceGenerator, Point};
 pub use params::ColonyParams;
 pub use pheromone::PheromoneMatrix;
 pub use tour::Tour;
-pub use variant::{AcoVariant, DepositSource, VariantConfig};
+pub use variant::{AcoVariant, DepositSource, VariantConfig, VariantKind};
 
 /// Random number generator used everywhere in the crate (seedable, reproducible).
 pub type SimRng = rand::rngs::StdRng;
