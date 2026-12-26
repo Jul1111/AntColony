@@ -9,14 +9,23 @@ width = 1600.0
 height = 900.0
 
 [ui]
-panel_side = "right"        # left | right
-panel_width = 320.0
+hud_margin = 12.0           # space between the HUD and the window edges, in logical pixels
+drawer_width = 340.0
+animation_time = 0.18       # drawer slide and notification fade, in seconds
+toast_duration = 4.0        # seconds a notification stays on screen
+speed_presets = [0.5, 1.0, 2.0, 4.0]
 chart_height = 110.0        # height of each chart, in logical pixels
 
 # Widget look.
 [ui.style]
 corner_radius = 6.0
-item_spacing = 8.0
+panel_radius = 12.0
+panel_opacity = 0.95        # floating panels, 0 = transparent .. 1 = opaque
+item_spacing = 8.0          # also the padding of the panels
+text_size = 14.0
+small_size = 12.0
+heading_size = 17.0
+icon_size = 20.0
 
 # Slider bounds, written [min, max].
 [ui.sliders]
@@ -45,18 +54,19 @@ step = "ArrowRight"
 reset = "KeyR"
 pan = "Space"        # hold + left drag to move the view (middle drag works too)
 fit_view = "KeyF"    # frame the whole map
+drawer = "Tab"       # open / close the drawer
 
 # Colors as #RRGGBB or #RRGGBBAA.
 [theme]
 panel = "#1C1E23"
 text = "#D8DBE2"
-accent = "#FFB547"
 error = "#FF6B6B"
 palette = "Graphite · Amber"   # one of the palettes below
 background_grey = 45.0         # 0 = dark grey .. 100 = mid grey
 glow = 0.6                     # 0 = none .. 1 = strong
+user_palettes = "palettes.toml" # palettes saved from the palette editor
 
-# Scene palettes: pheromone trails, food, walls, nest, ants, UI accent, and the
+# Built-in palettes: pheromone trails, food, walls, nest, ants, UI accent, and the
 # background hue (its lightness comes from background_grey).
 
 [[theme.palettes]]
@@ -181,7 +191,7 @@ history = 600               # chart points kept
 rate_window = 10.0          # seconds over which the delivery rate is averaged
 
 [maps]
-directory = "maps"          # .toml maps listed in the panel; "Save as" writes here
+directory = "maps"          # .toml maps listed in the drawer; "Save as" writes here
 
 # "New empty" map.
 [maps.empty]
@@ -211,13 +221,13 @@ evaporation = 0.05          # per second
 diffusion = 0.0             # per second, 0 disables it
 
 [render]
-margin = 24.0               # space around the world, in logical pixels
+margin = 64.0               # space around the world, in logical pixels (room for the HUD bars)
 ant_length = 5.0            # body length, in world units
 ant_sprite_pixels = 64      # sprite frame size in the generated atlas (power of two)
 ant_stride = 2.5            # world units walked per gait cycle
 homing_opacity = 0.6        # ants walking home empty-handed are dimmer
 pheromone_intensity = 1.5   # pheromone level drawn at full color
-effects = true              # bloom + vignette (switchable in the panel)
+effects = true              # bloom + vignette (switchable in the drawer)
 bloom_intensity = 0.35      # at full glow
 bloom_threshold = 0.55      # brightness above which colors bloom
 baked_glow_with_bloom = 0.5 # texture halos are scaled by this while bloom is on

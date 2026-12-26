@@ -1,5 +1,5 @@
-//! 2D camera: frames the view (zoom and centre from [`CameraView`]) in the space
-//! left by the control panel, with bloom and a vignette.
+//! 2D camera: frames the view (zoom and centre from [`CameraView`]) in the whole
+//! window, under the HUD, with bloom and a vignette.
 
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter};
@@ -8,35 +8,22 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use super::palette::ActivePalette;
-use crate::config::{PanelSide, RenderConfig, UiConfig};
+use crate::config::RenderConfig;
 use crate::simulation::Sim;
 use crate::view::CameraView;
 
 /// Camera translation and orthographic scale (world units per logical pixel)
-/// that fit `world` inside the window minus the panel, with `margin` pixels around.
-pub fn fit_world(window: Vec2, panel: &UiConfig, margin: f32, world: Vec2) -> (Vec2, f32) {
-    frame_view(window, panel, margin, world, 1.0, world / 2.0)
+/// that fit `world` inside the window, with `margin` pixels around.
+pub fn fit_world(window: Vec2, margin: f32, world: Vec2) -> (Vec2, f32) {
+    frame_view(window, margin, world, 1.0, world / 2.0)
 }
 
-/// Camera translation and scale showing `center` in the middle of the free area,
+/// Camera translation and scale showing `center` in the middle of the window,
 /// `zoom` times closer than [`fit_world`].
-pub fn frame_view(
-    window: Vec2,
-    panel: &UiConfig,
-    margin: f32,
-    world: Vec2,
-    zoom: f32,
-    center: Vec2,
-) -> (Vec2, f32) {
-    let available = Vec2::new((window.x - panel.panel_width).max(1.0), window.y);
-    let usable = (available - 2.0 * margin).max(Vec2::ONE);
+pub fn frame_view(window: Vec2, margin: f32, world: Vec2, zoom: f32, center: Vec2) -> (Vec2, f32) {
+    let usable = (window - 2.0 * margin).max(Vec2::ONE);
     let scale = (world / usable).max_element() / zoom;
-    // Offset, in pixels, of the free area's centre from the window centre.
-    let offset = match panel.panel_side {
-        PanelSide::Left => panel.panel_width / 2.0,
-        PanelSide::Right => -panel.panel_width / 2.0,
-    };
-    (center - Vec2::new(offset * scale, 0.0), scale)
+    (center, scale)
 }
 
 /// Bloom strength for the current palette and effects switch.
@@ -101,12 +88,10 @@ pub(super) fn fit(
     camera: Single<(&mut Transform, &mut Projection), With<Camera2d>>,
     sim: Res<Sim>,
     view: Res<CameraView>,
-    ui: Res<UiConfig>,
     render: Res<RenderConfig>,
 ) {
     let (translation, scale) = frame_view(
         window.size(),
-        &ui,
         render.margin,
         sim.world().size(),
         view.zoom,

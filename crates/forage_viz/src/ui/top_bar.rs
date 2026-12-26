@@ -1,0 +1,144 @@
+//! Top bar: play / pause, step, speeds, live counters and the drawer button.
+
+use bevy::prelude::*;
+use bevy_egui::egui;
+use egui_phosphor::regular as icons;
+
+use super::style::{icon, panel_frame, strong};
+use super::{HudData, HudOutput};
+use crate::config::UiStyle;
+use crate::simulation::SimCommand;
+
+/// Simulated time as `m:ss`.
+fn clock(seconds: f64) -> String {
+    let seconds = seconds.max(0.0) as u64;
+    format!("{}:{:02}", seconds / 60, seconds % 60)
+}
+
+/// Draws the bar; returns the vertical position of its bottom edge.
+pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
+    let margin = data.config.hud_margin;
+    let bar = egui::Area::new("top_bar".into())
+        .anchor(egui::Align2::LEFT_TOP, egui::vec2(margin, margin))
+        .show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                controls(ui, data, out);
+                speeds(ui, data, out);
+                let stats = data.sim.stats();
+                let ants = stats.searching + stats.carrying + stats.homing;
+                chip(
+                    ui,
+                    data,
+                    icons::HEXAGON,
+                    "Food",
+                    stats.delivered.to_string(),
+                );
+                chip(ui, data, icons::BUG, "Ants", ants.to_string());
+                chip(ui, data, icons::CLOCK, "Time", clock(data.sim.time()));
+            });
+        });
+    egui::Area::new("drawer_button".into())
+        .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-margin, margin))
+        .show(ctx, |ui| {
+            panel_frame(ctx, &data.config.style).show(ui, |ui| {
+                let gear = icon(icons::GEAR, &data.config.style);
+                if ui
+                    .selectable_label(out.hud.drawer_open, gear)
+                    .on_hover_text(format!("Settings and statistics ({:?})", data.keys.drawer))
+                    .clicked()
+                {
+                    out.hud.drawer_open = !out.hud.drawer_open;
+                }
+            });
+        });
+    bar.response.rect.bottom()
+}
+
+fn controls(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
+    let (style, keys) = (&data.config.style, &data.keys);
+    let paused = data.time.is_paused();
+    panel_frame(ui.ctx(), style).show(ui, |ui| {
+        let (glyph, action) = if paused {
+            (icons::PLAY, "Play")
+        } else {
+            (icons::PAUSE, "Pause")
+        };
+        if ui
+            .selectable_label(paused, icon(glyph, style))
+            .on_hover_text(format!("{action} ({:?})", keys.pause))
+            .clicked()
+        {
+            out.commands.write(SimCommand::TogglePause);
+        }
+        let step = egui::Button::selectable(false, icon(icons::SKIP_FORWARD, style));
+        let hint = format!("Advance one step while paused ({:?})", keys.step);
+        if ui
+            .add_enabled(paused, step)
+            .on_hover_text(&hint)
+            .on_disabled_hover_text(&hint)
+            .clicked()
+        {
+            out.commands.write(SimCommand::Step);
+        }
+    });
+}
+
+fn speeds(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
+    let style = &data.config.style;
+    let current = data.time.relative_speed_f64();
+    panel_frame(ui.ctx(), style).show(ui, |ui| {
+        // As tall as the icon groups, so the bar stays aligned.
+        ui.set_min_height(icon_row_height(ui, style.icon_size));
+        for &speed in &data.config.speed_presets {
+            let selected = (speed - current).abs() < 1e-6;
+            if ui
+                .selectable_label(selected, format!("×{speed}"))
+                .on_hover_text("Simulation speed")
+                .clicked()
+            {
+                out.commands.write(SimCommand::SetSpeed(speed));
+            }
+        }
+    });
+}
+
+/// Height of a button holding an icon.
+fn icon_row_height(ui: &egui::Ui, icon_size: f32) -> f32 {
+    let font = egui::FontId::proportional(icon_size);
+    ui.fonts_mut(|fonts| fonts.row_height(&font)) + 2.0 * ui.spacing().button_padding.y
+}
+
+/// A counter: icon, name and value.
+fn chip(ui: &mut egui::Ui, data: &HudData, glyph: &str, name: &str, value: String) {
+    let style = &data.config.style;
+    let accent = ui.visuals().selection.stroke.color;
+    panel_frame(ui.ctx(), style).show(ui, |ui| {
+        ui.set_min_height(icon_row_height(ui, style.icon_size));
+        ui.label(icon(glyph, style).color(accent));
+        ui.label(name);
+        steady_value(ui, &value, style);
+    });
+}
+
+/// A number whose width depends only on its number of digits: Inter's digits
+/// have different widths, and the bar would otherwise jitter as they change.
+fn steady_value(ui: &mut egui::Ui, value: &str, style: &UiStyle) {
+    let color = ui.visuals().selection.stroke.color;
+    let layout = |text: String| {
+        egui::WidgetText::from(strong(text, style)).into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            egui::TextStyle::Body,
+        )
+    };
+    let zeros = value
+        .chars()
+        .map(|c| if c.is_ascii_digit() { '0' } else { c })
+        .collect();
+    let reserved = layout(zeros).size();
+    let galley = layout(value.to_owned());
+    let (rect, _) = ui.allocate_exact_size(reserved.max(galley.size()), egui::Sense::hover());
+    let position = egui::pos2(rect.right() - galley.size().x, rect.top());
+    ui.painter().galley(position, galley, color);
+}

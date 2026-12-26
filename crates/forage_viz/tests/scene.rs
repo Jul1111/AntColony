@@ -1,47 +1,20 @@
 //! Pure helpers of the scene: camera framing, pheromone pixels, ant triangles.
 
 use bevy::prelude::*;
-use forage_viz::config::{AppConfig, PanelSide, UiConfig};
 use forage_viz::scene::{fit_world, pheromone_pixel, FieldColors};
 
-fn panel(side: PanelSide, width: f32) -> UiConfig {
-    UiConfig {
-        panel_side: side,
-        panel_width: width,
-        ..AppConfig::embedded().unwrap().ui
-    }
-}
-
 #[test]
-fn world_fits_the_free_area() {
-    // 1000×600 window, 200 px panel on the right: free area 800×600, 50 px margin → 700×500.
-    let world = Vec2::new(1400.0, 500.0);
-    let (translation, scale) = fit_world(
-        Vec2::new(1000.0, 600.0),
-        &panel(PanelSide::Right, 200.0),
-        50.0,
-        world,
-    );
+fn world_fits_the_window() {
+    // 1000×600 window with a 50 px margin: 900×500 for the world.
+    let world = Vec2::new(1800.0, 500.0);
+    let (translation, scale) = fit_world(Vec2::new(1000.0, 600.0), 50.0, world);
     assert_eq!(scale, 2.0, "width is the limiting side");
-    // The world centre must appear 100 px left of the window centre.
-    assert_eq!(translation, Vec2::new(700.0 + 100.0 * scale, 250.0));
-    let (left, _) = fit_world(
-        Vec2::new(1000.0, 600.0),
-        &panel(PanelSide::Left, 200.0),
-        50.0,
-        world,
-    );
-    assert_eq!(left, Vec2::new(700.0 - 100.0 * scale, 250.0));
+    assert_eq!(translation, world / 2.0);
 }
 
 #[test]
 fn tiny_window_does_not_produce_invalid_scale() {
-    let (translation, scale) = fit_world(
-        Vec2::new(100.0, 50.0),
-        &panel(PanelSide::Right, 320.0),
-        24.0,
-        Vec2::new(800.0, 500.0),
-    );
+    let (translation, scale) = fit_world(Vec2::new(100.0, 50.0), 64.0, Vec2::new(800.0, 500.0));
     assert!(scale.is_finite() && scale > 0.0);
     assert!(translation.is_finite());
 }

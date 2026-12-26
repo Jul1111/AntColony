@@ -7,8 +7,8 @@ mod theme;
 pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
     Bounds, CameraConfig, EditTool, EditorConfig, EmptyMapConfig, KeysConfig, MapsConfig,
-    PanelSide, RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle,
-    WindowConfig, WorldConfig,
+    RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle, WindowConfig,
+    WorldConfig,
 };
 pub use theme::{HexColor, Palette, Theme};
 
@@ -154,7 +154,13 @@ impl AppConfig {
         let positive = [
             ("window.width", self.window.width),
             ("window.height", self.window.height),
-            ("ui.panel_width", self.ui.panel_width),
+            ("ui.drawer_width", self.ui.drawer_width),
+            ("ui.animation_time", self.ui.animation_time),
+            ("ui.toast_duration", self.ui.toast_duration as f32),
+            ("ui.style.text_size", self.ui.style.text_size),
+            ("ui.style.small_size", self.ui.style.small_size),
+            ("ui.style.heading_size", self.ui.style.heading_size),
+            ("ui.style.icon_size", self.ui.style.icon_size),
             ("ui.chart_height", self.ui.chart_height),
             ("stats.sample_interval", self.stats.sample_interval as f32),
             ("stats.rate_window", self.stats.rate_window as f32),
@@ -188,8 +194,18 @@ impl AppConfig {
         if let Some((name, _)) = positive.iter().find(|(_, v)| !(v.is_finite() && *v > 0.0)) {
             return Err(format!("{name} must be a finite number > 0"));
         }
-        if self.ui.style.corner_radius < 0.0 || self.ui.style.item_spacing < 0.0 {
-            return Err("ui.style values must be >= 0".into());
+        let style = &self.ui.style;
+        let not_negative = [
+            ("ui.hud_margin", self.ui.hud_margin),
+            ("ui.style.corner_radius", style.corner_radius),
+            ("ui.style.panel_radius", style.panel_radius),
+            ("ui.style.item_spacing", style.item_spacing),
+        ];
+        if let Some((name, _)) = not_negative
+            .iter()
+            .find(|(_, v)| !(v.is_finite() && *v >= 0.0))
+        {
+            return Err(format!("{name} must be a finite number >= 0"));
         }
         if let Some(name) = self.ui.sliders.first_invalid() {
             return Err(format!(
@@ -204,6 +220,10 @@ impl AppConfig {
             .contains(&self.simulation.speed)
         {
             return Err("simulation.speed must be within ui.sliders.speed_multiplier".into());
+        }
+        let speeds = self.ui.sliders.speed_multiplier.range();
+        if !self.ui.speed_presets.iter().all(|s| speeds.contains(s)) {
+            return Err("ui.speed_presets must be within ui.sliders.speed_multiplier".into());
         }
         let (editor, sliders) = (&self.editor, &self.ui.sliders);
         if !sliders.brush_radius.range().contains(&editor.brush_radius)
@@ -222,6 +242,7 @@ impl AppConfig {
             return Err("render.ant_sprite_pixels must be a power of two, at least 16".into());
         }
         let unit = [
+            ("ui.style.panel_opacity", style.panel_opacity),
             ("render.bloom_threshold", render.bloom_threshold),
             ("render.baked_glow_with_bloom", render.baked_glow_with_bloom),
             ("render.vignette_intensity", render.vignette_intensity),

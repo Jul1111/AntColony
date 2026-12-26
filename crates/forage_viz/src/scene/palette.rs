@@ -4,7 +4,7 @@ use bevy::prelude::*;
 
 use crate::config::{Palette, RenderConfig, Theme};
 
-/// Scene colors in use. The panel changes it; the scene redraws when it changes.
+/// Colors in use. The HUD changes it; the scene and the HUD redraw when it changes.
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub struct ActivePalette {
     /// Colors.

@@ -1,7 +1,6 @@
 //! Zoom and pan helpers, and how the camera frames a zoomed view.
 
 use bevy::prelude::*;
-use forage_viz::config::AppConfig;
 use forage_viz::scene::{fit_world, frame_view};
 use forage_viz::view::{clamp_center, zoom_about, CameraView};
 
@@ -38,18 +37,12 @@ fn zooming_keeps_the_anchor_in_place() {
 
 #[test]
 fn framing_a_zoomed_view_divides_the_scale() {
-    let ui = AppConfig::embedded().unwrap().ui;
     let window = Vec2::new(1200.0, 800.0);
-    let (_, fit_scale) = fit_world(window, &ui, 20.0, WORLD);
-    let (translation, scale) = frame_view(window, &ui, 20.0, WORLD, 4.0, Vec2::new(100.0, 60.0));
+    let center = Vec2::new(100.0, 60.0);
+    let (_, fit_scale) = fit_world(window, 20.0, WORLD);
+    let (translation, scale) = frame_view(window, 20.0, WORLD, 4.0, center);
     assert!((scale - fit_scale / 4.0).abs() < 1e-6);
-    // The centre is offset by half the panel, in world units at the new scale.
-    let offset = ui.panel_width / 2.0 * scale;
-    let expected_x = match ui.panel_side {
-        forage_viz::config::PanelSide::Right => 100.0 + offset,
-        forage_viz::config::PanelSide::Left => 100.0 - offset,
-    };
-    assert!((translation - Vec2::new(expected_x, 60.0)).length() < 1e-4);
+    assert_eq!(translation, center);
 }
 
 #[test]

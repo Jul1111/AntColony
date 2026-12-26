@@ -8,7 +8,8 @@ use bevy::time::TimeUpdateStrategy;
 use forage_core::{Edit, Map, Vec2};
 use forage_viz::config::AppConfig;
 use forage_viz::maps::{self, MapSource, SaveError};
-use forage_viz::maps_plugin::{MapCatalog, MapRequest, MapStatus, MapsPlugin};
+use forage_viz::maps_plugin::{MapCatalog, MapRequest, MapsPlugin};
+use forage_viz::notify::{Level, Notification};
 use forage_viz::simulation::{Sim, SimCommand, SimulationPlugin};
 
 /// A fresh, empty directory under Cargo's temporary folder for integration tests.
@@ -17,6 +18,12 @@ fn temp_dir(name: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
+}
+
+/// The most recent notification sent to the HUD.
+fn last_notification(app: &mut App) -> Notification {
+    let mut messages = app.world_mut().resource_mut::<Messages<Notification>>();
+    messages.drain().last().expect("a notification was sent")
 }
 
 #[test]
@@ -147,8 +154,8 @@ fn new_empty_then_save_then_reload() {
         }));
     app.update();
     request(&mut app, MapRequest::Save("Drawn".into()));
-    let status = app.world().resource::<MapStatus>().clone();
-    assert!(!status.is_error, "{status:?}");
+    let saved = last_notification(&mut app);
+    assert_eq!(saved.level, Level::Info, "{saved:?}");
     let catalog = app.world().resource::<MapCatalog>().clone();
     let saved = catalog.selected.expect("the saved map is selected");
     assert_eq!(catalog.entries[saved].label, "Drawn");
@@ -162,7 +169,7 @@ fn new_empty_then_save_then_reload() {
 
     // Saving again under the same name is refused and reported.
     request(&mut app, MapRequest::Save("Drawn".into()));
-    assert!(app.world().resource::<MapStatus>().is_error);
+    assert_eq!(last_notification(&mut app).level, Level::Error);
 }
 
 #[test]
@@ -172,6 +179,6 @@ fn broken_file_reports_an_error_and_keeps_the_map() {
     let mut app = app(dir);
     let index = app.world().resource::<MapCatalog>().entries.len() - 1;
     request(&mut app, MapRequest::Load(index));
-    assert!(app.world().resource::<MapStatus>().is_error);
+    assert_eq!(last_notification(&mut app).level, Level::Error);
     assert_eq!(app.world().resource::<Sim>().map().name, "Double bridge");
 }

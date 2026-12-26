@@ -1,7 +1,7 @@
 //! Draws the simulation: pheromone and wall textures, nest, food sources and ants.
 //!
 //! Everything is placed in world units (origin at the bottom-left corner of the
-//! map, y up); the camera frames the world next to the control panel.
+//! map, y up); the camera frames the world in the whole window, under the HUD.
 
 mod ant_atlas;
 mod ants;
@@ -39,7 +39,7 @@ mod layer {
 
 /// Renders the [`crate::simulation::Sim`] resource.
 ///
-/// Requires the `Theme`, `RenderConfig` and `UiConfig` resources; inserts
+/// Requires the `Theme` and `RenderConfig` resources; inserts
 /// [`ActivePalette`] (from `[theme] palette`) and the matching `ClearColor`.
 pub struct ScenePlugin;
 
