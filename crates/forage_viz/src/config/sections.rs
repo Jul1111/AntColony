@@ -126,6 +126,8 @@ pub struct UiConfig {
     pub toast_duration: f64,
     /// Speed multipliers offered in the top bar.
     pub speed_presets: Vec<f64>,
+    /// Longest scale bar, in logical pixels.
+    pub scale_bar_width: f32,
     /// Height of each chart, in logical pixels.
     pub chart_height: f32,
     /// Home screen and menus.
@@ -164,8 +166,8 @@ pub struct Sliders {
     pub deposit: Bounds<f32>,
     /// `pheromones.decay_time`.
     pub decay_time: Bounds<f32>,
-    /// `pheromones.evaporation`.
-    pub evaporation: Bounds<f32>,
+    /// `pheromones.lifetime`.
+    pub lifetime: Bounds<f32>,
     /// `pheromones.diffusion`.
     pub diffusion: Bounds<f32>,
     /// Editor brush radius.
@@ -190,7 +192,7 @@ impl Sliders {
             ("give_up_time", self.give_up_time),
             ("deposit", self.deposit),
             ("decay_time", self.decay_time),
-            ("evaporation", self.evaporation),
+            ("lifetime", self.lifetime),
             ("diffusion", self.diffusion),
             ("brush_radius", self.brush_radius),
             ("food_radius", self.food_radius),
@@ -290,6 +292,9 @@ pub struct SimulationConfig {
     pub ticks_per_second: f64,
     /// Initial speed multiplier.
     pub speed: f64,
+    /// Longest frame the simulation catches up with, in real seconds: it slows
+    /// down instead of freezing the window on a computer that cannot keep up.
+    pub max_frame_time: f64,
     /// Whether the simulation starts paused.
     pub start_paused: bool,
 }
@@ -298,7 +303,7 @@ pub struct SimulationConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Resource)]
 #[serde(deny_unknown_fields)]
 pub struct WorldConfig {
-    /// Side of a pheromone / wall cell, in world units.
+    /// Side of a pheromone / wall cell, in millimetres.
     pub cell_size: f32,
 }
 
@@ -308,12 +313,15 @@ pub struct WorldConfig {
 pub struct RenderConfig {
     /// Space kept around the world, in logical pixels.
     pub margin: f32,
-    /// Ant length, in world units.
+    /// Ant length, in millimetres.
     pub ant_length: f32,
     /// Side of one sprite frame in the generated atlas, in pixels (power of two, at least 16).
     pub ant_sprite_pixels: u32,
-    /// World units walked per gait cycle.
+    /// Millimetres walked per gait cycle.
     pub ant_stride: f32,
+    /// Most gait cycles drawn per real second, so legs stay readable when the
+    /// simulation is sped up.
+    pub max_gait_rate: f32,
     /// Opacity of ants that gave up and walk home empty-handed.
     pub homing_opacity: f32,
     /// Pheromone level drawn at full color.
@@ -333,7 +341,7 @@ pub struct RenderConfig {
     pub vignette_radius: f32,
     /// Opacity of a saturated home trail (food trails are opaque, so they stay in front).
     pub home_trail_opacity: f32,
-    /// Background grid spacing, in world units.
+    /// Background grid spacing, in millimetres.
     pub grid_spacing: f32,
     /// Resolution of the wall texture, in pixels per wall cell.
     pub wall_pixels_per_cell: u32,
@@ -343,7 +351,7 @@ pub struct RenderConfig {
     pub wall_glow_width: f32,
     /// Spacing of the topographic lines inside walls, in cells.
     pub wall_contour_spacing: f32,
-    /// Radius of a food crystal, in world units.
+    /// Radius of a food crystal, in millimetres.
     pub food_crystal_size: f32,
     /// Pulse speed of food crystals, in radians per second.
     pub pulse_speed: f32,
@@ -371,9 +379,9 @@ pub enum EditTool {
 pub struct EditorConfig {
     /// Selected tool.
     pub tool: EditTool,
-    /// Brush radius for walls and the pheromone eraser, in world units.
+    /// Brush radius for walls and the pheromone eraser, in millimetres.
     pub brush_radius: f32,
-    /// Radius of a new food source, in world units.
+    /// Radius of a new food source, in millimetres.
     pub food_radius: f32,
     /// Units in a new food source.
     pub food_amount: u32,
@@ -409,10 +417,10 @@ pub struct MapsConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EmptyMapConfig {
-    /// Width, in world units.
+    /// Width, in millimetres.
     pub width: f32,
-    /// Height, in world units.
+    /// Height, in millimetres.
     pub height: f32,
-    /// Nest radius, in world units.
+    /// Nest radius, in millimetres.
     pub nest_radius: f32,
 }

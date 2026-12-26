@@ -58,12 +58,11 @@ pub fn frame_uv(frame: usize, row: usize) -> (Vec2, Vec2) {
     (min, min + size)
 }
 
-/// Walk frame of the ant at `index` after `time` seconds of simulation at
-/// `speed` world units per second, one gait cycle every `stride` units. Each
-/// ant gets its own offset so the colony does not march in step.
-pub fn walk_frame(time: f64, speed: f32, stride: f32, index: usize) -> usize {
+/// Walk frame of the ant at `index` after `cycles` gait cycles. Each ant gets
+/// its own offset so the colony does not march in step.
+pub fn walk_frame(cycles: f64, index: usize) -> usize {
     let offset = (index as f64 * 0.618_034).fract();
-    let cycles = time * f64::from(speed / stride) + offset;
+    let cycles = cycles + offset;
     ((cycles.fract() * FRAMES as f64) as usize).min(FRAMES - 1)
 }
 

@@ -24,6 +24,10 @@ toml = "1"
 [profile.dev.package."*"]
 opt-level = 3
 
+# Sped up, the simulation runs thousands of steps per second.
+[profile.dev.package.forage_core]
+opt-level = 3
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"

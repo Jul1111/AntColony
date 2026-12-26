@@ -66,9 +66,10 @@ fn plugin_steps_the_simulation_at_the_fixed_rate() {
     for _ in 0..11 {
         app.update();
     }
-    // 10 frames of 100 ms after the first update: 1 s of simulated time.
+    // 10 frames of 100 ms after the first update: 1 s, at the initial speed.
     let time = app.world().resource::<Sim>().time();
-    assert!((time - 1.0).abs() < 0.05, "simulated {time} s");
+    let expected = config.simulation.speed;
+    assert!((time - expected).abs() < 0.1, "simulated {time} s");
     assert!(!app.world().resource::<Sim>().ants().is_empty());
 }
 
@@ -147,7 +148,12 @@ fn step_is_ignored_while_running() {
     send(&mut app, SimCommand::Step);
     let after = app.world().resource::<Sim>().time();
     // Only the normal 100 ms frame elapsed.
-    assert!((after - before - 0.1).abs() < 0.02, "{}", after - before);
+    let expected = 0.1 * config.simulation.speed;
+    assert!(
+        (after - before - expected).abs() < 0.02,
+        "{}",
+        after - before
+    );
 }
 
 #[test]
@@ -172,4 +178,19 @@ fn edit_and_revert_commands_reach_the_simulation() {
     assert_ne!(app.world().resource::<Sim>().world().nest.position, free);
     send(&mut app, SimCommand::RevertMap);
     assert!(!app.world().resource::<Sim>().world().is_blocked(free));
+}
+
+#[test]
+fn fastest_speed_is_really_reached() {
+    let config = AppConfig::embedded().unwrap();
+    let fastest = config.ui.sliders.speed_multiplier.max;
+    let mut app = headless_app(&config);
+    app.update();
+    send(&mut app, SimCommand::SetSpeed(fastest));
+    let before = app.world().resource::<Sim>().time();
+    for _ in 0..5 {
+        app.update();
+    }
+    let simulated = app.world().resource::<Sim>().time() - before;
+    assert!((simulated - 0.5 * fastest).abs() < 0.1, "{simulated} s");
 }

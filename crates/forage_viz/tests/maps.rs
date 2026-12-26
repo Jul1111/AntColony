@@ -136,7 +136,9 @@ fn loading_an_entry_switches_the_map_and_keeps_parameters() {
     let sim = app.world().resource::<Sim>();
     assert_eq!(sim.map().name, "Maze");
     assert_eq!(sim.params().ants.count, 33);
-    assert!(sim.time() < 0.2, "restarted: {}", sim.time());
+    // Five frames came before; at most one after.
+    let frame = 0.1 * AppConfig::embedded().unwrap().simulation.speed + 0.01;
+    assert!(sim.time() <= frame, "restarted: {}", sim.time());
     assert_eq!(app.world().resource::<MapCatalog>().selected, Some(1));
 }
 

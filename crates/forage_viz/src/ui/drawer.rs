@@ -14,6 +14,7 @@ use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest};
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
+use crate::units;
 
 /// Draws the drawer below `top`, sliding in from the right edge. It ends above the
 /// tool bar, which covers `tools`, when the window is too narrow for both.
@@ -154,8 +155,8 @@ fn parameters(
         ui,
         &mut ants.speed,
         sliders.speed,
-        "speed",
-        "Walking speed, in world units per second.",
+        "speed mm/s",
+        "Walking speed. Black garden ants average about 25 mm/s.",
     );
     changed |= slider(
         ui,
@@ -182,7 +183,7 @@ fn parameters(
         ui,
         &mut ants.sensor_distance,
         sliders.sensor_distance,
-        "sensor distance",
+        "sensor distance mm",
         "How far ahead ants smell pheromones.",
     );
     changed |= slider(
@@ -215,13 +216,19 @@ fn parameters(
         "decay time s",
         "How fast an ant's marks weaken as it gets away from the nest or the food. Short trips end up with stronger trails.",
     );
-    changed |= slider(
-        ui,
-        &mut pheromones.evaporation,
-        sliders.evaporation,
-        "evaporation / s",
-        "Share of the pheromones lost each second. High values forget old trails quickly.",
-    );
+    let mut minutes = pheromones.lifetime / 60.0;
+    let bounds = sliders.lifetime;
+    let lifetime = egui::Slider::new(&mut minutes, bounds.min / 60.0..=bounds.max / 60.0)
+        .logarithmic(true)
+        .text("trail lifetime min");
+    if ui
+        .add(lifetime)
+        .on_hover_text("Time after which 37 % of an unused trail is left. Short lifetimes forget old trails quickly.")
+        .changed()
+    {
+        pheromones.lifetime = minutes * 60.0;
+        changed = true;
+    }
     changed |= slider(
         ui,
         &mut pheromones.diffusion,
@@ -258,11 +265,11 @@ fn statistics(ui: &mut egui::Ui, sim: &Sim, history: &StatsHistory) {
             ui.label(value);
             ui.end_row();
         };
-        row("Time", format!("{:.0} s", sim.time()));
+        row("Time", units::clock(sim.time()));
         row("Seed", sim.seed().to_string());
         row("Food delivered", stats.delivered.to_string());
         row("Food left", stats.remaining.to_string());
-        row("Delivery rate", format!("{rate:.1} / s"));
+        row("Delivery rate", format!("{:.0} / min", rate * 60.0));
         row("Ants searching", stats.searching.to_string());
         row("Ants carrying", stats.carrying.to_string());
         row("Ants homing", stats.homing.to_string());
@@ -272,7 +279,10 @@ fn statistics(ui: &mut egui::Ui, sim: &Sim, history: &StatsHistory) {
 /// Delivery rate and carrying ants over time.
 fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, palette: &Palette) {
     let series = |value: fn(&crate::stats::Sample) -> f64| -> PlotPoints<'static> {
-        history.samples().map(|s| [s.time, value(s)]).collect()
+        history
+            .samples()
+            .map(|s| [s.time / 60.0, value(s)])
+            .collect()
     };
     let chart =
         |ui: &mut egui::Ui, id: &str, name: &str, color: Color, points: PlotPoints<'static>| {
@@ -290,14 +300,14 @@ fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, palette:
     chart(
         ui,
         "rate",
-        "Food delivered / s",
+        "Food delivered / min (time in min)",
         palette.food.into(),
-        series(|s| s.rate),
+        series(|s| s.rate * 60.0),
     );
     chart(
         ui,
         "carrying",
-        "Ants carrying food",
+        "Ants carrying food (time in min)",
         palette.home.into(),
         series(|s| s.carrying as f64),
     );

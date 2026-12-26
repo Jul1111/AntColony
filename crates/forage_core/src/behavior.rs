@@ -42,7 +42,7 @@ pub fn steer_toward(ant: &mut Ant, target: Vec2, params: &AntParams, dt: f32, rn
 }
 
 /// Wraps an angle to `(-π, π]`.
-fn wrap_angle(angle: f32) -> f32 {
+pub(crate) fn wrap_angle(angle: f32) -> f32 {
     use std::f32::consts::{PI, TAU};
     let wrapped = (angle + PI).rem_euclid(TAU) - PI;
     if wrapped <= -PI {

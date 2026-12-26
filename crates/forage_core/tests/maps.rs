@@ -20,7 +20,7 @@ fn params() -> ForageParams {
         pheromones: PheromoneParams {
             deposit: 1.0,
             decay_time: 20.0,
-            evaporation: 0.05,
+            lifetime: 20.0,
             diffusion: 0.0,
         },
     }

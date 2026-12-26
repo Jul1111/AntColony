@@ -19,9 +19,9 @@ use crate::view::ViewDrag;
 pub struct EditorState {
     /// Selected tool.
     pub tool: EditTool,
-    /// Brush radius for walls and the pheromone eraser, in world units.
+    /// Brush radius for walls and the pheromone eraser, in millimetres.
     pub brush_radius: f32,
-    /// Radius of a new food source, in world units.
+    /// Radius of a new food source, in millimetres.
     pub food_radius: f32,
     /// Units in a new food source.
     pub food_amount: u32,

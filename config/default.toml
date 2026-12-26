@@ -18,7 +18,8 @@ hud_margin = 12.0           # space between the HUD and the window edges, in log
 drawer_width = 340.0
 animation_time = 0.18       # drawer slide and notification fade, in seconds
 toast_duration = 4.0        # seconds a notification stays on screen
-speed_presets = [0.5, 1.0, 2.0, 4.0]
+speed_presets = [1.0, 10.0, 30.0, 60.0]
+scale_bar_width = 120.0     # at most, in logical pixels
 chart_height = 110.0        # height of each chart, in logical pixels
 
 # Home screen and pause menu.
@@ -45,19 +46,19 @@ icon_size = 20.0
 
 # Slider bounds, written [min, max].
 [ui.sliders]
-speed_multiplier = [0.25, 8.0]
+speed_multiplier = [0.25, 120.0]
 count = [0, 5000]
 spawn_per_second = [1.0, 500.0]
-speed = [5.0, 200.0]
+speed = [1.0, 100.0]
 turn_rate_deg = [0.0, 720.0]
 wander_deg = [0.0, 360.0]
 sensor_angle_deg = [5.0, 90.0]
 sensor_distance = [2.0, 40.0]
 bounce_spread_deg = [0.0, 180.0]
-give_up_time = [5.0, 300.0]
+give_up_time = [5.0, 600.0]
 deposit = [0.1, 5.0]
-decay_time = [1.0, 120.0]
-evaporation = [0.0, 1.0]
+decay_time = [1.0, 300.0]
+lifetime = [60.0, 14400.0]
 diffusion = [0.0, 5.0]
 brush_radius = [2.0, 60.0]
 food_radius = [5.0, 60.0]
@@ -198,16 +199,17 @@ tint = "#4A4A4A"
 # Bundled map name (double_bridge | maze | open_field) or path to a map .toml file.
 map = "double_bridge"
 # seed = 42                 # uncomment for a reproducible run; random when absent
-ticks_per_second = 60.0     # fixed simulation steps per second at speed x1
-speed = 1.0                 # initial speed multiplier
+ticks_per_second = 20.0     # fixed simulation steps per second at speed x1
+speed = 10.0                # initial speed multiplier (x60: one simulated hour per minute)
+max_frame_time = 0.1        # real seconds; on slower frames the simulation slows down
 start_paused = false
 
 # Mouse editor. Walls: left paint / right erase. Food: left add / right remove.
 # Nest: left moves it. Pheromones: either button erases.
 [editor]
 tool = "walls"              # walls | food | nest | pheromones
-brush_radius = 12.0         # walls and pheromone eraser, in world units
-food_radius = 20.0          # new food sources, in world units
+brush_radius = 12.0         # walls and pheromone eraser, in millimetres
+food_radius = 20.0          # new food sources, in millimetres
 food_amount = 1000          # units in a new food source
 brush_step = 0.1            # growth of the brush per wheel line
 preview_opacity = 0.25      # brush shown under the cursor
@@ -220,9 +222,9 @@ file = "settings.toml"
 save_interval = 2.0         # seconds between two checks for changes to write
 
 [stats]
-sample_interval = 0.5       # simulated seconds between two chart points
-history = 600               # chart points kept
-rate_window = 10.0          # seconds over which the delivery rate is averaged
+sample_interval = 5.0       # simulated seconds between two chart points
+history = 720               # chart points kept
+rate_window = 60.0          # seconds over which the delivery rate is averaged
 
 [maps]
 directory = "maps"          # .toml maps listed in the drawer; "Save as" writes here
@@ -234,31 +236,33 @@ height = 500.0
 nest_radius = 20.0
 
 [world]
-cell_size = 4.0             # pheromone / wall grid resolution, in world units
+cell_size = 4.0             # pheromone / wall grid resolution, in millimetres
 
-# Angles in degrees, distances in world units, times in seconds.
+# Angles in degrees, distances in millimetres, times in seconds. The target species is
+# the black garden ant, Lasius niger; sources in docs/decisions.md (D-33).
 [ants]
 count = 2000
-spawn_per_second = 100.0
-speed = 60.0
-turn_rate_deg = 360.0
-wander_deg = 90.0
+spawn_per_second = 42.0
+speed = 25.0                # measured
+turn_rate_deg = 150.0
+wander_deg = 37.5
 sensor_angle_deg = 35.0
-sensor_distance = 12.0
+sensor_distance = 10.0      # measured on Argentine ants
 bounce_spread_deg = 45.0
-give_up_time = 60.0
+give_up_time = 144.0
 
 [pheromones]
 deposit = 1.0               # mark level right after leaving the nest or a food source
-decay_time = 20.0           # mark level = deposit * e^(-t / decay_time)
-evaporation = 0.05          # per second
+decay_time = 48.0           # mark level = deposit * e^(-t / decay_time)
+lifetime = 2820.0           # 47 min; 37 % of an unused trail is left after this time
 diffusion = 0.0             # per second, 0 disables it
 
 [render]
 margin = 64.0               # space around the world, in logical pixels (room for the HUD bars)
-ant_length = 5.0            # body length, in world units
+ant_length = 5.0            # body length, in millimetres
 ant_sprite_pixels = 64      # sprite frame size in the generated atlas (power of two)
-ant_stride = 2.5            # world units walked per gait cycle
+ant_stride = 2.5            # millimetres walked per gait cycle
+max_gait_rate = 12.0        # most gait cycles drawn per real second
 homing_opacity = 0.6        # ants walking home empty-handed are dimmer
 pheromone_intensity = 1.5   # pheromone level drawn at full color
 effects = true              # bloom + vignette (switchable in the drawer)
@@ -268,13 +272,13 @@ baked_glow_with_bloom = 0.5 # texture halos are scaled by this while bloom is on
 vignette_intensity = 0.45   # darkening of the window corners
 vignette_radius = 0.9       # size of the clear centre
 home_trail_opacity = 0.28   # food trails are opaque and stay in front
-grid_spacing = 12.0         # background grid, in world units
+grid_spacing = 12.0         # background grid, in millimetres
 # Walls are drawn from a distance field computed on the wall grid (distances in cells).
 wall_pixels_per_cell = 4    # resolution of the wall texture
 wall_rim_width = 0.35       # glowing outline
 wall_glow_width = 2.0       # soft halo outside the outline
 wall_contour_spacing = 2.5  # topographic lines inside walls
-food_crystal_size = 2.6     # radius of a food crystal, in world units
+food_crystal_size = 2.6     # radius of a food crystal, in millimetres
 pulse_speed = 2.2           # food crystals pulse, radians per second
 nest_ring_period = 1.6      # seconds for a nest ring to expand
 

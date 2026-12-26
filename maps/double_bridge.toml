@@ -1,7 +1,7 @@
 # Double bridge experiment (Deneubourg et al., 1990): two routes between the nest
 # and the food, the upper one much shorter. Pheromone builds up faster on the
 # short route, and the colony ends up using it.
-# Coordinates in world units, origin at the bottom-left corner, y pointing up.
+# Coordinates in millimetres, origin at the bottom-left corner, y pointing up.
 name = "Double bridge"
 width = 800.0
 height = 500.0

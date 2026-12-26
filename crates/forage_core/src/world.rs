@@ -73,7 +73,7 @@ impl World {
         }
     }
 
-    /// World size, in world units.
+    /// World size, in millimetres.
     pub fn size(&self) -> Vec2 {
         self.size
     }

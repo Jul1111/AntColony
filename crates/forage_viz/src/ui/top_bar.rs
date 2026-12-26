@@ -10,12 +10,7 @@ use crate::config::UiStyle;
 use crate::input::key_name;
 use crate::menu::MenuRequest;
 use crate::simulation::SimCommand;
-
-/// Simulated time as `m:ss`.
-fn clock(seconds: f64) -> String {
-    let seconds = seconds.max(0.0) as u64;
-    format!("{}:{:02}", seconds / 60, seconds % 60)
-}
+use crate::units::clock;
 
 /// Draws the bar; returns the vertical position of its bottom edge.
 pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {

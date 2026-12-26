@@ -85,12 +85,28 @@ pub(super) fn update_atlas(
     }
 }
 
+/// Clocks used to draw the ants.
+#[derive(bevy::ecs::system::SystemParam)]
+pub(super) struct Clocks<'w> {
+    simulated: Res<'w, Time<Virtual>>,
+    real: Res<'w, Time<Real>>,
+    steps: Res<'w, Time<Fixed>>,
+}
+
 pub(super) fn update(
     sim: Res<Sim>,
     render: Res<RenderConfig>,
     view: Single<(&AntMesh, &mut Visibility)>,
     mut meshes: ResMut<Assets<Mesh>>,
+    clocks: Clocks,
+    mut gait: Local<f64>,
 ) {
+    let speed = sim.params().ants.speed;
+    let walked = clocks.simulated.delta_secs_f64() * f64::from(speed / render.ant_stride);
+    let most = clocks.real.delta_secs_f64() * f64::from(render.max_gait_rate);
+    *gait += walked.min(most);
+    // The simulation advances in steps: draw the ants between the last two.
+    let fraction = clocks.steps.overstep_fraction();
     let (handle, mut visibility) = view.into_inner();
     let ants = sim.ants();
     if ants.is_empty() {
@@ -103,13 +119,12 @@ pub(super) fn update(
         return;
     };
     let side = quad_side(render.ant_length);
-    let speed = sim.params().ants.speed;
     let mut positions = Vec::with_capacity(ants.len() * 4);
     let mut uvs = Vec::with_capacity(ants.len() * 4);
     let mut colors = Vec::with_capacity(ants.len() * 4);
     let mut indices = Vec::with_capacity(ants.len() * 6);
     for (index, ant) in ants.iter().enumerate() {
-        let frame = walk_frame(sim.time(), speed, render.ant_stride, index);
+        let frame = walk_frame(*gait, index);
         let row = usize::from(ant.state == AntState::Carrying);
         let (min, max) = frame_uv(frame, row);
         let opacity = if ant.state == AntState::Homing {
@@ -117,9 +132,9 @@ pub(super) fn update(
         } else {
             1.0
         };
+        let (position, heading) = ant.pose_at(fraction);
         let first = positions.len() as u32;
-        positions
-            .extend(ant_quad(ant.position, ant.heading, side).map(|c| c.extend(0.0).to_array()));
+        positions.extend(ant_quad(position, heading, side).map(|c| c.extend(0.0).to_array()));
         uvs.extend([
             [min.x, max.y],
             [max.x, max.y],

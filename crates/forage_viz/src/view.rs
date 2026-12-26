@@ -24,7 +24,7 @@ use crate::simulation::{MapChanged, Sim};
 pub struct CameraView {
     /// Current zoom.
     pub zoom: f32,
-    /// Current centre, in world units.
+    /// Current centre, in millimetres.
     pub center: Vec2,
     /// Zoom eased toward.
     pub target_zoom: f32,

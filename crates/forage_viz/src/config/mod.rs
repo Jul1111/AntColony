@@ -179,6 +179,7 @@ impl AppConfig {
             ("ui.style.heading_size", self.ui.style.heading_size),
             ("ui.style.icon_size", self.ui.style.icon_size),
             ("ui.chart_height", self.ui.chart_height),
+            ("ui.scale_bar_width", self.ui.scale_bar_width),
             ("stats.sample_interval", self.stats.sample_interval as f32),
             ("stats.rate_window", self.stats.rate_window as f32),
             ("world.cell_size", self.world.cell_size),
@@ -189,8 +190,13 @@ impl AppConfig {
                 "simulation.ticks_per_second",
                 self.simulation.ticks_per_second as f32,
             ),
+            (
+                "simulation.max_frame_time",
+                self.simulation.max_frame_time as f32,
+            ),
             ("render.ant_length", render.ant_length),
             ("render.ant_stride", render.ant_stride),
+            ("render.max_gait_rate", render.max_gait_rate),
             ("render.pheromone_intensity", render.pheromone_intensity),
             ("render.grid_spacing", render.grid_spacing),
             (

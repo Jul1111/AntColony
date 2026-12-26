@@ -49,9 +49,9 @@ impl PheromoneField {
         self.grid.at(position).copied().unwrap_or(0.0)
     }
 
-    /// Exponential decay: every cell is multiplied by `e^(−rate·dt)`.
-    pub fn evaporate(&mut self, rate: f32, dt: f32) {
-        let keep = (-rate * dt).exp();
+    /// Exponential decay: every cell is multiplied by `e^(−dt/lifetime)`.
+    pub fn evaporate(&mut self, lifetime: f32, dt: f32) {
+        let keep = (-dt / lifetime).exp();
         self.grid.cells_mut().iter_mut().for_each(|v| *v *= keep);
     }
 

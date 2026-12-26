@@ -371,6 +371,7 @@ impl Simulation {
             ..
         } = self;
         for ant in ants.iter_mut() {
+            ant.previous = (ant.position, ant.heading);
             if let Some(target) = perceived_target(ant, world, &params.ants) {
                 steer_toward(ant, target, &params.ants, dt, rng);
             } else {
@@ -394,7 +395,7 @@ impl Simulation {
         }
         let pheromones = &params.pheromones;
         for field in [&mut *home, &mut *food] {
-            field.evaporate(pheromones.evaporation, dt);
+            field.evaporate(pheromones.lifetime, dt);
             field.diffuse(pheromones.diffusion, dt, world.walls());
         }
         world.remove_empty_food();

@@ -95,18 +95,24 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
                         EditTool::Walls | EditTool::Pheromones => {
                             ui.separator();
                             ui.label("Brush");
-                            ui.add(egui::Slider::new(
-                                &mut editor.brush_radius,
-                                sliders.brush_radius.range(),
-                            ));
+                            ui.add(
+                                egui::Slider::new(
+                                    &mut editor.brush_radius,
+                                    sliders.brush_radius.range(),
+                                )
+                                .suffix(" mm"),
+                            );
                         }
                         EditTool::Food => {
                             ui.separator();
                             ui.label("Radius");
-                            ui.add(egui::Slider::new(
-                                &mut editor.food_radius,
-                                sliders.food_radius.range(),
-                            ));
+                            ui.add(
+                                egui::Slider::new(
+                                    &mut editor.food_radius,
+                                    sliders.food_radius.range(),
+                                )
+                                .suffix(" mm"),
+                            );
                             ui.label("Amount");
                             ui.add(
                                 egui::Slider::new(
