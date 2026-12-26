@@ -1,32 +1,16 @@
 //! Editing a running simulation.
 
-use forage_core::{
-    AntParams, Edit, ForageError, ForageParams, Map, Pheromone, PheromoneParams, Simulation, Vec2,
-};
+use forage_core::{Edit, ForageError, ForageParams, Map, Simulation, Vec2};
 
 const CELL: f32 = 4.0;
 const DT: f32 = 1.0 / 60.0;
 
+/// The behaviour parameters of `config/default.toml`.
 fn params() -> ForageParams {
-    ForageParams {
-        ants: AntParams {
-            count: 200,
-            spawn_per_second: 200.0,
-            speed: 60.0,
-            turn_rate_deg: 360.0,
-            wander_deg: 90.0,
-            sensor_angle_deg: 35.0,
-            sensor_distance: 12.0,
-            bounce_spread_deg: 45.0,
-            give_up_time: 60.0,
-        },
-        pheromones: PheromoneParams {
-            deposit: 1.0,
-            decay_time: 20.0,
-            lifetime: 20.0,
-            diffusion: 0.0,
-        },
-    }
+    let mut p: ForageParams = toml::from_str(include_str!("../../../config/default.toml")).unwrap();
+    p.ants.count = 200;
+    p.ants.spawn_per_second = 200.0;
+    p
 }
 
 fn sim() -> Simulation {
@@ -112,8 +96,8 @@ fn nest_and_food_cannot_be_walled() {
 #[test]
 fn walls_push_ants_out_and_clear_pheromones() {
     let mut sim = sim();
-    run(&mut sim, 3.0);
-    assert!(sim.field(Pheromone::Home).total() > 0.0);
+    run(&mut sim, 60.0);
+    assert!(sim.trail().total() > 0.0);
     // Wall over the whole map except the protected nest and food.
     sim.apply(Edit::PaintWalls {
         center: Vec2::new(100.0, 100.0),
@@ -125,11 +109,11 @@ fn walls_push_ants_out_and_clear_pheromones() {
         .iter()
         .all(|a| !sim.world().is_blocked(a.position)));
     // Only cells inside the nest / food discs may keep pheromone.
-    let home = sim.field(Pheromone::Home).grid();
-    for y in 0..home.height() {
-        for x in 0..home.width() {
+    let trail = sim.trail().grid();
+    for y in 0..trail.height() {
+        for x in 0..trail.width() {
             if *sim.world().walls().get(x, y) {
-                assert_eq!(*home.get(x, y), 0.0);
+                assert_eq!(*trail.get(x, y), 0.0);
             }
         }
     }
@@ -201,18 +185,15 @@ fn nest_moves() {
 #[test]
 fn pheromone_eraser_clears_only_the_disc() {
     let mut sim = sim();
-    run(&mut sim, 3.0);
+    run(&mut sim, 60.0);
     let at_nest = Vec2::new(50.0, 100.0);
     sim.apply(Edit::ErasePheromones {
         center: at_nest,
         radius: 30.0,
     })
     .unwrap();
-    assert_eq!(sim.field(Pheromone::Home).sample(at_nest), 0.0);
-    assert!(
-        sim.field(Pheromone::Home).total() > 0.0,
-        "traces outside the disc remain"
-    );
+    assert_eq!(sim.trail().sample(at_nest), 0.0);
+    assert!(sim.trail().total() > 0.0, "traces outside the disc remain");
 }
 
 #[test]

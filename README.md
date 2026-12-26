@@ -8,7 +8,8 @@ Reference: [Algorithme de colonies de fourmis (Wikipedia)](https://fr.wikipedia.
 
 ## Goals
 
-- Watch ants explore freely, find food and bring it home, with two pheromone fields (home / food).
+- Watch ants explore freely, find food and bring it home, following a single pheromone trail and
+  remembering where the nest is.
 - Edit the world with the mouse (walls, food, nest) and load predefined maps such as the double bridge.
 - Fully configuration driven: no hardcoded values, everything lives in `config/*.toml`.
 - Evolvable architecture: independent Bevy plugins, pure simulation crate.

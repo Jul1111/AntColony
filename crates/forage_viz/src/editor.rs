@@ -258,7 +258,7 @@ impl PreviewLook<'_> {
             EditTool::Walls => palette.walls,
             EditTool::Food => palette.food,
             EditTool::Nest => palette.nest,
-            EditTool::Pheromones => palette.home,
+            EditTool::Pheromones => palette.accent,
         }
         .into()
     }

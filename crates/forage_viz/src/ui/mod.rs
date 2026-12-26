@@ -27,7 +27,7 @@ use crate::maps_plugin::{MapCatalog, MapRequest};
 use crate::menu::{Menu, MenuRequest, Screen};
 use crate::notify::Notification;
 use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
-use crate::scene::{ActivePalette, PheromoneLayers};
+use crate::scene::{ActivePalette, ShowTrail};
 use crate::settings::ResetSettings;
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
@@ -81,7 +81,7 @@ struct HudData<'w> {
 #[derive(bevy::ecs::system::SystemParam)]
 struct HudOutput<'w> {
     hud: ResMut<'w, HudState>,
-    layers: ResMut<'w, PheromoneLayers>,
+    trail: ResMut<'w, ShowTrail>,
     palette: ResMut<'w, ActivePalette>,
     editor: ResMut<'w, EditorState>,
     keyboard: ResMut<'w, KeyboardCaptured>,

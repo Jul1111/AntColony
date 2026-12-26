@@ -25,8 +25,7 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     ui.add(egui::Slider::new(&mut next.grey, 0.0..=100.0).text("background grey"));
     ui.add(egui::Slider::new(&mut next.glow, 0.0..=1.0).text("glow"));
     ui.checkbox(&mut next.effects, "Effects (bloom, vignette)");
-    ui.checkbox(&mut out.layers.home, "Home trail");
-    ui.checkbox(&mut out.layers.food, "Food trail");
+    ui.checkbox(&mut out.trail.0, "Trail");
     if next != *out.palette {
         *out.palette = next;
     }
@@ -76,8 +75,7 @@ fn palette_editor(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput, palett
         .num_columns(4)
         .show(ui, |ui| {
             let colors = [
-                ("Home trail", &mut palette.home),
-                ("Food", &mut palette.food),
+                ("Food, trail", &mut palette.food),
                 ("Walls", &mut palette.walls),
                 ("Nest", &mut palette.nest),
                 ("Ants", &mut palette.ants),

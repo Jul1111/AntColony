@@ -1,62 +1,37 @@
-//! Grid textures: both pheromone fields blended in one image, and the walls
+//! Grid textures: the pheromone trail, and the walls
 //! drawn from a distance field (glowing rim, halo, topographic lines).
 
 use bevy::asset::RenderAssetUsages;
 use bevy::color::ColorToPacked;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use forage_core::{Grid, Pheromone};
+use forage_core::Grid;
 
 use super::palette::ActivePalette;
 use super::{layer, MapScoped};
 use crate::config::RenderConfig;
 use crate::simulation::Sim;
 
-/// Which pheromone fields are drawn.
+/// Whether the trail is drawn.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PheromoneLayers {
-    /// Home pheromone (laid by searching ants).
-    pub home: bool,
-    /// Food pheromone (laid by carrying ants).
-    pub food: bool,
-}
+pub struct ShowTrail(pub bool);
 
-impl Default for PheromoneLayers {
+impl Default for ShowTrail {
     fn default() -> Self {
-        Self {
-            home: true,
-            food: true,
-        }
+        Self(true)
     }
 }
 
-/// Colors and scale used to turn pheromone levels into pixels.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct FieldColors {
-    /// Color of the home field.
-    pub home: LinearRgba,
-    /// Color of the food field.
-    pub food: LinearRgba,
-    /// Level drawn at full color.
-    pub intensity: f32,
-}
-
-/// sRGBA pixel for a cell holding `home` and `food` pheromone.
-///
-/// Each level is scaled by `intensity` and clamped to `[0, 1]`; the hue mixes
-/// both colors in proportion, the opacity follows the stronger field, scaled by
-/// that field's color alpha (so a translucent theme color stays translucent).
-pub fn pheromone_pixel(home: f32, food: f32, colors: &FieldColors) -> [u8; 4] {
-    let h = (home / colors.intensity).clamp(0.0, 1.0);
-    let f = (food / colors.intensity).clamp(0.0, 1.0);
-    let sum = h + f;
-    if sum <= 0.0 {
+/// sRGBA pixel of a trail cell: `color`, more and more opaque with `level`, 63 %
+/// at `intensity`. Levels have no upper limit: busy trails stay distinct.
+pub fn trail_pixel(level: f32, color: LinearRgba, intensity: f32) -> [u8; 4] {
+    if level <= 0.0 {
         return [0; 4];
     }
-    let mix = (colors.home.to_vec3() * h + colors.food.to_vec3() * f) / sum;
-    let opacity = (h * colors.home.alpha).max(f * colors.food.alpha);
-    let color = LinearRgba::from_vec3(mix).with_alpha(opacity);
-    Color::from(color).to_srgba().to_u8_array()
+    let opacity = 1.0 - (-level / intensity).exp();
+    Color::from(color.with_alpha(color.alpha * opacity))
+        .to_srgba()
+        .to_u8_array()
 }
 
 /// Signed distance, in cells, from each cell centre to the wall boundary:
@@ -170,7 +145,7 @@ pub(super) fn spawn(
     render: Res<RenderConfig>,
     palette: Res<ActivePalette>,
 ) {
-    let grid = sim.field(Pheromone::Home).grid();
+    let grid = sim.trail().grid();
     let pheromones = images.add(blank_image(grid.width(), grid.height()));
     commands.spawn((
         MapScoped,
@@ -275,7 +250,7 @@ fn floor_image(walls: &Grid<bool>, render: &RenderConfig) -> Image {
 
 pub(super) fn update_pheromones(
     sim: Res<Sim>,
-    layers: Res<PheromoneLayers>,
+    shown: Res<ShowTrail>,
     palette: Res<ActivePalette>,
     render: Res<RenderConfig>,
     handle: Res<PheromoneImage>,
@@ -284,17 +259,9 @@ pub(super) fn update_pheromones(
     let Some(mut image) = images.get_mut(&handle.0) else {
         return;
     };
-    let colors = FieldColors {
-        home: Color::from(palette.palette.home)
-            .with_alpha(render.home_trail_opacity)
-            .into(),
-        food: Color::from(palette.palette.food).into(),
-        intensity: render.pheromone_intensity,
-    };
-    let home = sim.field(Pheromone::Home).grid();
-    let food = sim.field(Pheromone::Food).grid();
-    let show = |visible: bool, value: f32| if visible { value } else { 0.0 };
-    let (width, height) = (home.width(), home.height());
+    let color = LinearRgba::from(Color::from(palette.palette.food));
+    let trail = sim.trail().grid();
+    let (width, height) = (trail.width(), trail.height());
     let Some(data) = image.data.as_mut() else {
         return;
     };
@@ -305,11 +272,8 @@ pub(super) fn update_pheromones(
     for row in 0..height {
         let y = height - 1 - row;
         for x in 0..width {
-            let pixel = pheromone_pixel(
-                show(layers.home, *home.get(x, y)),
-                show(layers.food, *food.get(x, y)),
-                &colors,
-            );
+            let level = if shown.0 { *trail.get(x, y) } else { 0.0 };
+            let pixel = trail_pixel(level, color, render.pheromone_intensity);
             let at = (row * width + x) * 4;
             data[at..at + 4].copy_from_slice(&pixel);
         }

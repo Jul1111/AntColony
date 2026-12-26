@@ -71,10 +71,10 @@ fn theme_values_are_bounded() {
 
 #[test]
 fn slider_bounds_must_be_ordered() {
-    let text = with("decay_time = [1.0, 300.0]", "decay_time = [300.0, 1.0]");
+    let text = with("threshold = [0.01, 10.0]", "threshold = [10.0, 0.01]");
     let error = parse(&text).unwrap_err();
     assert!(
-        error.to_string().contains("ui.sliders.decay_time"),
+        error.to_string().contains("ui.sliders.threshold"),
         "{error}"
     );
 }
@@ -193,4 +193,27 @@ fn old_evaporation_key_points_to_the_lifetime() {
         text.contains("evaporation") && text.contains("lifetime"),
         "{text}"
     );
+}
+
+#[test]
+fn keys_of_the_old_model_are_rejected_by_name() {
+    for key in ["decay_time", "bounce_spread_deg"] {
+        let section = if key == "decay_time" {
+            "pheromones"
+        } else {
+            "ants"
+        };
+        let error = parse(&format!("[{section}]\n{key} = 1.0\n")).unwrap_err();
+        assert!(error.to_string().contains(key), "{error}");
+    }
+}
+
+#[test]
+fn palettes_saved_with_a_home_color_still_load() {
+    let palette = "[[theme.palettes]]\nname = \"Old\"\nhome = \"#010203\"\nfood = \"#010203\"\n\
+        walls = \"#010203\"\nnest = \"#010203\"\nants = \"#010203\"\naccent = \"#010203\"\n\
+        tint = \"#010203\"\n";
+    assert!(parse(palette).unwrap().theme.find_palette("Old").is_some());
+    let without_walls = palette.replace("walls = \"#010203\"\n", "");
+    assert!(parse(&without_walls).is_err(), "missing colors are errors");
 }

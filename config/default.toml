@@ -50,14 +50,16 @@ speed_multiplier = [0.25, 120.0]
 count = [0, 5000]
 spawn_per_second = [1.0, 500.0]
 speed = [1.0, 100.0]
-turn_rate_deg = [0.0, 720.0]
-wander_deg = [0.0, 360.0]
+turn_rate_deg = [0.0, 1080.0]
+compass_rate_deg = [0.0, 360.0]
+wander_deg = [0.0, 180.0]
 sensor_angle_deg = [5.0, 90.0]
 sensor_distance = [2.0, 40.0]
-bounce_spread_deg = [0.0, 180.0]
-give_up_time = [5.0, 600.0]
-deposit = [0.1, 5.0]
-decay_time = [1.0, 300.0]
+path_error = [0.0, 300.0]
+ignore_trail = [0.0, 1.0]
+give_up_time = [5.0, 1200.0]
+deposit = [0.1, 10.0]
+threshold = [0.01, 10.0]
 lifetime = [60.0, 14400.0]
 diffusion = [0.0, 5.0]
 brush_radius = [2.0, 60.0]
@@ -97,7 +99,6 @@ user_palettes = "palettes.toml" # palettes saved from the palette editor
 
 [[theme.palettes]]
 name = "Graphite · Amber"
-home = "#6FA8FF"
 food = "#FFB547"
 walls = "#B8C0CC"
 nest = "#FFD27A"
@@ -107,7 +108,6 @@ tint = "#5A6273"
 
 [[theme.palettes]]
 name = "Slate · Mint"
-home = "#8F9BFF"
 food = "#4BE3A5"
 walls = "#A9C3D6"
 nest = "#FFD166"
@@ -117,7 +117,6 @@ tint = "#50606E"
 
 [[theme.palettes]]
 name = "Steel · Coral"
-home = "#5CC8FF"
 food = "#FF7A6B"
 walls = "#B4BCC6"
 nest = "#FFCF5C"
@@ -127,7 +126,6 @@ tint = "#566070"
 
 [[theme.palettes]]
 name = "Mono · Lime"
-home = "#9AA3B2"
 food = "#A6F25C"
 walls = "#D4D8DE"
 nest = "#F2F2F2"
@@ -137,7 +135,6 @@ tint = "#5E5E5E"
 
 [[theme.palettes]]
 name = "Warm grey · Gold"
-home = "#9EC5E8"
 food = "#FFCC4D"
 walls = "#C9C1B6"
 nest = "#FF9F5A"
@@ -147,7 +144,6 @@ tint = "#6B6157"
 
 [[theme.palettes]]
 name = "Ocean · Sunset"
-home = "#3FD0D4"
 food = "#FF8F5A"
 walls = "#9FC2D9"
 nest = "#FFD36E"
@@ -157,7 +153,6 @@ tint = "#3F5A6B"
 
 [[theme.palettes]]
 name = "Lavender · Peach"
-home = "#A99BFF"
 food = "#FFB38A"
 walls = "#C6BFDC"
 nest = "#FFE08A"
@@ -167,7 +162,6 @@ tint = "#5D5870"
 
 [[theme.palettes]]
 name = "Ice · Rose"
-home = "#8FD8FF"
 food = "#FF7EB3"
 walls = "#CFE3EE"
 nest = "#FFF0A0"
@@ -177,7 +171,6 @@ tint = "#55657A"
 
 [[theme.palettes]]
 name = "Forest · Ember"
-home = "#7FC8A9"
 food = "#FF9F43"
 walls = "#B9C7B0"
 nest = "#F7D774"
@@ -187,7 +180,6 @@ tint = "#4F5F4F"
 
 [[theme.palettes]]
 name = "High contrast"
-home = "#00B4FF"
 food = "#FFE600"
 walls = "#FFFFFF"
 nest = "#FF4D4D"
@@ -244,16 +236,18 @@ cell_size = 4.0             # pheromone / wall grid resolution, in millimetres
 count = 2000
 spawn_per_second = 42.0
 speed = 25.0                # measured
-turn_rate_deg = 150.0
-wander_deg = 37.5
-sensor_angle_deg = 35.0
+turn_rate_deg = 340.0       # per second, when the trail is on one side only
+compass_rate_deg = 100.0    # per second, toward the remembered nest or away from it
+wander_deg = 30.0           # random turning after one second
+sensor_angle_deg = 45.0     # antennae
 sensor_distance = 10.0      # measured on Argentine ants
-bounce_spread_deg = 45.0
-give_up_time = 144.0
+path_error = 10.0           # error on the remembered nest after one metre
+ignore_trail = 0.13         # measured: 87 % of ants follow a trail
+give_up_time = 400.0        # long enough to walk through the maze
 
 [pheromones]
-deposit = 1.0               # mark level right after leaving the nest or a food source
-decay_time = 48.0           # mark level = deposit * e^(-t / decay_time)
+deposit = 1.0               # level added to a cell by one ant with food
+threshold = 0.5             # ants hardly perceive lower levels
 lifetime = 2820.0           # 47 min; 37 % of an unused trail is left after this time
 diffusion = 0.0             # per second, 0 disables it
 
@@ -264,14 +258,13 @@ ant_sprite_pixels = 64      # sprite frame size in the generated atlas (power of
 ant_stride = 2.5            # millimetres walked per gait cycle
 max_gait_rate = 12.0        # most gait cycles drawn per real second
 homing_opacity = 0.6        # ants walking home empty-handed are dimmer
-pheromone_intensity = 1.5   # pheromone level drawn at full color
+pheromone_intensity = 7.0   # trail level drawn 63 % opaque
 effects = true              # bloom + vignette (switchable in the drawer)
 bloom_intensity = 0.35      # at full glow
 bloom_threshold = 0.55      # brightness above which colors bloom
 baked_glow_with_bloom = 0.5 # texture halos are scaled by this while bloom is on
 vignette_intensity = 0.45   # darkening of the window corners
 vignette_radius = 0.9       # size of the clear centre
-home_trail_opacity = 0.28   # food trails are opaque and stay in front
 grid_spacing = 12.0         # background grid, in millimetres
 # Walls are drawn from a distance field computed on the wall grid (distances in cells).
 wall_pixels_per_cell = 4    # resolution of the wall texture

@@ -14,16 +14,23 @@ pub struct AntParams {
     pub spawn_per_second: f32,
     /// Walking speed, in millimetres per second.
     pub speed: f32,
-    /// Maximum steering toward the strongest sensor, in degrees per second.
+    /// Turning when the trail is smelled on one side only, in degrees per second.
+    /// It is proportional to the relative difference between both sides.
     pub turn_rate_deg: f32,
-    /// Maximum random steering, in degrees per second.
+    /// Turning toward the remembered nest, or away from it to follow a trail to
+    /// the food, in degrees per second.
+    pub compass_rate_deg: f32,
+    /// Random turning: standard deviation of the heading after one second, in degrees.
     pub wander_deg: f32,
-    /// Angle between the front sensor and each side sensor, in degrees.
+    /// Angle between the heading and each antenna, in degrees.
     pub sensor_angle_deg: f32,
-    /// Distance from the ant to its sensors, in millimetres.
+    /// How far the ant smells trails and perceives the nest and food, in millimetres.
     pub sensor_distance: f32,
-    /// Random spread on each side of a U-turn after hitting a wall, in degrees.
-    pub bounce_spread_deg: f32,
+    /// Error on the remembered place of the nest after walking one metre, in
+    /// millimetres (standard deviation); it grows with the square root of the distance.
+    pub path_error: f32,
+    /// Share of the trips on which an ant explores instead of following trails, 0 to 1.
+    pub ignore_trail: f32,
     /// Seconds a searching ant wanders before heading home empty-handed.
     pub give_up_time: f32,
 }
@@ -34,9 +41,14 @@ impl AntParams {
         self.turn_rate_deg.to_radians()
     }
 
-    /// Random steering rate, in radians per second.
+    /// Random turning, in radians per square root of a second.
     pub fn wander(&self) -> f32 {
         self.wander_deg.to_radians()
+    }
+
+    /// Turning rate of the compass, in radians per second.
+    pub fn compass_rate(&self) -> f32 {
+        self.compass_rate_deg.to_radians()
     }
 
     /// Sensor angle, in radians.
@@ -44,17 +56,14 @@ impl AntParams {
         self.sensor_angle_deg.to_radians()
     }
 
-    /// Bounce spread, in radians.
-    pub fn bounce_spread(&self) -> f32 {
-        self.bounce_spread_deg.to_radians()
-    }
-
     /// Checks every value.
     pub fn validate(&self) -> ForageResult<()> {
         positive("ants.spawn_per_second", self.spawn_per_second)?;
         positive("ants.speed", self.speed)?;
         non_negative("ants.turn_rate_deg", self.turn_rate_deg)?;
+        non_negative("ants.compass_rate_deg", self.compass_rate_deg)?;
         non_negative("ants.wander_deg", self.wander_deg)?;
+        non_negative("ants.path_error", self.path_error)?;
         if !(0.0..=180.0).contains(&self.sensor_angle_deg) {
             return Err(ForageError::param(
                 "ants.sensor_angle_deg",
@@ -62,24 +71,21 @@ impl AntParams {
             ));
         }
         positive("ants.sensor_distance", self.sensor_distance)?;
-        if !(0.0..=180.0).contains(&self.bounce_spread_deg) {
-            return Err(ForageError::param(
-                "ants.bounce_spread_deg",
-                "must be in [0, 180]",
-            ));
+        if !(0.0..=1.0).contains(&self.ignore_trail) {
+            return Err(ForageError::param("ants.ignore_trail", "must be in [0, 1]"));
         }
         positive("ants.give_up_time", self.give_up_time)
     }
 }
 
-/// `[pheromones]`: deposit, decay and spreading of the two fields.
+/// `[pheromones]`: laying, perception and fading of trails.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PheromoneParams {
-    /// Mark level laid right after leaving a source.
+    /// Trail level added to a cell by an ant with food walking across it.
     pub deposit: f32,
-    /// Mark decay: `deposit × e^(−t / decay_time)`, `t` in seconds since the last source.
-    pub decay_time: f32,
+    /// Trail level below which ants hardly perceive it.
+    pub threshold: f32,
     /// Mean lifetime of a trail, in seconds: without new marks, `e^(−1)` (37 %)
     /// of it is left after this time.
     pub lifetime: f32,
@@ -91,14 +97,9 @@ impl PheromoneParams {
     /// Checks every value.
     pub fn validate(&self) -> ForageResult<()> {
         non_negative("pheromones.deposit", self.deposit)?;
-        positive("pheromones.decay_time", self.decay_time)?;
+        positive("pheromones.threshold", self.threshold)?;
         positive("pheromones.lifetime", self.lifetime)?;
         non_negative("pheromones.diffusion", self.diffusion)
-    }
-
-    /// Mark level of an ant that left its last source `elapsed` seconds ago.
-    pub fn deposit_after(&self, elapsed: f32) -> f32 {
-        self.deposit * (-elapsed / self.decay_time).exp()
     }
 }
 
