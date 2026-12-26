@@ -1,7 +1,7 @@
 //! Pure helpers of the scene: camera framing, pheromone pixels, ant triangles.
 
 use bevy::prelude::*;
-use forage_viz::scene::{fit_world, pheromone_pixel, FieldColors};
+use forage_viz::scene::{fit_world, trail_pixel};
 
 #[test]
 fn world_fits_the_window() {
@@ -19,48 +19,16 @@ fn tiny_window_does_not_produce_invalid_scale() {
     assert!(translation.is_finite());
 }
 
-fn colors() -> FieldColors {
-    FieldColors {
-        home: LinearRgba::BLUE,
-        food: LinearRgba::GREEN,
-        intensity: 0.5,
-    }
-}
-
 #[test]
-fn empty_cell_is_transparent() {
-    assert_eq!(pheromone_pixel(0.0, 0.0, &colors()), [0, 0, 0, 0]);
-}
-
-#[test]
-fn saturated_fields_are_opaque_and_keep_their_hue() {
-    assert_eq!(pheromone_pixel(2.0, 0.0, &colors()), [0, 0, 255, 255]);
-    assert_eq!(pheromone_pixel(0.0, 0.5, &colors()), [0, 255, 0, 255]);
-    let mixed = pheromone_pixel(0.5, 0.5, &colors());
-    assert_eq!(mixed[3], 255);
-    assert_eq!(mixed[0], 0);
-    assert_eq!(mixed[1], mixed[2], "equal levels mix equally");
-}
-
-#[test]
-fn opacity_follows_the_stronger_field() {
-    let weak = pheromone_pixel(0.1, 0.0, &colors())[3];
-    let strong = pheromone_pixel(0.4, 0.0, &colors())[3];
-    assert!(0 < weak && weak < strong && strong < 255);
-}
-
-#[test]
-fn translucent_color_caps_the_opacity() {
-    let colors = FieldColors {
-        home: LinearRgba::BLUE.with_alpha(0.4),
-        ..colors()
-    };
-    assert_eq!(pheromone_pixel(2.0, 0.0, &colors)[3], 102);
-    assert_eq!(
-        pheromone_pixel(2.0, 2.0, &colors)[3],
-        255,
-        "food stays opaque"
-    );
+fn trail_gets_opaque_with_its_level() {
+    assert_eq!(trail_pixel(0.0, LinearRgba::GREEN, 7.0), [0; 4]);
+    let opacity = |level| trail_pixel(level, LinearRgba::GREEN, 7.0)[3];
+    assert_eq!(trail_pixel(7.0, LinearRgba::GREEN, 7.0), [0, 255, 0, 161]);
+    assert!(0 < opacity(1.0) && opacity(1.0) < opacity(7.0));
+    assert!(opacity(7.0) < opacity(20.0));
+    assert_eq!(opacity(1000.0), 255);
+    let half = LinearRgba::GREEN.with_alpha(0.5);
+    assert_eq!(trail_pixel(1000.0, half, 7.0)[3], 128);
 }
 
 mod glow {

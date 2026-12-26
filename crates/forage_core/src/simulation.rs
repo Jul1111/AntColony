@@ -1,4 +1,4 @@
-//! The simulation: world, ants and pheromone fields advanced in fixed steps.
+//! The simulation: world, ants and trails advanced in fixed steps.
 
 use std::collections::VecDeque;
 
@@ -6,12 +6,12 @@ use glam::Vec2;
 use rand::{RngExt, SeedableRng};
 
 use crate::ant::{Ant, AntState};
-use crate::behavior::{perceived_target, sense, steer, steer_toward, walk};
+use crate::behavior::{steer, walk};
 use crate::edit::Edit;
 use crate::error::{positive, ForageError, ForageResult};
 use crate::map::{FoodSpec, Map, NestSpec, Shape};
 use crate::params::ForageParams;
-use crate::pheromone::{Pheromone, PheromoneField};
+use crate::pheromone::PheromoneField;
 use crate::world::{FoodSource, World};
 use crate::SimRng;
 
@@ -51,8 +51,7 @@ pub struct Simulation {
     world: World,
     walls_revision: u64,
     ants: Vec<Ant>,
-    home: PheromoneField,
-    food: PheromoneField,
+    trail: PheromoneField,
     rng: SimRng,
     time: f64,
     spawn_budget: f32,
@@ -73,8 +72,7 @@ impl Simulation {
         let world = map.build(cell_size)?;
         let seed = seed.unwrap_or_else(rand::random);
         Ok(Self {
-            home: PheromoneField::new(world.size(), cell_size),
-            food: PheromoneField::new(world.size(), cell_size),
+            trail: PheromoneField::new(world.size(), cell_size),
             rng: SimRng::seed_from_u64(seed),
             map,
             cell_size,
@@ -97,8 +95,7 @@ impl Simulation {
     /// Restarts from the edited map: no ants, no pheromone, full food, same seed.
     pub fn reset(&mut self) {
         self.world = self.base.clone();
-        self.home.clear();
-        self.food.clear();
+        self.trail.clear();
         self.ants.clear();
         self.rng = SimRng::seed_from_u64(self.seed);
         self.time = 0.0;
@@ -152,8 +149,7 @@ impl Simulation {
                 }
                 self.walls_revision += 1;
                 if wall {
-                    self.home.clear_cells(&changed);
-                    self.food.clear_cells(&changed);
+                    self.trail.clear_cells(&changed);
                     self.free_trapped_ants();
                 }
             }
@@ -198,9 +194,8 @@ impl Simulation {
                 self.base.nest.position = position;
             }
             Edit::ErasePheromones { center, radius } => {
-                let cells = self.home.grid().cells_in_disc(center, radius);
-                self.home.clear_cells(&cells);
-                self.food.clear_cells(&cells);
+                let cells = self.trail.grid().cells_in_disc(center, radius);
+                self.trail.clear_cells(&cells);
             }
         }
         Ok(())
@@ -281,8 +276,7 @@ impl Simulation {
         let new_walls = self.world.replace_walls(target.walls());
         if let Some(new_walls) = new_walls {
             self.walls_revision += 1;
-            self.home.clear_cells(&new_walls);
-            self.food.clear_cells(&new_walls);
+            self.trail.clear_cells(&new_walls);
             self.free_trapped_ants();
         }
         self.base = target;
@@ -299,7 +293,9 @@ impl Simulation {
                 continue;
             }
             if let Some((fx, fy)) = walls.nearest_free(x, y) {
-                ant.position = walls.cell_center(fx, fy);
+                let free = walls.cell_center(fx, fy);
+                ant.integrate(free - ant.position);
+                ant.position = free;
             }
         }
     }
@@ -365,39 +361,26 @@ impl Simulation {
             params,
             world,
             ants,
-            home,
-            food,
+            trail,
             rng,
             ..
         } = self;
+        let pheromones = &params.pheromones;
+        // An ant crossing a cell leaves `deposit` in it, however long the step.
+        let laid = pheromones.deposit * params.ants.speed * dt / self.cell_size;
         for ant in ants.iter_mut() {
             ant.previous = (ant.position, ant.heading);
-            if let Some(target) = perceived_target(ant, world, &params.ants) {
-                steer_toward(ant, target, &params.ants, dt, rng);
-            } else {
-                let followed = match ant.state.follows() {
-                    Pheromone::Home => &*home,
-                    Pheromone::Food => &*food,
-                };
-                let readings = sense(followed, world, ant, &params.ants);
-                steer(ant, readings, &params.ants, dt, rng);
-            }
-            walk(ant, world, &params.ants, dt, rng);
-            interact(ant, world, params);
-            if let Some(laid) = ant.state.lays() {
-                let field = match laid {
-                    Pheromone::Home => &mut *home,
-                    Pheromone::Food => &mut *food,
-                };
-                field.mark(ant.position, params.pheromones.deposit_after(ant.elapsed));
+            steer(ant, trail, world, params, dt, rng);
+            walk(ant, world, params, dt, rng);
+            // A lost ant would only mislead the others.
+            if ant.state == AntState::Carrying && !ant.is_lost() {
+                trail.add(ant.position, laid);
             }
             ant.elapsed += dt;
+            interact(ant, world, params, rng);
         }
-        let pheromones = &params.pheromones;
-        for field in [&mut *home, &mut *food] {
-            field.evaporate(pheromones.lifetime, dt);
-            field.diffuse(pheromones.diffusion, dt, world.walls());
-        }
+        trail.evaporate(pheromones.lifetime, dt);
+        trail.diffuse(pheromones.diffusion, dt, world.walls());
         world.remove_empty_food();
         self.time += f64::from(dt);
     }
@@ -419,7 +402,9 @@ impl Simulation {
             if self.world.is_blocked(position) {
                 position = nest.position;
             }
-            self.ants.push(Ant::new(position, angle));
+            let mut ant = Ant::new(position, angle, nest.position);
+            ant.ignores_trail = self.rng.random::<f32>() < ants.ignore_trail;
+            self.ants.push(ant);
         }
     }
 
@@ -433,12 +418,9 @@ impl Simulation {
         &self.ants
     }
 
-    /// One of the two pheromone fields.
-    pub fn field(&self, pheromone: Pheromone) -> &PheromoneField {
-        match pheromone {
-            Pheromone::Home => &self.home,
-            Pheromone::Food => &self.food,
-        }
+    /// The trail laid by ants bringing food home.
+    pub fn trail(&self) -> &PheromoneField {
+        &self.trail
     }
 
     /// Current parameters.
@@ -475,7 +457,7 @@ impl Simulation {
 }
 
 /// Picks up food, delivers it, or gives up, depending on the ant's state.
-fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams) {
+fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut SimRng) {
     match ant.state {
         AntState::Searching => {
             if let Some(index) = world.food_at(ant.position) {
@@ -483,18 +465,18 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams) {
                     ant.turn_back_as(AntState::Carrying);
                 }
             } else if ant.elapsed > params.ants.give_up_time {
-                ant.state = AntState::Homing;
+                ant.start(AntState::Homing);
             }
         }
-        AntState::Carrying => {
+        AntState::Carrying | AntState::Homing => {
             if world.nest.contains(ant.position) {
-                world.nest.stored += 1;
+                if ant.state == AntState::Carrying {
+                    world.nest.stored += 1;
+                }
                 ant.turn_back_as(AntState::Searching);
-            }
-        }
-        AntState::Homing => {
-            if world.nest.contains(ant.position) {
-                ant.turn_back_as(AntState::Searching);
+                // The nest is a known place: past errors are forgotten.
+                ant.home = world.nest.position - ant.position;
+                ant.ignores_trail = rng.random::<f32>() < params.ants.ignore_trail;
             }
         }
     }

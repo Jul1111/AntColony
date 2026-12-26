@@ -32,15 +32,13 @@ impl From<HexColor> for Color {
 }
 
 /// A set of scene colors. The background takes its hue from `tint` and its
-/// lightness from `[theme] background_grey`.
+/// lightness from `[theme] background_grey`. Unknown colors are ignored: palettes
+/// saved by earlier versions also have a `home` one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Palette {
     /// Shown in the palette list.
     pub name: String,
-    /// Home pheromone (laid by searching ants).
-    pub home: HexColor,
-    /// Food pheromone, food sources and the crumb of carrying ants.
+    /// Trails, food sources and the crumb of carrying ants.
     pub food: HexColor,
     /// Walls.
     pub walls: HexColor,

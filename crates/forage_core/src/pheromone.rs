@@ -1,17 +1,8 @@
-//! Pheromone fields.
+//! The pheromone trail.
 
 use glam::Vec2;
 
 use crate::grid::Grid;
-
-/// Which pheromone an ant lays or follows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Pheromone {
-    /// Laid by searching ants; leads back to the nest.
-    Home,
-    /// Laid by ants carrying food; leads to food.
-    Food,
-}
 
 /// Pheromone concentration on a grid.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,14 +24,10 @@ impl PheromoneField {
         &self.grid
     }
 
-    /// Raises the cell containing `position` to at least `level` (ignored outside the grid).
-    ///
-    /// Marks are not additive: a fresher trace (closer to its source) overrides
-    /// an older one, so the field always increases toward the source instead of
-    /// peaking where traffic is densest.
-    pub fn mark(&mut self, position: Vec2, level: f32) {
+    /// Adds `amount` to the cell containing `position` (ignored outside the grid).
+    pub fn add(&mut self, position: Vec2, amount: f32) {
         if let Some(cell) = self.grid.at_mut(position) {
-            *cell = cell.max(level);
+            *cell += amount;
         }
     }
 

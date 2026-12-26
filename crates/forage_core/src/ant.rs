@@ -3,36 +3,41 @@
 use glam::Vec2;
 
 use crate::behavior::wrap_angle;
-use crate::pheromone::Pheromone;
 
 /// What an ant is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AntState {
-    /// Looking for food: lays home pheromone, follows food pheromone.
+    /// Looking for food: follows trails away from the nest.
     Searching,
-    /// Bringing food home: lays food pheromone, follows home pheromone.
+    /// Bringing food home, laying a trail.
     Carrying,
-    /// Gave up searching: follows home pheromone, lays nothing.
+    /// Gave up searching: walks home, lays nothing.
     Homing,
 }
 
-impl AntState {
-    /// Pheromone this ant follows.
-    pub fn follows(self) -> Pheromone {
-        match self {
-            Self::Searching => Pheromone::Food,
-            Self::Carrying | Self::Homing => Pheromone::Home,
-        }
-    }
+/// Walking along a wall that stands between an ant and its goal.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Detour {
+    /// Side the ant first turned to: 1 left, −1 right. The wall is on the other side.
+    pub side: f32,
+    /// Distance to the goal, as the ant believes, when it met the wall.
+    pub from: f32,
+    /// Place where it met the wall, relative to the ant.
+    pub start: Vec2,
+    /// The ant has left the surroundings of `start`: coming back there means it
+    /// went all around the wall.
+    pub left_start: bool,
+    /// Angle turned since the ant last touched the wall, in radians.
+    pub turned: f32,
+}
 
-    /// Pheromone this ant lays, if any.
-    pub fn lays(self) -> Option<Pheromone> {
-        match self {
-            Self::Searching => Some(Pheromone::Home),
-            Self::Carrying => Some(Pheromone::Food),
-            Self::Homing => None,
-        }
-    }
+/// Looking for the nest around the place where the ant believed it to be.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Search {
+    /// Next place to visit, relative to the ant.
+    pub target: Vec2,
+    /// How far from the expected place to look.
+    pub radius: f32,
 }
 
 /// An ant walking in the world.
@@ -46,18 +51,29 @@ pub struct Ant {
     pub state: AntState,
     /// Seconds since the ant last left the nest or a food source.
     pub elapsed: f32,
+    /// Where the ant believes the nest is, relative to itself: the sum of its
+    /// moves since it left (path integration), with their errors.
+    pub home: Vec2,
+    /// This trip, the ant explores instead of following trails.
+    pub ignores_trail: bool,
+    pub(crate) detour: Option<Detour>,
+    pub(crate) search: Option<Search>,
     /// Position and heading before the last step.
     pub(crate) previous: (Vec2, f32),
 }
 
 impl Ant {
-    /// A searching ant at `position` facing `heading`.
-    pub fn new(position: Vec2, heading: f32) -> Self {
+    /// A searching ant at `position`, facing `heading`, that knows where `nest` is.
+    pub fn new(position: Vec2, heading: f32, nest: Vec2) -> Self {
         Self {
             position,
             heading,
             state: AntState::Searching,
             elapsed: 0.0,
+            home: nest - position,
+            ignores_trail: false,
+            detour: None,
+            search: None,
             previous: (position, heading),
         }
     }
@@ -78,10 +94,38 @@ impl Ant {
         Vec2::from_angle(self.heading)
     }
 
-    /// Switches to `state`, resets the timer and turns around.
-    pub(crate) fn turn_back_as(&mut self, state: AntState) {
+    /// Whether the ant looks for a nest that is not where it expected it.
+    pub fn is_lost(&self) -> bool {
+        self.search.is_some()
+    }
+
+    /// Whether the ant is on its way to the nest.
+    pub fn is_inbound(&self) -> bool {
+        self.state != AntState::Searching
+    }
+
+    /// Records a move, as the ant feels it.
+    pub(crate) fn integrate(&mut self, felt: Vec2) {
+        self.home -= felt;
+        if let Some(search) = &mut self.search {
+            search.target -= felt;
+        }
+        if let Some(detour) = &mut self.detour {
+            detour.start -= felt;
+        }
+    }
+
+    /// Switches to `state` and starts a new trip.
+    pub(crate) fn start(&mut self, state: AntState) {
         self.state = state;
         self.elapsed = 0.0;
+        self.detour = None;
+        self.search = None;
+    }
+
+    /// Like [`Ant::start`], after turning around.
+    pub(crate) fn turn_back_as(&mut self, state: AntState) {
+        self.start(state);
         self.heading += std::f32::consts::PI;
     }
 }

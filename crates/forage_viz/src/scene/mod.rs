@@ -15,7 +15,7 @@ pub use ant_atlas::{
     ant_atlas, ant_quad, frame_uv, quad_side, walk_frame, AntColors, FRAMES, ROWS,
 };
 pub use camera::{bloom_intensity, fit_world, frame_view};
-pub use field::{pheromone_pixel, wall_distance, wall_pixel, FieldColors, PheromoneLayers};
+pub use field::{trail_pixel, wall_distance, wall_pixel, ShowTrail};
 pub use markers::{draw_food, draw_nest};
 pub use palette::{background, ActivePalette};
 pub use shapes::{hexagon, honeycomb, Shapes};
@@ -51,7 +51,7 @@ impl Plugin for ScenePlugin {
         );
         app.insert_resource(ClearColor(palette.background()))
             .insert_resource(palette)
-            .init_resource::<PheromoneLayers>()
+            .init_resource::<ShowTrail>()
             .add_systems(
                 Startup,
                 (camera::spawn, field::spawn, markers::spawn, ants::spawn),

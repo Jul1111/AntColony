@@ -545,3 +545,41 @@ Format: `D-<number> — <title>` · date · status.
   - The effect of `wander_deg` depends on the number of steps per second.
 - **Alternatives:** a configurable scale (one more setting, no use yet); longer steps when
   the simulation is sped up (results would depend on the speed).
+
+## D-34 — One trail, path integration and relative perception
+2026-12-26 · Accepted · Replaces the behaviour of D-21 and D-22
+
+- **Decision:**
+  - **One trail.** The home pheromone is gone. Ants bringing food home lay the only trail,
+    and amounts add up.
+  - **Path integration.** Each ant adds up its own moves to know where the nest is, with an
+    error that grows with the square root of the distance (`path_error`). It forgets the
+    error when it is back.
+    - A wall in the way is followed until the ant can walk on toward the nest.
+    - Where the nest is missing, or after going all around a wall, the ant searches wider
+      and wider around the expected place. While lost, it lays no trail and follows any it
+      meets.
+  - **Relative perception (Weber's law).** An ant turns in proportion to
+    `(left − right) / (left + right + threshold)`, so faint and strong trails of the same
+    contrast are followed alike.
+  - **Trails have a direction.** Ants follow them away from the nest, or toward it when they
+    go home, and pay no attention to them when they face the wrong way.
+  - **Imperfect following.** On 13 % of the trips, an ant explores instead (`ignore_trail`).
+  - **Random turning no longer depends on the number of steps per second.**
+  - The trail color is the one of food. Palettes saved with a `home` color still load.
+- **Why:** no source found describes a home pheromone in *Lasius niger*. Workers use path
+  integration, then visual memory
+  ([study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3291321)); 87 % of them followed a trail
+  ([2026 study](https://epub.uni-regensburg.de/79499/1/s00040-026-01106-9.pdf)). The
+  relative response was measured on Argentine ants
+  ([Perna et al., 2012](https://arxiv.org/abs/1201.5827)).
+- **Found while building it:** two trails can merge beside the nest. Without the rule on
+  directions, ants walked past the nest from one source to the other, and nearly the whole
+  colony got trapped.
+- **Known limits:**
+  - `turn_rate_deg`, `compass_rate_deg`, `wander_deg`, `path_error`, `threshold` and
+    `give_up_time` are set by hand, not measured. Step 4 compares them with experiments.
+  - In the maze, ants come home along the walls, a long way round: they have no memory of
+    their route yet.
+- **Alternatives:** keeping both models behind a setting (two models to maintain); a perfect
+  memory of the nest (no search, unlike real ants).

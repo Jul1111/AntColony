@@ -284,9 +284,6 @@ impl AppConfig {
         if !(0.0..=1.0).contains(&render.homing_opacity) {
             return Err("render.homing_opacity must be in [0, 1]".into());
         }
-        if !(0.0..=1.0).contains(&render.home_trail_opacity) {
-            return Err("render.home_trail_opacity must be in [0, 1]".into());
-        }
         let theme = &self.theme;
         if theme.find_palette(&theme.palette).is_none() {
             return Err(format!(

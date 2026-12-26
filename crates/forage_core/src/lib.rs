@@ -1,9 +1,9 @@
 //! Ant colony foraging simulation.
 //!
-//! Ants leave the nest, wander, find food and bring it back. Searching ants lay
-//! *home* pheromone and follow *food* pheromone; carrying ants do the opposite.
-//! Deposits fade with the time since the ant left its last source, so trails on
-//! short paths end up stronger and the colony converges on them.
+//! Ants leave the nest, wander, find food and bring it back, laying a pheromone
+//! trail that others follow. They remember where the nest is by adding up their own
+//! moves (path integration). More ants per minute fit on short paths, so their
+//! trails get stronger and the colony converges on them.
 //!
 //! Distances are in millimetres and times in seconds.
 //!
@@ -21,11 +21,13 @@
 //! "#).unwrap();
 //! let params = ForageParams {
 //!     ants: AntParams {
-//!         count: 50, spawn_per_second: 50.0, speed: 40.0, turn_rate_deg: 360.0,
-//!         wander_deg: 90.0, sensor_angle_deg: 35.0, sensor_distance: 8.0,
-//!         bounce_spread_deg: 45.0, give_up_time: 60.0,
+//!         count: 50, spawn_per_second: 50.0, speed: 25.0, turn_rate_deg: 340.0,
+//!         compass_rate_deg: 100.0, wander_deg: 30.0, sensor_angle_deg: 45.0,
+//!         sensor_distance: 10.0, path_error: 10.0, ignore_trail: 0.13, give_up_time: 60.0,
 //!     },
-//!     pheromones: PheromoneParams { deposit: 1.0, decay_time: 20.0, lifetime: 20.0, diffusion: 0.0 },
+//!     pheromones: PheromoneParams {
+//!         deposit: 1.0, threshold: 0.5, lifetime: 2820.0, diffusion: 0.0,
+//!     },
 //! };
 //! let mut sim = Simulation::new(map, 4.0, params, Some(7)).unwrap();
 //! for _ in 0..60 {
@@ -46,13 +48,14 @@ pub mod simulation;
 pub mod world;
 
 pub use ant::{Ant, AntState};
+pub use behavior::trail_response;
 pub use edit::Edit;
 pub use error::{ForageError, ForageResult};
 pub use glam::Vec2;
 pub use grid::Grid;
 pub use map::{FoodSpec, Map, NestSpec, Shape};
 pub use params::{AntParams, ForageParams, PheromoneParams};
-pub use pheromone::{Pheromone, PheromoneField};
+pub use pheromone::PheromoneField;
 pub use simulation::{Simulation, Stats};
 pub use world::{FoodSource, Nest, World};
 

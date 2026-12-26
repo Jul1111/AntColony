@@ -1,29 +1,15 @@
 //! Map export: cells walls, empty maps, TOML round trip of an edited map.
 
-use forage_core::{AntParams, Edit, ForageParams, Map, PheromoneParams, Shape, Simulation, Vec2};
+use forage_core::{Edit, ForageParams, Map, Shape, Simulation, Vec2};
 
 const CELL: f32 = 4.0;
 
+/// The behaviour parameters of `config/default.toml`.
 fn params() -> ForageParams {
-    ForageParams {
-        ants: AntParams {
-            count: 10,
-            spawn_per_second: 10.0,
-            speed: 60.0,
-            turn_rate_deg: 360.0,
-            wander_deg: 90.0,
-            sensor_angle_deg: 35.0,
-            sensor_distance: 12.0,
-            bounce_spread_deg: 45.0,
-            give_up_time: 60.0,
-        },
-        pheromones: PheromoneParams {
-            deposit: 1.0,
-            decay_time: 20.0,
-            lifetime: 20.0,
-            diffusion: 0.0,
-        },
-    }
+    let mut p: ForageParams = toml::from_str(include_str!("../../../config/default.toml")).unwrap();
+    p.ants.count = 10;
+    p.ants.spawn_per_second = 10.0;
+    p
 }
 
 #[test]

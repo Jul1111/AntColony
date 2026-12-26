@@ -152,20 +152,24 @@ pub struct Sliders {
     pub speed: Bounds<f32>,
     /// `ants.turn_rate_deg`.
     pub turn_rate_deg: Bounds<f32>,
+    /// `ants.compass_rate_deg`.
+    pub compass_rate_deg: Bounds<f32>,
     /// `ants.wander_deg`.
     pub wander_deg: Bounds<f32>,
     /// `ants.sensor_angle_deg`.
     pub sensor_angle_deg: Bounds<f32>,
     /// `ants.sensor_distance`.
     pub sensor_distance: Bounds<f32>,
-    /// `ants.bounce_spread_deg`.
-    pub bounce_spread_deg: Bounds<f32>,
+    /// `ants.path_error`.
+    pub path_error: Bounds<f32>,
+    /// `ants.ignore_trail`.
+    pub ignore_trail: Bounds<f32>,
     /// `ants.give_up_time`.
     pub give_up_time: Bounds<f32>,
     /// `pheromones.deposit`.
     pub deposit: Bounds<f32>,
-    /// `pheromones.decay_time`.
-    pub decay_time: Bounds<f32>,
+    /// `pheromones.threshold`.
+    pub threshold: Bounds<f32>,
     /// `pheromones.lifetime`.
     pub lifetime: Bounds<f32>,
     /// `pheromones.diffusion`.
@@ -185,13 +189,15 @@ impl Sliders {
             ("spawn_per_second", self.spawn_per_second),
             ("speed", self.speed),
             ("turn_rate_deg", self.turn_rate_deg),
+            ("compass_rate_deg", self.compass_rate_deg),
             ("wander_deg", self.wander_deg),
             ("sensor_angle_deg", self.sensor_angle_deg),
             ("sensor_distance", self.sensor_distance),
-            ("bounce_spread_deg", self.bounce_spread_deg),
+            ("path_error", self.path_error),
+            ("ignore_trail", self.ignore_trail),
             ("give_up_time", self.give_up_time),
             ("deposit", self.deposit),
-            ("decay_time", self.decay_time),
+            ("threshold", self.threshold),
             ("lifetime", self.lifetime),
             ("diffusion", self.diffusion),
             ("brush_radius", self.brush_radius),
@@ -324,7 +330,7 @@ pub struct RenderConfig {
     pub max_gait_rate: f32,
     /// Opacity of ants that gave up and walk home empty-handed.
     pub homing_opacity: f32,
-    /// Pheromone level drawn at full color.
+    /// Trail level drawn 63 % opaque; stronger trails get closer to full color.
     pub pheromone_intensity: f32,
     /// Bloom and vignette on, at startup (the drawer can switch them off).
     pub effects: bool,
@@ -339,8 +345,6 @@ pub struct RenderConfig {
     pub vignette_intensity: f32,
     /// Size of the clear centre of the vignette (about 0.5 to 2).
     pub vignette_radius: f32,
-    /// Opacity of a saturated home trail (food trails are opaque, so they stay in front).
-    pub home_trail_opacity: f32,
     /// Background grid spacing, in millimetres.
     pub grid_spacing: f32,
     /// Resolution of the wall texture, in pixels per wall cell.

@@ -162,36 +162,50 @@ fn parameters(
         ui,
         &mut ants.turn_rate_deg,
         sliders.turn_rate_deg,
-        "turn rate °/s",
-        "How sharply ants can turn. Low values give wide curves and lost trails.",
+        "trail turn °/s",
+        "How sharply ants turn toward a trail smelled on one side only.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.compass_rate_deg,
+        sliders.compass_rate_deg,
+        "compass turn °/s",
+        "How sharply ants turn toward the nest they remember, or away from it to follow a trail to the food.",
     );
     changed |= slider(
         ui,
         &mut ants.wander_deg,
         sliders.wander_deg,
-        "wander °/s",
-        "Random turning. More of it explores better but follows trails less well.",
+        "random turn °",
+        "Random turning in one second. More of it explores better but follows trails less well.",
     );
     changed |= slider(
         ui,
         &mut ants.sensor_angle_deg,
         sliders.sensor_angle_deg,
-        "sensor angle °",
-        "Angle between the front sensor and the side ones. Wider finds trails, narrower follows them.",
+        "antenna angle °",
+        "Angle between the heading and each antenna. Wider finds trails, narrower follows them.",
     );
     changed |= slider(
         ui,
         &mut ants.sensor_distance,
         sliders.sensor_distance,
         "sensor distance mm",
-        "How far ahead ants smell pheromones.",
+        "How far ants smell trails, and perceive the nest and food.",
     );
     changed |= slider(
         ui,
-        &mut ants.bounce_spread_deg,
-        sliders.bounce_spread_deg,
-        "bounce spread °",
-        "Randomness of the direction taken after hitting a wall.",
+        &mut ants.path_error,
+        sliders.path_error,
+        "memory error mm",
+        "Error on the remembered place of the nest after walking one metre. Ants that miss the nest search around.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.ignore_trail,
+        sliders.ignore_trail,
+        "ignore trail",
+        "Share of the trips on which an ant explores instead of following trails. About 0.13 in black garden ants.",
     );
     changed |= slider(
         ui,
@@ -207,14 +221,14 @@ fn parameters(
         &mut pheromones.deposit,
         sliders.deposit,
         "deposit",
-        "Strength of the mark an ant lays right after leaving the nest or the food.",
+        "Trail left by one ant bringing food home.",
     );
     changed |= slider(
         ui,
-        &mut pheromones.decay_time,
-        sliders.decay_time,
-        "decay time s",
-        "How fast an ant's marks weaken as it gets away from the nest or the food. Short trips end up with stronger trails.",
+        &mut pheromones.threshold,
+        sliders.threshold,
+        "threshold",
+        "Trails fainter than this are hardly perceived.",
     );
     let mut minutes = pheromones.lifetime / 60.0;
     let bounds = sliders.lifetime;
@@ -308,7 +322,7 @@ fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, palette:
         ui,
         "carrying",
         "Ants carrying food (time in min)",
-        palette.home.into(),
+        palette.accent.into(),
         series(|s| s.carrying as f64),
     );
 }

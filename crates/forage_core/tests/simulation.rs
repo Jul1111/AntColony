@@ -1,34 +1,19 @@
 //! Integration tests for the foraging simulation.
 
 use forage_core::{
-    AntParams, AntState, ForageParams, Map, Pheromone, PheromoneField, PheromoneParams, Shape,
-    Simulation, Vec2,
+    trail_response, AntState, ForageParams, Map, PheromoneField, Shape, Simulation, Vec2,
 };
 
 const SEED: u64 = 42;
 const DT: f32 = 1.0 / 60.0;
 const CELL: f32 = 4.0;
 
+/// The behaviour parameters of `config/default.toml`.
 fn params() -> ForageParams {
-    ForageParams {
-        ants: AntParams {
-            count: 300,
-            spawn_per_second: 100.0,
-            speed: 60.0,
-            turn_rate_deg: 360.0,
-            wander_deg: 90.0,
-            sensor_angle_deg: 35.0,
-            sensor_distance: 12.0,
-            bounce_spread_deg: 45.0,
-            give_up_time: 60.0,
-        },
-        pheromones: PheromoneParams {
-            deposit: 1.0,
-            decay_time: 20.0,
-            lifetime: 20.0,
-            diffusion: 0.0,
-        },
-    }
+    let mut p: ForageParams = toml::from_str(include_str!("../../../config/default.toml")).unwrap();
+    p.ants.count = 300;
+    p.ants.spawn_per_second = 100.0;
+    p
 }
 
 fn map(text: &str) -> Map {
@@ -108,7 +93,7 @@ fn map_with_nest_in_a_wall_is_rejected() {
 fn evaporation_is_exponential() {
     let mut field = PheromoneField::new(Vec2::new(40.0, 40.0), CELL);
     let p = Vec2::new(10.0, 10.0);
-    field.mark(p, 2.0);
+    field.add(p, 2.0);
     // Many small steps, as in a run: 37 % is left after one lifetime.
     let lifetime = 2820.0;
     for _ in 0..(lifetime / 0.05) as usize {
@@ -123,7 +108,7 @@ fn diffusion_spreads_and_keeps_the_total() {
     let mut field = PheromoneField::new(Vec2::new(40.0, 40.0), CELL);
     let walls = forage_core::Grid::covering(Vec2::new(40.0, 40.0), CELL, false);
     let p = Vec2::new(20.0, 20.0);
-    field.mark(p, 1.0);
+    field.add(p, 1.0);
     field.diffuse(1.0, 0.5, &walls);
     assert!(field.sample(p) < 1.0);
     assert!(field.sample(p + Vec2::new(CELL, 0.0)) > 0.0);
@@ -150,8 +135,7 @@ fn ants_bring_food_home() {
         stats.delivered + stats.remaining + stats.carrying as u64,
         10000
     );
-    assert!(sim.field(Pheromone::Food).total() > 0.0);
-    assert!(sim.field(Pheromone::Home).total() > 0.0);
+    assert!(sim.trail().total() > 0.0);
 }
 
 #[test]
@@ -225,32 +209,17 @@ fn invalid_params_are_rejected() {
     p.ants.sensor_angle_deg = 200.0;
     assert!(Simulation::new(corridor(), CELL, p, None).is_err());
     let mut p = params();
-    p.pheromones.decay_time = 0.0;
+    p.ants.ignore_trail = 1.5;
+    assert!(Simulation::new(corridor(), CELL, p, None).is_err());
+    let mut p = params();
+    p.pheromones.threshold = 0.0;
     assert!(Simulation::new(corridor(), CELL, p, None).is_err());
     assert!(Simulation::new(corridor(), 0.0, params(), None).is_err());
 }
 
-#[test]
-fn deposit_decays_with_time_since_the_last_source() {
-    let p = params().pheromones;
-    assert_eq!(p.deposit_after(0.0), 1.0);
-    assert!((p.deposit_after(20.0) - (-1.0f32).exp()).abs() < 1e-6);
-}
-
-#[test]
-fn marks_keep_the_strongest_trace() {
-    let mut field = PheromoneField::new(Vec2::new(40.0, 40.0), CELL);
-    let p = Vec2::new(10.0, 10.0);
-    field.mark(p, 0.5);
-    field.mark(p, 0.3);
-    assert_eq!(field.sample(p), 0.5);
-    field.mark(p, 0.8);
-    assert_eq!(field.sample(p), 0.8);
-}
-
-/// Food pheromone summed over the cells of a horizontal band of the double bridge.
-fn food_in_band(sim: &Simulation, y_min: f32, y_max: f32) -> f32 {
-    let field = sim.field(Pheromone::Food);
+/// Trail summed over the cells of a horizontal band of the double bridge.
+fn trail_in_band(sim: &Simulation, y_min: f32, y_max: f32) -> f32 {
+    let field = sim.trail();
     let mut total = 0.0;
     let mut x = 200.0 + CELL / 2.0;
     while x < 600.0 {
@@ -270,11 +239,12 @@ fn double_bridge_prefers_the_short_route() {
     assert_eq!(map.name, "Double bridge");
     let mut p = params();
     p.ants.count = 2000;
+    p.ants.spawn_per_second = 42.0;
     let mut sim = Simulation::new(map, CELL, p, Some(1)).unwrap();
-    run(&mut sim, 30.0);
+    run(&mut sim, 200.0);
     // Short route: corridor between y = 290 and 350; long route: below y = 100.
-    let short = food_in_band(&sim, 290.0, 350.0);
-    let long = food_in_band(&sim, 0.0, 100.0);
+    let short = trail_in_band(&sim, 290.0, 350.0);
+    let long = trail_in_band(&sim, 0.0, 100.0);
     assert!(short > 2.0 * long, "short {short}, long {long}");
     assert!(sim.stats().delivered > 0);
 }
@@ -291,24 +261,9 @@ fn reset_with_seed_changes_the_run() {
     assert_ne!(sim.ants().to_vec(), first);
 }
 
-/// The values of `config/default.toml`, where one unit is one millimetre.
-fn realistic() -> ForageParams {
-    let mut p = params();
-    p.ants.count = 1000;
-    p.ants.spawn_per_second = 42.0;
-    p.ants.speed = 25.0;
-    p.ants.turn_rate_deg = 150.0;
-    p.ants.wander_deg = 37.5;
-    p.ants.sensor_distance = 10.0;
-    p.ants.give_up_time = 144.0;
-    p.pheromones.decay_time = 48.0;
-    p.pheromones.lifetime = 2820.0;
-    p
-}
-
 #[test]
 fn ants_walk_at_their_speed_in_millimetres_per_second() {
-    let mut p = realistic();
+    let mut p = params();
     p.ants.count = 1;
     p.ants.wander_deg = 0.0;
     let field = map(r#"
@@ -331,7 +286,7 @@ fn ants_walk_at_their_speed_in_millimetres_per_second() {
 
 #[test]
 fn pose_moves_from_the_previous_step_to_the_current_one() {
-    let mut sim = Simulation::new(corridor(), CELL, realistic(), Some(SEED)).unwrap();
+    let mut sim = Simulation::new(corridor(), CELL, params(), Some(SEED)).unwrap();
     for _ in 0..100 {
         sim.step(0.05);
     }
@@ -349,7 +304,7 @@ fn pose_moves_from_the_previous_step_to_the_current_one() {
 fn half_time(steps_per_second: f32, seed: u64) -> f32 {
     let map = bundled_maps().remove(0);
     let half = map.food.iter().map(|f| f.amount).sum::<u32>() / 2;
-    let mut sim = Simulation::new(map, CELL, realistic(), Some(seed)).unwrap();
+    let mut sim = Simulation::new(map, CELL, params(), Some(seed)).unwrap();
     let dt = 1.0 / steps_per_second;
     while sim.stats().delivered < u64::from(half) {
         sim.step(dt);
@@ -366,4 +321,208 @@ fn fewer_steps_per_second_give_the_same_foraging() {
         (coarse / fine - 1.0).abs() < 0.2,
         "{coarse} s at 20 steps/s, {fine} s at 60"
     );
+}
+
+#[test]
+fn laid_amounts_add_up() {
+    let mut field = PheromoneField::new(Vec2::new(40.0, 40.0), CELL);
+    let p = Vec2::new(10.0, 10.0);
+    field.add(p, 0.5);
+    field.add(p, 0.25);
+    assert_eq!(field.sample(p), 0.75);
+    field.add(Vec2::new(-1.0, 10.0), 1.0);
+    assert_eq!(field.total(), 0.75, "outside is ignored");
+}
+
+#[test]
+fn trails_of_the_same_contrast_are_followed_alike() {
+    let (faint, strong) = (
+        trail_response(30.0, 10.0, 0.5),
+        trail_response(3000.0, 1000.0, 0.5),
+    );
+    assert!((faint - 0.5).abs() < 0.01 && (strong - 0.5).abs() < 0.01);
+    assert_eq!(trail_response(10.0, 30.0, 0.5), -faint);
+    assert!(trail_response(0.02, 0.0, 0.5) < 0.05, "not perceived");
+}
+
+/// A colony that finds nothing on `walls` and gives up after `give_up_time`.
+fn without_food(walls: &str, give_up_time: f32, path_error: f32) -> Simulation {
+    let empty = map(&format!(
+        r#"
+        name = "Empty"
+        width = 600.0
+        height = 400.0
+        nest = {{ position = [100.0, 200.0], radius = 15.0 }}
+        walls = [{walls}]
+    "#
+    ));
+    let mut p = params();
+    p.ants.count = 100;
+    p.ants.give_up_time = give_up_time;
+    p.ants.path_error = path_error;
+    Simulation::new(empty, CELL, p, Some(SEED)).unwrap()
+}
+
+/// Seconds the ants needed to come home, for every return during `seconds`.
+fn returns(sim: &mut Simulation, seconds: f32) -> Vec<f32> {
+    let mut returns = Vec::new();
+    let mut before: Vec<(AntState, f32)> = Vec::new();
+    for _ in 0..(seconds / DT) as usize {
+        sim.step(DT);
+        for (ant, &(state, elapsed)) in sim.ants().iter().zip(&before) {
+            if state == AntState::Homing && ant.state == AntState::Searching {
+                returns.push(elapsed);
+            }
+        }
+        before = sim.ants().iter().map(|a| (a.state, a.elapsed)).collect();
+    }
+    returns
+}
+
+#[test]
+fn ants_walk_home_without_any_trail() {
+    let mut sim = without_food("", 20.0, 0.0);
+    let returns = returns(&mut sim, 120.0);
+    assert_eq!(sim.trail().total(), 0.0);
+    assert!(returns.len() > 150, "{} returns", returns.len());
+    // At most 20 s away at the same speed: straight home, plus the turn.
+    let longest = returns.iter().copied().fold(0.0, f32::max);
+    assert!(longest < 25.0, "{longest} s");
+}
+
+#[test]
+fn ants_get_around_a_wall_on_their_way_home() {
+    // An ant behind the wall cannot walk straight to the nest.
+    let wall = r#"{ kind = "rect", min = [180.0, 80.0], max = [200.0, 320.0] }"#;
+    let mut sim = without_food(wall, 40.0, 10.0);
+    let mut behind = 0;
+    for _ in 0..(600.0 / DT) as usize {
+        sim.step(DT);
+        behind += sim
+            .ants()
+            .iter()
+            .filter(|a| a.is_inbound() && a.position.x > 200.0)
+            .count();
+        assert!(
+            sim.ants()
+                .iter()
+                .all(|a| !a.is_inbound() || a.elapsed < 240.0),
+            "an ant is lost"
+        );
+    }
+    assert!(behind > 0, "the wall was never in the way");
+}
+
+#[test]
+fn ants_go_on_when_the_wall_they_follow_is_erased() {
+    let wall = r#"{ kind = "rect", min = [180.0, 20.0], max = [200.0, 380.0] }"#;
+    let mut sim = without_food(wall, 40.0, 10.0);
+    for _ in 0..(90.0 / DT) as usize {
+        sim.step(DT);
+    }
+    sim.apply(forage_core::Edit::EraseWalls {
+        center: Vec2::new(190.0, 200.0),
+        radius: 250.0,
+    })
+    .unwrap();
+    for _ in 0..(60.0 / DT) as usize {
+        sim.step(DT);
+    }
+    let late = |a: &&forage_core::Ant| a.is_inbound() && a.elapsed > 60.0;
+    let late = sim.ants().iter().filter(late).count();
+    assert_eq!(late, 0, "ants still turn around");
+}
+
+#[test]
+fn ants_search_around_when_the_nest_is_not_where_they_believe() {
+    let mut sim = without_food("", 20.0, 0.0);
+    for _ in 0..(25.0 / DT) as usize {
+        sim.step(DT);
+    }
+    // They all remember the old place, 80 mm away.
+    sim.apply(forage_core::Edit::MoveNest {
+        position: Vec2::new(100.0, 280.0),
+    })
+    .unwrap();
+    let returns = returns(&mut sim, 300.0);
+    assert!(returns.len() > 80, "{} returns", returns.len());
+}
+
+#[test]
+fn path_error_grows_with_the_distance() {
+    let mut p = params();
+    p.ants.count = 400;
+    p.ants.spawn_per_second = 100_000.0;
+    p.ants.give_up_time = 1000.0;
+    let field = map(r#"
+        name = "Field"
+        width = 4000.0
+        height = 4000.0
+        nest = { position = [2000.0, 2000.0], radius = 5.0 }
+    "#);
+    let mut sim = Simulation::new(field, CELL, p.clone(), Some(SEED)).unwrap();
+    let mut spread_after = |metres: f32| {
+        while sim.time() as f32 * p.ants.speed < metres * 1000.0 {
+            sim.step(DT);
+        }
+        let nest = sim.world().nest.position;
+        let squares: f32 = sim
+            .ants()
+            .iter()
+            .map(|a| (a.position + a.home).distance_squared(nest))
+            .sum();
+        (squares / sim.ants().len() as f32).sqrt()
+    };
+    let (one, four) = (spread_after(1.0), spread_after(4.0));
+    assert!((one - 10.0).abs() < 1.5, "{one} mm after 1 m");
+    assert!((four - 20.0).abs() < 3.0, "{four} mm after 4 m");
+}
+
+#[test]
+fn some_trips_ignore_the_trail() {
+    let mut p = params();
+    p.ants.count = 5000;
+    p.ants.spawn_per_second = 100_000.0;
+    let mut sim = Simulation::new(corridor(), CELL, p, Some(SEED)).unwrap();
+    sim.step(DT);
+    let ignoring = sim.ants().iter().filter(|a| a.ignores_trail).count() as f32;
+    let share = ignoring / sim.ants().len() as f32;
+    assert!((share - 0.13).abs() < 0.02, "{share}");
+}
+
+/// Simulates `map` until `share` of its food is delivered; the time it took and
+/// how many ants have been walking home for more than ten minutes.
+fn deliver(map: Map, share: f32, seed: u64) -> (f64, usize) {
+    let mut p = params();
+    p.ants.count = 2000;
+    p.ants.spawn_per_second = 42.0;
+    let name = map.name.clone();
+    let mut sim = Simulation::new(map, CELL, p, Some(seed)).unwrap();
+    let wanted = (sim.stats().remaining as f32 * share) as u64;
+    while sim.stats().delivered < wanted {
+        sim.step(0.05);
+        assert!(sim.time() < 1800.0, "{name}: {:?}", sim.stats());
+    }
+    let lost = |a: &&forage_core::Ant| a.is_inbound() && a.elapsed > 600.0;
+    (sim.time(), sim.ants().iter().filter(lost).count())
+}
+
+#[test]
+fn double_bridge_is_emptied() {
+    let (time, lost) = deliver(bundled_maps().remove(0), 0.98, 1);
+    assert!(time < 600.0 && lost == 0, "{time} s, {lost} lost");
+}
+
+#[test]
+fn ants_get_home_through_the_maze() {
+    let (_, lost) = deliver(bundled_maps().remove(1), 0.5, 1);
+    assert!(lost < 40, "{lost} lost");
+}
+
+/// With seed 2, trails to two sources merge beside the nest: ants must not
+/// follow them past it, from one source to the other.
+#[test]
+fn trails_are_not_followed_past_the_nest() {
+    let (time, lost) = deliver(bundled_maps().remove(2), 0.98, 2);
+    assert!(time < 300.0 && lost == 0, "{time} s, {lost} lost");
 }
