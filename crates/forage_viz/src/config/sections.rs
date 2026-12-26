@@ -84,6 +84,28 @@ pub struct UiStyle {
     pub icon_size: f32,
 }
 
+/// `[ui.menu]`: home screen and pause menu.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MenuConfig {
+    /// Start on the home screen; otherwise directly in the simulation.
+    pub show_home: bool,
+    /// Size of the title on the home screen, in logical pixels.
+    pub title_size: f32,
+    /// Width of the menu buttons, in logical pixels.
+    pub button_width: f32,
+    /// Height of the menu buttons.
+    pub button_height: f32,
+    /// Width of the map selection page.
+    pub maps_width: f32,
+    /// Height of the map selection page, at most.
+    pub maps_height: f32,
+    /// Size of a map preview: `[width, height]`.
+    pub preview_size: [f32; 2],
+    /// Darkening of the scene behind the menus, 0 to 1.
+    pub veil_opacity: f32,
+}
+
 /// `[ui]`: layout of the HUD drawn over the map.
 #[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
 #[serde(deny_unknown_fields)]
@@ -100,6 +122,8 @@ pub struct UiConfig {
     pub speed_presets: Vec<f64>,
     /// Height of each chart, in logical pixels.
     pub chart_height: f32,
+    /// Home screen and menus.
+    pub menu: MenuConfig,
     /// Widget look.
     pub style: UiStyle,
     /// Slider bounds.
@@ -198,6 +222,8 @@ pub struct KeysConfig {
     pub fit_view: KeyCode,
     /// Open / close the drawer.
     pub drawer: KeyCode,
+    /// Open the pause menu, and go back in the menus.
+    pub menu: KeyCode,
 }
 
 /// `[camera]`: zoom and pan of the view.

@@ -7,6 +7,7 @@ use egui_phosphor::regular as icons;
 use super::style::{icon, panel_frame, strong};
 use super::{HudData, HudOutput};
 use crate::config::UiStyle;
+use crate::menu::MenuRequest;
 use crate::simulation::SimCommand;
 
 /// Simulated time as `m:ss`.
@@ -41,14 +42,24 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
         .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-margin, margin))
         .show(ctx, |ui| {
             panel_frame(ctx, &data.config.style).show(ui, |ui| {
-                let gear = icon(icons::GEAR, &data.config.style);
-                if ui
-                    .selectable_label(out.hud.drawer_open, gear)
-                    .on_hover_text(format!("Settings and statistics ({:?})", data.keys.drawer))
-                    .clicked()
-                {
-                    out.hud.drawer_open = !out.hud.drawer_open;
-                }
+                ui.horizontal(|ui| {
+                    let menu = icon(icons::LIST, &data.config.style);
+                    if ui
+                        .selectable_label(false, menu)
+                        .on_hover_text(format!("Menu ({:?})", data.keys.menu))
+                        .clicked()
+                    {
+                        out.menu.write(MenuRequest::Open);
+                    }
+                    let gear = icon(icons::GEAR, &data.config.style);
+                    if ui
+                        .selectable_label(out.hud.drawer_open, gear)
+                        .on_hover_text(format!("Settings and statistics ({:?})", data.keys.drawer))
+                        .clicked()
+                    {
+                        out.hud.drawer_open = !out.hud.drawer_open;
+                    }
+                });
             });
         });
     bar.response.rect.bottom()

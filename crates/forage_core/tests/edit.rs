@@ -244,3 +244,25 @@ fn reset_keeps_edits_and_revert_drops_them() {
     assert_eq!(sim.stats().remaining, 100);
     assert!(sim.walls_revision() > revision);
 }
+
+#[test]
+fn map_edits_are_unsaved_until_saved_or_reverted() {
+    let mut sim = sim();
+    let center = Vec2::new(100.0, 40.0);
+    let radius = 10.0;
+    assert!(!sim.has_unsaved_edits());
+    sim.apply(Edit::ErasePheromones { center, radius }).unwrap();
+    sim.apply(Edit::EraseWalls { center, radius }).unwrap();
+    assert!(!sim.has_unsaved_edits(), "nothing in the map changed");
+    sim.apply(Edit::PaintWalls { center, radius }).unwrap();
+    assert!(sim.has_unsaved_edits());
+    sim.reset();
+    assert!(sim.has_unsaved_edits(), "a reset keeps the edits");
+    sim.mark_saved();
+    assert!(!sim.has_unsaved_edits());
+    let position = Vec2::new(100.0, 170.0);
+    sim.apply(Edit::MoveNest { position }).unwrap();
+    assert!(sim.has_unsaved_edits());
+    sim.revert_map();
+    assert!(!sim.has_unsaved_edits());
+}

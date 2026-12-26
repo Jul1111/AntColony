@@ -10,6 +10,7 @@ use super::style::{panel_frame, to_egui};
 use super::{look, DrawerTab, HudData, HudOutput};
 use crate::config::{Bounds, Palette, Sliders, UiConfig};
 use crate::maps_plugin::MapRequest;
+use crate::menu::{Leave, MenuRequest};
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
 
@@ -281,7 +282,8 @@ fn map(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
             for (index, entry) in catalog.entries.iter().enumerate() {
                 let selected = catalog.selected == Some(index);
                 if ui.selectable_label(selected, &entry.label).clicked() && !selected {
-                    out.maps.write(MapRequest::Load(index));
+                    out.menu
+                        .write(MenuRequest::Leave(Leave::Load(entry.source.clone())));
                 }
             }
         });
@@ -298,7 +300,7 @@ fn map(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
             .on_hover_text("A map with only the nest: draw it with the tools")
             .clicked()
         {
-            out.maps.write(MapRequest::NewEmpty);
+            out.menu.write(MenuRequest::Leave(Leave::NewEmpty));
         }
     });
     if ui

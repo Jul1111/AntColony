@@ -37,6 +37,8 @@ pub struct Simulation {
     params: ForageParams,
     /// The world [`Simulation::reset`] restarts from: the map plus every edit.
     base: World,
+    /// `base` changed since the map was loaded, reverted or saved.
+    unsaved_edits: bool,
     world: World,
     walls_revision: u64,
     ants: Vec<Ant>,
@@ -70,6 +72,7 @@ impl Simulation {
             seed,
             params,
             base: world.clone(),
+            unsaved_edits: false,
             world,
             walls_revision: 0,
             ants: Vec::new(),
@@ -101,6 +104,7 @@ impl Simulation {
             .map
             .build(self.cell_size)
             .expect("the map was valid at construction");
+        self.unsaved_edits = false;
         self.walls_revision += 1;
         self.reset();
     }
@@ -117,6 +121,7 @@ impl Simulation {
                 if changed.is_empty() {
                     return Ok(());
                 }
+                self.unsaved_edits = true;
                 self.walls_revision += 1;
                 if wall {
                     self.home.clear_cells(&changed);
@@ -146,6 +151,7 @@ impl Simulation {
                 };
                 self.world.food.push(source.clone());
                 self.base.food.push(source);
+                self.unsaved_edits = true;
             }
             Edit::RemoveFood { position } => {
                 if let Some(index) = self.world.food_source_at(position) {
@@ -153,6 +159,7 @@ impl Simulation {
                 }
                 if let Some(index) = self.base.food_source_at(position) {
                     self.base.food.remove(index);
+                    self.unsaved_edits = true;
                 }
             }
             Edit::MoveNest { position } => {
@@ -163,6 +170,7 @@ impl Simulation {
                 }
                 self.world.nest.position = position;
                 self.base.nest.position = position;
+                self.unsaved_edits = true;
             }
             Edit::ErasePheromones { center, radius } => {
                 let cells = self.home.grid().cells_in_disc(center, radius);
@@ -217,6 +225,17 @@ impl Simulation {
                 Vec::new()
             },
         }
+    }
+
+    /// Whether walls, food or the nest were edited since the map was loaded,
+    /// reverted or saved ([`Simulation::mark_saved`]).
+    pub fn has_unsaved_edits(&self) -> bool {
+        self.unsaved_edits
+    }
+
+    /// Records that [`Simulation::edited_map`] was saved.
+    pub fn mark_saved(&mut self) {
+        self.unsaved_edits = false;
     }
 
     /// Incremented whenever walls change (edits, map revert): redraw them when it moves.

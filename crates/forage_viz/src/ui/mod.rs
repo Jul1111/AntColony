@@ -1,10 +1,13 @@
-//! HUD drawn over the map with egui: a top bar, a tool bar, a drawer and toasts.
+//! HUD drawn over the map with egui: a top bar, a tool bar, a drawer and toasts,
+//! plus the home screen, the pause menu and the unsaved edits dialog.
 //!
 //! It reads the simulation and the settings, and sends messages (`SimCommand`,
 //! `MapRequest`, `PaletteRequest`); it never changes the simulation directly.
 
 mod drawer;
 mod look;
+mod maps_page;
+mod menus;
 mod style;
 mod toasts;
 mod tool_bar;
@@ -19,6 +22,7 @@ use crate::config::{DefaultParams, HexColor, KeysConfig, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
 use crate::input::KeyboardCaptured;
 use crate::maps_plugin::{MapCatalog, MapRequest};
+use crate::menu::{Menu, MenuRequest, Screen};
 use crate::notify::Notification;
 use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
 use crate::scene::{ActivePalette, PheromoneLayers};
@@ -66,6 +70,7 @@ struct HudData<'w> {
     catalog: Res<'w, MapCatalog>,
     library: Res<'w, PaletteLibrary>,
     toasts: Res<'w, Toasts>,
+    menu: Res<'w, Menu>,
 }
 
 /// Everything the HUD changes or sends.
@@ -78,6 +83,8 @@ struct HudOutput<'w> {
     keyboard: ResMut<'w, KeyboardCaptured>,
     pointer: ResMut<'w, PointerCaptured>,
     commands: MessageWriter<'w, SimCommand>,
+    previews: ResMut<'w, maps_page::Previews>,
+    menu: MessageWriter<'w, MenuRequest>,
     maps: MessageWriter<'w, MapRequest>,
     palettes: MessageWriter<'w, PaletteRequest>,
     notifications: MessageWriter<'w, Notification>,
@@ -91,6 +98,7 @@ impl Plugin for UiPlugin {
         app.add_plugins(EguiPlugin::default())
             .init_resource::<HudState>()
             .init_resource::<Toasts>()
+            .init_resource::<maps_page::Previews>()
             .add_message::<Notification>()
             .add_systems(Update, toasts::collect)
             .add_systems(EguiPrimaryContextPass, (apply_style, draw_hud).chain());
@@ -123,13 +131,17 @@ fn draw_hud(mut contexts: EguiContexts, data: HudData, mut out: HudOutput) -> Re
         return Ok(());
     }
     // The drawer key must stay usable in text fields, where Tab moves the focus.
-    let toggled = !out.keyboard.0 && data.pressed.just_pressed(data.keys.drawer);
+    let playing = data.menu.screen == Screen::Playing;
+    let toggled = playing && !out.keyboard.0 && data.pressed.just_pressed(data.keys.drawer);
     if toggled {
         out.hud.drawer_open = !out.hud.drawer_open;
     }
-    let top = top_bar::show(&ctx, &data, &mut out);
-    tool_bar::show(&ctx, &data, &mut out);
-    drawer::show(&ctx, top, &data, &mut out);
+    if playing {
+        let top = top_bar::show(&ctx, &data, &mut out);
+        tool_bar::show(&ctx, &data, &mut out);
+        drawer::show(&ctx, top, &data, &mut out);
+    }
+    menus::show(&ctx, &data, &mut out);
     toasts::show(&ctx, &data);
 
     // Only text fields keep the keyboard: a focused button would react to Space
@@ -142,13 +154,17 @@ fn draw_hud(mut contexts: EguiContexts, data: HudData, mut out: HudOutput) -> Re
             }
         });
     }
-    out.keyboard.set_if_neq(KeyboardCaptured(editing));
+    // Menus stop the shortcuts and the mouse on the scene.
+    let in_menu = data.menu.is_open();
+    out.keyboard
+        .set_if_neq(KeyboardCaptured(editing || in_menu));
     let over_hud = ctx
         .pointer_latest_pos()
         .and_then(|position| ctx.layer_id_at(position))
         .is_some_and(|layer| layer.order != egui::Order::Background);
     // An open popup also takes the click that closes it.
-    let captured = over_hud || ctx.egui_is_using_pointer() || egui::Popup::is_any_open(&ctx);
+    let captured =
+        in_menu || over_hud || ctx.egui_is_using_pointer() || egui::Popup::is_any_open(&ctx);
     out.pointer.set_if_neq(PointerCaptured(captured));
     Ok(())
 }

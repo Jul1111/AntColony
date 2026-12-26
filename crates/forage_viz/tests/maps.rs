@@ -26,6 +26,13 @@ fn last_notification(app: &mut App) -> Notification {
     messages.drain().last().expect("a notification was sent")
 }
 
+/// Where the catalog entry at `index` comes from.
+fn source(app: &App, index: usize) -> MapSource {
+    app.world().resource::<MapCatalog>().entries[index]
+        .source
+        .clone()
+}
+
 #[test]
 fn file_stems_are_safe() {
     assert_eq!(maps::file_stem("My Maze #2").as_deref(), Some("my_maze_2"));
@@ -122,7 +129,8 @@ fn loading_an_entry_switches_the_map_and_keeps_parameters() {
     for _ in 0..5 {
         app.update();
     }
-    app.world_mut().write_message(MapRequest::Load(1));
+    let second = source(&app, 1);
+    app.world_mut().write_message(MapRequest::Load(second));
     app.update();
     app.update();
     let sim = app.world().resource::<Sim>();
@@ -160,8 +168,11 @@ fn new_empty_then_save_then_reload() {
     let saved = catalog.selected.expect("the saved map is selected");
     assert_eq!(catalog.entries[saved].label, "Drawn");
 
-    request(&mut app, MapRequest::Load(0));
-    request(&mut app, MapRequest::Load(saved));
+    for index in [0, saved] {
+        let map = source(&app, index);
+        request(&mut app, MapRequest::Load(map));
+    }
+    assert!(!app.world().resource::<Sim>().has_unsaved_edits());
     let sim = app.world().resource::<Sim>();
     assert_eq!(sim.map().name, "Drawn");
     assert!(sim.world().is_blocked(wall));
@@ -178,7 +189,8 @@ fn broken_file_reports_an_error_and_keeps_the_map() {
     std::fs::write(dir.join("broken.toml"), "oops").unwrap();
     let mut app = app(dir);
     let index = app.world().resource::<MapCatalog>().entries.len() - 1;
-    request(&mut app, MapRequest::Load(index));
+    let broken = source(&app, index);
+    request(&mut app, MapRequest::Load(broken));
     assert_eq!(last_notification(&mut app).level, Level::Error);
     assert_eq!(app.world().resource::<Sim>().map().name, "Double bridge");
 }

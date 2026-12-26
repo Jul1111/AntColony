@@ -35,6 +35,8 @@ impl Sim {
 pub enum SimCommand {
     /// Pause when running, resume when paused.
     TogglePause,
+    /// Pause (`true`) or resume (`false`).
+    SetPaused(bool),
     /// Advance one tick (only while paused).
     Step,
     /// Restart with the same seed.
@@ -47,6 +49,8 @@ pub enum SimCommand {
     SetParams(ForageParams),
     /// Change the world (walls, food, nest, pheromones).
     Edit(Edit),
+    /// The edited map was written to a file.
+    MarkSaved,
     /// Drop every edit and restart from the original map.
     RevertMap,
     /// Replace the map, keeping the current parameters. The map must build
@@ -107,6 +111,8 @@ fn apply_commands(
         match command {
             SimCommand::TogglePause if time.is_paused() => time.unpause(),
             SimCommand::TogglePause => time.pause(),
+            SimCommand::SetPaused(true) => time.pause(),
+            SimCommand::SetPaused(false) => time.unpause(),
             SimCommand::Step => {
                 if time.is_paused() {
                     let dt = fixed.timestep().as_secs_f32();
@@ -131,6 +137,7 @@ fn apply_commands(
                     out.notifications.write(Notification::error(error));
                 }
             }
+            SimCommand::MarkSaved => sim.mark_saved(),
             SimCommand::RevertMap => sim.revert_map(),
             SimCommand::LoadMap(map) => {
                 let params = sim.params().clone();
