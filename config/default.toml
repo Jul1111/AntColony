@@ -16,6 +16,17 @@ toast_duration = 4.0        # seconds a notification stays on screen
 speed_presets = [0.5, 1.0, 2.0, 4.0]
 chart_height = 110.0        # height of each chart, in logical pixels
 
+# Home screen and pause menu.
+[ui.menu]
+show_home = true            # false starts directly in the simulation
+title_size = 56.0
+button_width = 240.0
+button_height = 38.0
+maps_width = 760.0          # map selection page
+maps_height = 560.0         # at most
+preview_size = [228.0, 142.0]
+veil_opacity = 0.5          # darkening of the scene behind the menus
+
 # Widget look.
 [ui.style]
 corner_radius = 6.0
@@ -55,6 +66,7 @@ reset = "KeyR"
 pan = "Space"        # hold + left drag to move the view (middle drag works too)
 fit_view = "KeyF"    # frame the whole map
 drawer = "Tab"       # open / close the drawer
+menu = "Escape"      # open the pause menu, go back in the menus
 
 # Colors as #RRGGBB or #RRGGBBAA.
 [theme]

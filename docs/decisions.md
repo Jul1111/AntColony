@@ -446,3 +446,34 @@ Format: `D-<number> — <title>` · date · status.
   - drawer open at startup, with the map reframed next to it;
   - Space Grotesk with Lucide icons, or JetBrains Mono everywhere;
   - palettes kept for the session only.
+
+## D-31 — Home screen, pause menu and unsaved edits
+2026-12-26 · Accepted
+
+- **Decision:**
+  - The application starts on a home screen (Play, Maps, Look, Quit). The configured map
+    runs for real behind a dark veil, with the HUD hidden. Play restarts it from zero.
+    `[ui.menu] show_home = false` starts directly in the simulation.
+  - `[keys] menu` (Escape), or the top bar's menu button, opens the pause menu: Resume,
+    Restart, Maps, Look, Main menu, Quit. The simulation is frozen meanwhile, and Resume
+    gives back the previous state (paused or running). Space stays a plain pause, so a
+    paused map can still be edited and stepped. In the menus, the key goes back one level.
+  - The Maps page shows one tile per map of the catalog, with a preview drawn from its
+    file in the palette's colors, and a "New empty" tile. A click plays the map. A file
+    that cannot be read is shown as such and leaves the menu open.
+  - The Look page is the one of the drawer, shown on the side without veil.
+  - Leaving an edited map (home screen, other map, quit) asks to save, discard or cancel.
+    The map list of the drawer asks too. Closing the window does not.
+  - `forage_core` tracks unsaved edits of walls, food and nest (`has_unsaved_edits`,
+    `mark_saved`). Erased pheromones do not count.
+  - A `MenuPlugin` owns the `Menu` state and handles `MenuRequest` messages; the UI only
+    draws it. `MapRequest::Load` names the map's source instead of its index, which
+    changes when a map is saved.
+  - New `[ui.menu]` section and `[keys] menu`.
+- **Why:** keeping the menu logic out of egui makes it testable without a window. A live
+  colony shows what the application does before any click.
+- **Alternatives:**
+  - a still background, or no home screen by default;
+  - a plain list of map names;
+  - opening the menu on every pause (no more editing or stepping while paused);
+  - losing the edits without a warning.

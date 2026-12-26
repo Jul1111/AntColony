@@ -113,6 +113,11 @@ pub fn icon(glyph: &str, style: &UiStyle) -> egui::RichText {
     egui::RichText::new(glyph).size(style.icon_size)
 }
 
+/// Text in the semi-bold font, at `size`.
+pub fn title(text: &str, size: f32) -> egui::RichText {
+    egui::RichText::new(text).font(FontId::new(size, FontFamily::Name(SEMI_BOLD_FAMILY.into())))
+}
+
 /// Text in the semi-bold font.
 pub fn strong(text: impl Into<String>, style: &UiStyle) -> egui::RichText {
     egui::RichText::new(text).font(FontId::new(

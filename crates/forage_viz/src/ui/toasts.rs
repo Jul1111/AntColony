@@ -67,6 +67,8 @@ pub(super) fn show(ctx: &egui::Context, data: &HudData) {
     egui::Area::new("toasts".into())
         .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(margin, -margin))
         .interactable(false)
+        // Above the menus and their veil.
+        .order(egui::Order::Tooltip)
         .show(ctx, |ui| {
             for toast in data.toasts.iter() {
                 let fade = toast.remaining as f32 / data.config.animation_time;

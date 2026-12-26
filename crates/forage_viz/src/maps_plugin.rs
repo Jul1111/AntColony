@@ -14,8 +14,8 @@ use crate::simulation::{Sim, SimCommand};
 /// A request from the HUD.
 #[derive(Message, Debug, Clone, PartialEq, Eq)]
 pub enum MapRequest {
-    /// Load the catalog entry at this index.
-    Load(usize),
+    /// Load this entry of the catalog.
+    Load(MapSource),
     /// Start a map with no walls and no food.
     NewEmpty,
     /// Save the edited map under this name in the maps directory.
@@ -71,17 +71,18 @@ fn handle_requests(
 ) {
     for request in requests.read() {
         match request {
-            MapRequest::Load(index) => {
-                let Some(entry) = catalog.entries.get(*index).cloned() else {
+            MapRequest::Load(source) => {
+                let Some(index) = catalog.entries.iter().position(|e| e.source == *source) else {
                     continue;
                 };
+                let entry = catalog.entries[index].clone();
                 match entry.load().map_err(|e| e.to_string()).and_then(|map| {
                     check(&map, world.cell_size)?;
                     Ok(map)
                 }) {
                     Ok(map) => {
                         commands.write(SimCommand::LoadMap(map));
-                        catalog.selected = Some(*index);
+                        catalog.selected = Some(index);
                     }
                     Err(error) => {
                         notifications.write(Notification::error(error));
@@ -108,6 +109,7 @@ fn handle_requests(
                 let map = sim.edited_map(name.trim());
                 match maps::save(&map, &maps_config.directory) {
                     Ok(path) => {
+                        commands.write(SimCommand::MarkSaved);
                         catalog.entries = maps::scan(&maps_config.directory);
                         catalog.selected = catalog
                             .entries

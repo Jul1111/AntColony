@@ -7,8 +7,8 @@ mod theme;
 pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
     Bounds, CameraConfig, EditTool, EditorConfig, EmptyMapConfig, KeysConfig, MapsConfig,
-    RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle, WindowConfig,
-    WorldConfig,
+    MenuConfig, RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle,
+    WindowConfig, WorldConfig,
 };
 pub use theme::{HexColor, Palette, Theme};
 
@@ -157,6 +157,13 @@ impl AppConfig {
             ("ui.drawer_width", self.ui.drawer_width),
             ("ui.animation_time", self.ui.animation_time),
             ("ui.toast_duration", self.ui.toast_duration as f32),
+            ("ui.menu.title_size", self.ui.menu.title_size),
+            ("ui.menu.button_width", self.ui.menu.button_width),
+            ("ui.menu.button_height", self.ui.menu.button_height),
+            ("ui.menu.maps_width", self.ui.menu.maps_width),
+            ("ui.menu.maps_height", self.ui.menu.maps_height),
+            ("ui.menu.preview_size", self.ui.menu.preview_size[0]),
+            ("ui.menu.preview_size", self.ui.menu.preview_size[1]),
             ("ui.style.text_size", self.ui.style.text_size),
             ("ui.style.small_size", self.ui.style.small_size),
             ("ui.style.heading_size", self.ui.style.heading_size),
@@ -242,6 +249,7 @@ impl AppConfig {
             return Err("render.ant_sprite_pixels must be a power of two, at least 16".into());
         }
         let unit = [
+            ("ui.menu.veil_opacity", self.ui.menu.veil_opacity),
             ("ui.style.panel_opacity", style.panel_opacity),
             ("render.bloom_threshold", render.bloom_threshold),
             ("render.baked_glow_with_bloom", render.baked_glow_with_bloom),
