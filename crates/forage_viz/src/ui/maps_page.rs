@@ -82,9 +82,14 @@ fn tile(
 pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     let menu = &data.config.menu;
     out.previews.update(ui, data, &out.palette);
-    ui.set_width(menu.maps_width);
+    // Smaller in a small window; the rest of the page takes a few buttons' height.
+    let config = &data.config;
+    let around = 2.0 * (config.hud_margin + config.style.item_spacing);
+    let room = ui.ctx().viewport_rect().size() - egui::Vec2::splat(around);
+    let chrome = 3.0 * (menu.button_height + config.style.item_spacing);
+    ui.set_width(menu.maps_width.min(room.x));
     egui::ScrollArea::vertical()
-        .max_height(menu.maps_height)
+        .max_height(menu.maps_height.min(room.y - chrome))
         .auto_shrink([false, true])
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {

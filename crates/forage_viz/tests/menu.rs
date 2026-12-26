@@ -106,6 +106,10 @@ fn pause_menu_gives_back_the_previous_state() {
 
 fn press_menu_key(app: &mut App) {
     let key = AppConfig::embedded().unwrap().keys.menu;
+    press_key(app, key);
+}
+
+fn press_key(app: &mut App, key: KeyCode) {
     app.world_mut()
         .resource_mut::<ButtonInput<KeyCode>>()
         .press(key);
@@ -209,4 +213,18 @@ fn quit_closes_the_application() {
         .write_message(MenuRequest::Leave(Leave::Quit));
     app.update();
     assert_eq!(app.should_exit(), Some(AppExit::Success));
+}
+
+#[test]
+fn help_opens_from_the_simulation_and_goes_back() {
+    let mut app = app("help", |c| c.ui.menu.show_home = false);
+    let help = AppConfig::embedded().unwrap().keys.help;
+    press_key(&mut app, help);
+    assert_eq!(menu(&app).screen, Screen::Paused);
+    assert_eq!(menu(&app).page, Page::Controls);
+    assert!(paused(&app));
+    press_key(&mut app, help);
+    assert_eq!(menu(&app).page, Page::Root);
+    press_menu_key(&mut app);
+    assert!(!paused(&app));
 }

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use bevy::prelude::{KeyCode, Resource};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// `[window]`: main window.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -15,6 +15,12 @@ pub struct WindowConfig {
     pub width: f32,
     /// Initial height, in logical pixels.
     pub height: f32,
+    /// Smallest width, in logical pixels.
+    pub min_width: f32,
+    /// Smallest height, in logical pixels.
+    pub min_height: f32,
+    /// Start in full screen.
+    pub fullscreen: bool,
 }
 
 /// Minimum and maximum of a scaled value, written `{ min = .., max = .. }`.
@@ -224,6 +230,23 @@ pub struct KeysConfig {
     pub drawer: KeyCode,
     /// Open the pause menu, and go back in the menus.
     pub menu: KeyCode,
+    /// Show the controls page.
+    pub help: KeyCode,
+    /// Switch full screen on or off.
+    pub fullscreen: KeyCode,
+    /// Select the wall tool.
+    pub tool_walls: KeyCode,
+    /// Select the food tool.
+    pub tool_food: KeyCode,
+    /// Select the nest tool.
+    pub tool_nest: KeyCode,
+    /// Select the pheromone eraser.
+    pub tool_pheromones: KeyCode,
+    /// Held to resize the brush with the wheel instead of zooming.
+    pub brush_size: KeyCode,
+    /// With Cmd or Ctrl: undo a map edit; with Shift too: redo it. This is the
+    /// character typed, not a key position, so it suits every keyboard layout.
+    pub undo: char,
 }
 
 /// `[camera]`: zoom and pan of the view.
@@ -329,7 +352,7 @@ pub struct RenderConfig {
 }
 
 /// Mouse editing tool.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EditTool {
     /// Left paints walls, right erases them.
@@ -354,6 +377,22 @@ pub struct EditorConfig {
     pub food_radius: f32,
     /// Units in a new food source.
     pub food_amount: u32,
+    /// Growth of the brush per wheel line: each line multiplies its radius by `1 + brush_step`.
+    pub brush_step: f32,
+    /// Opacity of the brush preview, 0 to 1.
+    pub preview_opacity: f32,
+    /// Map edits that can be undone.
+    pub undo_steps: usize,
+}
+
+/// `[settings]`: choices remembered from one session to the next.
+#[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct SettingsConfig {
+    /// File holding them.
+    pub file: PathBuf,
+    /// Seconds between two checks for changes to write.
+    pub save_interval: f32,
 }
 
 /// `[maps]`: where maps are listed and saved.

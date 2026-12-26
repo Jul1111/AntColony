@@ -14,13 +14,15 @@ pub mod palettes;
 pub mod palettes_plugin;
 pub mod preview;
 pub mod scene;
+pub mod settings;
 pub mod simulation;
 pub mod stats;
 pub mod ui;
 pub mod view;
+pub mod window;
 
 use bevy::prelude::*;
-use bevy::window::WindowResolution;
+use bevy::window::{WindowResizeConstraints, WindowResolution};
 use thiserror::Error;
 
 use config::{AppConfig, ConfigError, ConfigPlugin};
@@ -31,10 +33,12 @@ use maps_plugin::MapsPlugin;
 use menu::MenuPlugin;
 use palettes_plugin::PalettesPlugin;
 use scene::ScenePlugin;
+use settings::SettingsPlugin;
 use simulation::{Sim, SimulationPlugin};
 use stats::StatsPlugin;
 use ui::UiPlugin;
 use view::ViewPlugin;
+use window::WindowModePlugin;
 
 /// Why the application could not start.
 #[derive(Debug, Error)]
@@ -58,8 +62,14 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
     let window = Window {
         title: config.window.title.clone(),
         resolution,
+        resize_constraints: WindowResizeConstraints {
+            min_width: config.window.min_width,
+            min_height: config.window.min_height,
+            ..default()
+        },
         ..default()
     };
+    let fullscreen = config.window.fullscreen;
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(window),
@@ -78,6 +88,8 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
         PalettesPlugin,
         EditorPlugin,
         MenuPlugin,
+        SettingsPlugin,
+        WindowModePlugin::new(fullscreen),
         UiPlugin,
     ));
     Ok(app)

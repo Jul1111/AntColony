@@ -28,6 +28,7 @@ impl Plugin for ConfigPlugin {
         let config = self.config.clone();
         let defaults = DefaultParams(config.forage_params());
         app.insert_resource(config.ui)
+            .insert_resource(config.settings)
             .insert_resource(config.theme)
             .insert_resource(defaults)
             .insert_resource(config.keys)

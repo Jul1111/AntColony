@@ -62,10 +62,24 @@ pub(super) fn collect(
     }
 }
 
-pub(super) fn show(ctx: &egui::Context, data: &HudData) {
+/// Where toasts must end to leave the tool bar visible: above it when the window
+/// is too narrow for both side by side.
+pub(super) fn bottom_beside(data: &HudData, tools: egui::Rect) -> f32 {
+    let margin = data.config.hud_margin;
+    let padding = 2.0 * data.config.style.item_spacing;
+    if margin + data.config.drawer_width + padding + margin > tools.left() {
+        tools.top() - margin
+    } else {
+        f32::INFINITY
+    }
+}
+
+/// Draws the toasts, the latest one ending at `bottom`.
+pub(super) fn show(ctx: &egui::Context, bottom: f32, data: &HudData) {
     let margin = data.config.hud_margin;
     egui::Area::new("toasts".into())
-        .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(margin, -margin))
+        .pivot(egui::Align2::LEFT_BOTTOM)
+        .fixed_pos(egui::pos2(margin, bottom))
         .interactable(false)
         // Above the menus and their veil.
         .order(egui::Order::Tooltip)

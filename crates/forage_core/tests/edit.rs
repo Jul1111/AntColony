@@ -266,3 +266,73 @@ fn map_edits_are_unsaved_until_saved_or_reverted() {
     sim.revert_map();
     assert!(!sim.has_unsaved_edits());
 }
+
+fn paint(sim: &mut Simulation, x: f32) -> Vec2 {
+    let center = Vec2::new(x, 40.0);
+    sim.apply(Edit::PaintWalls {
+        center,
+        radius: 6.0,
+    })
+    .unwrap();
+    center
+}
+
+#[test]
+fn undo_and_redo_whole_steps() {
+    let mut sim = sim();
+    let blocked = |sim: &Simulation, points: [Vec2; 3]| points.map(|p| sim.world().is_blocked(p));
+    sim.begin_undo_step();
+    let a = paint(&mut sim, 80.0);
+    let b = paint(&mut sim, 100.0);
+    sim.begin_undo_step();
+    let c = paint(&mut sim, 120.0);
+    run(&mut sim, 1.0);
+    let time = sim.time();
+
+    assert!(sim.undo());
+    assert_eq!(blocked(&sim, [a, b, c]), [true, true, false]);
+    assert!(sim.undo());
+    assert_eq!(blocked(&sim, [a, b, c]), [false; 3]);
+    assert!(!sim.has_unsaved_edits(), "back to the original map");
+    assert!(!sim.undo());
+    assert!(sim.redo() && sim.redo());
+    assert_eq!(blocked(&sim, [a, b, c]), [true; 3]);
+    assert!(!sim.can_redo());
+    assert_eq!(sim.time(), time, "the simulation goes on");
+
+    assert!(sim.undo());
+    sim.begin_undo_step();
+    paint(&mut sim, 140.0);
+    assert!(!sim.can_redo(), "a new edit drops the undone ones");
+}
+
+#[test]
+fn undo_keeps_what_ants_ate() {
+    let mut sim = sim();
+    run(&mut sim, 60.0);
+    let left = sim.stats().remaining;
+    assert!(left < 100, "test setup: ants ate something");
+    let position = Vec2::new(20.0, 20.0);
+    sim.apply(Edit::AddFood {
+        position,
+        radius: 8.0,
+        amount: 30,
+    })
+    .unwrap();
+    sim.undo();
+    assert_eq!(sim.stats().remaining, left);
+    sim.redo();
+    assert_eq!(sim.stats().remaining, left + 30);
+}
+
+#[test]
+fn undo_depth_is_limited() {
+    let mut sim = sim();
+    sim.set_undo_depth(2);
+    for x in [80.0, 100.0, 120.0] {
+        sim.begin_undo_step();
+        paint(&mut sim, x);
+    }
+    assert!(sim.undo() && sim.undo());
+    assert!(!sim.undo());
+}

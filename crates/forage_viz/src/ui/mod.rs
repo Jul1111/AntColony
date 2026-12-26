@@ -4,6 +4,7 @@
 //! It reads the simulation and the settings, and sends messages (`SimCommand`,
 //! `MapRequest`, `PaletteRequest`); it never changes the simulation directly.
 
+mod controls;
 mod drawer;
 mod look;
 mod maps_page;
@@ -26,8 +27,10 @@ use crate::menu::{Menu, MenuRequest, Screen};
 use crate::notify::Notification;
 use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
 use crate::scene::{ActivePalette, PheromoneLayers};
+use crate::settings::ResetSettings;
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
+use crate::window::FullScreen;
 
 /// Page of the drawer.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -85,6 +88,8 @@ struct HudOutput<'w> {
     commands: MessageWriter<'w, SimCommand>,
     previews: ResMut<'w, maps_page::Previews>,
     menu: MessageWriter<'w, MenuRequest>,
+    fullscreen: ResMut<'w, FullScreen>,
+    reset_settings: MessageWriter<'w, ResetSettings>,
     maps: MessageWriter<'w, MapRequest>,
     palettes: MessageWriter<'w, PaletteRequest>,
     notifications: MessageWriter<'w, Notification>,
@@ -136,13 +141,15 @@ fn draw_hud(mut contexts: EguiContexts, data: HudData, mut out: HudOutput) -> Re
     if toggled {
         out.hud.drawer_open = !out.hud.drawer_open;
     }
+    let mut toasts_bottom = ctx.viewport_rect().bottom() - data.config.hud_margin;
     if playing {
         let top = top_bar::show(&ctx, &data, &mut out);
-        tool_bar::show(&ctx, &data, &mut out);
-        drawer::show(&ctx, top, &data, &mut out);
+        let tools = tool_bar::show(&ctx, &data, &mut out);
+        drawer::show(&ctx, top, tools, &data, &mut out);
+        toasts_bottom = toasts::bottom_beside(&data, tools).min(toasts_bottom);
     }
     menus::show(&ctx, &data, &mut out);
-    toasts::show(&ctx, &data);
+    toasts::show(&ctx, toasts_bottom, &data);
 
     // Only text fields keep the keyboard: a focused button would react to Space
     // or Tab along with the shortcuts.

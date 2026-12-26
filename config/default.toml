@@ -1,12 +1,17 @@
 # AntColony — default configuration.
 #
-# Every value used by the application lives here. Copy this file and pass it
-# with `--config <path>` (or the ACO_CONFIG environment variable) to override.
+# Every value used by the application lives here. To change some, write only
+# those in a file of your own and pass it with `--config <path>` (or the
+# ACO_CONFIG environment variable): the others keep the values below. Palettes of
+# your file are added to the ones below, or replace those of the same name.
 
 [window]
 title = "AntColony"
 width = 1600.0
 height = 900.0
+min_width = 900.0
+min_height = 600.0
+fullscreen = false
 
 [ui]
 hud_margin = 12.0           # space between the HUD and the window edges, in logical pixels
@@ -67,6 +72,14 @@ pan = "Space"        # hold + left drag to move the view (middle drag works too)
 fit_view = "KeyF"    # frame the whole map
 drawer = "Tab"       # open / close the drawer
 menu = "Escape"      # open the pause menu, go back in the menus
+help = "F1"          # list of the controls
+fullscreen = "F11"
+tool_walls = "Digit1"
+tool_food = "Digit2"
+tool_nest = "Digit3"
+tool_pheromones = "Digit4"
+brush_size = "ShiftLeft" # hold + wheel to resize the brush
+undo = "z"           # typed with Cmd or Ctrl; add Shift to redo (a character, not a KeyCode)
 
 # Colors as #RRGGBB or #RRGGBBAA.
 [theme]
@@ -196,6 +209,15 @@ tool = "walls"              # walls | food | nest | pheromones
 brush_radius = 12.0         # walls and pheromone eraser, in world units
 food_radius = 20.0          # new food sources, in world units
 food_amount = 1000          # units in a new food source
+brush_step = 0.1            # growth of the brush per wheel line
+preview_opacity = 0.25      # brush shown under the cursor
+undo_steps = 100            # map edits that can be undone
+
+# Palette, background, glow, effects, speed, tool and brush size are remembered
+# here. They take precedence over this file; "Reset settings" (Look) forgets them.
+[settings]
+file = "settings.toml"
+save_interval = 2.0         # seconds between two checks for changes to write
 
 [stats]
 sample_interval = 0.5       # simulated seconds between two chart points

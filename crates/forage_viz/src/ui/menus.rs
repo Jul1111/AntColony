@@ -5,7 +5,8 @@ use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
 use super::style::{panel_frame, title};
-use super::{look, maps_page, HudData, HudOutput};
+use super::{controls, look, maps_page, HudData, HudOutput};
+use crate::input::key_name;
 use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest, Page, Screen};
 
@@ -21,6 +22,13 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
                 });
             }
             Page::Look => look_page(ctx, data, out),
+            Page::Controls => {
+                modal(ctx, data, "menu_controls", |ui| {
+                    scrolling_page(ui, data, out, "Controls", |ui, _| {
+                        controls::show(ui, &data.keys);
+                    });
+                });
+            }
         }
     }
     if data.menu.pending.is_some() {
@@ -40,6 +48,26 @@ fn modal(ctx: &egui::Context, data: &HudData, id: &str, content: impl FnOnce(&mu
         .show(ctx, content);
 }
 
+/// Title, then `content`, which scrolls when the window is too small for it.
+fn scrolling_page(
+    ui: &mut egui::Ui,
+    data: &HudData,
+    out: &mut HudOutput,
+    name: &str,
+    content: impl FnOnce(&mut egui::Ui, &mut HudOutput),
+) {
+    let config = &data.config;
+    let around = 2.0 * (config.hud_margin + config.style.item_spacing);
+    let height = ui.ctx().viewport_rect().height() - around;
+    // The menu keeps its last size: let this page use all the room again.
+    ui.set_max_height(height);
+    header(ui, name, out);
+    let used = ui.min_rect().height() + ui.spacing().item_spacing.y;
+    egui::ScrollArea::vertical()
+        .max_height(height - used)
+        .show(ui, |ui| content(ui, out));
+}
+
 /// Back button and title of a page.
 fn header(ui: &mut egui::Ui, name: &str, out: &mut HudOutput) {
     ui.horizontal(|ui| {
@@ -56,10 +84,21 @@ fn root(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
     let menu = &data.config.menu;
     let maps = (icons::MAP_TRIFOLD, "Maps", MenuRequest::Show(Page::Maps));
     let look = (icons::PALETTE, "Look", MenuRequest::Show(Page::Look));
+    let help = (
+        icons::KEYBOARD,
+        "Controls",
+        MenuRequest::Show(Page::Controls),
+    );
     let quit = (icons::POWER, "Quit", MenuRequest::Leave(Leave::Quit));
     let home = data.menu.screen == Screen::Home;
     let entries = if home {
-        vec![(icons::PLAY, "Play", MenuRequest::Play), maps, look, quit]
+        vec![
+            (icons::PLAY, "Play", MenuRequest::Play),
+            maps,
+            look,
+            help,
+            quit,
+        ]
     } else {
         vec![
             (icons::PLAY, "Resume", MenuRequest::Resume),
@@ -70,6 +109,7 @@ fn root(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
             ),
             maps,
             look,
+            help,
             (
                 icons::HOUSE,
                 "Main menu",
@@ -111,6 +151,15 @@ fn root(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
                         out.menu.write(request);
                     }
                 }
+                let hint = key_name(data.keys.fullscreen);
+                let mut fullscreen = out.fullscreen.0;
+                if ui
+                    .checkbox(&mut fullscreen, "Full screen")
+                    .on_hover_text(hint)
+                    .changed()
+                {
+                    out.fullscreen.0 = fullscreen;
+                }
             });
         });
 }
@@ -130,8 +179,7 @@ fn look_page(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
         .frame(frame)
         .show(ctx, |ui| {
             ui.set_width(width);
-            header(ui, "Look", out);
-            look::show(ui, data, out);
+            scrolling_page(ui, data, out, "Look", |ui, out| look::show(ui, data, out));
         });
 }
 

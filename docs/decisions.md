@@ -477,3 +477,37 @@ Format: `D-<number> — <title>` · date · status.
   - a plain list of map names;
   - opening the menu on every pause (no more editing or stepping while paused);
   - losing the edits without a warning.
+
+## D-32 — Finishing touches: undo, controls, settings, partial configuration
+2026-12-26 · Accepted
+
+- **Decision:**
+  - **Undo / redo** of walls, food and nest, with Cmd or Ctrl + `[keys] undo`, Shift to
+    redo, and two buttons of the tool bar. One brush stroke is one step.
+    - `forage_core` keeps up to `[editor] undo_steps` earlier versions of the edited map.
+      Restoring one does not restart the simulation, and gives back no food already eaten.
+    - `undo` is the character typed, not a key position, so it works on every keyboard
+      layout (the key at the `KeyZ` position types "w" on an AZERTY keyboard).
+    - A map brought back to its saved state no longer counts as edited.
+  - **Editing:** keys 1 to 4 select the tools; the wheel resizes the brush while
+    `[keys] brush_size` (Shift) is held. The brush preview is a translucent disc in the
+    color of the tool, and red when it erases or cannot be used there.
+  - **Controls page** (F1, or the menus), written from `[keys]`. Every parameter slider
+    has a tooltip.
+  - **Full screen** with F11 or the menus; `[window] fullscreen` sets the start state.
+  - **Small windows:** `[window] min_width` and `min_height`; the bars, the drawer, the
+    toasts and the menu pages adapt instead of overlapping.
+  - **Partial configuration files:** a `--config` file holds only the values it changes;
+    the others come from `config/default.toml`. Unknown keys stay errors. Its palettes are
+    added to the built-in ones, or replace those of the same name.
+  - **Remembered settings:** palette, background, glow, effects, speed, tool and brush
+    size are kept in `[settings] file`, and take precedence over the configuration.
+    - Only what differs from the configuration is written.
+    - The file is written shortly after a change and at exit, since some ways of quitting
+      stop the application at once.
+    - A file that cannot be parsed is reported and left untouched. "Reset settings", in
+      the Look page, goes back to the configuration.
+- **Why:** a configuration that must be complete broke at every new key. Snapshots of the
+  map are simpler than inverse edits, and small (one wall grid per step).
+- **Alternatives:** storing inverse edits; including pheromones in undo; writing every
+  setting (later configuration changes would be hidden).

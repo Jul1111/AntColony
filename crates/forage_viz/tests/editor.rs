@@ -77,3 +77,16 @@ fn food_and_nest_act_once_per_press() {
     );
     assert!(edits_for(&state(EditTool::Nest), Button::Secondary, p, None).is_empty());
 }
+
+#[test]
+fn preview_warns_when_erasing_or_misplaced() {
+    use Button::{Primary, Secondary};
+    let warns = forage_viz::editor::preview_warns;
+    assert!(!warns(EditTool::Walls, Some(Primary), true));
+    assert!(warns(EditTool::Walls, Some(Secondary), false));
+    assert!(warns(EditTool::Food, None, true));
+    assert!(!warns(EditTool::Food, Some(Primary), false));
+    assert!(warns(EditTool::Nest, None, true));
+    assert!(!warns(EditTool::Pheromones, None, false));
+    assert!(warns(EditTool::Pheromones, Some(Primary), false));
+}
