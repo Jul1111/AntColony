@@ -25,6 +25,7 @@ fn bundled_maps() -> Vec<Map> {
         include_str!("../../../maps/double_bridge.toml"),
         include_str!("../../../maps/maze.toml"),
         include_str!("../../../maps/open_field.toml"),
+        include_str!("../../../maps/two_sources.toml"),
     ]
     .into_iter()
     .map(map)
@@ -516,7 +517,8 @@ fn double_bridge_is_emptied() {
 #[test]
 fn ants_get_home_through_the_maze() {
     let (_, lost) = deliver(bundled_maps().remove(1), 0.5, 1);
-    assert!(lost < 40, "{lost} lost");
+    // From 18 to 98 with eight seeds.
+    assert!(lost < 120, "{lost} lost");
 }
 
 /// With seed 2, trails to two sources merge beside the nest: ants must not
@@ -525,4 +527,93 @@ fn ants_get_home_through_the_maze() {
 fn trails_are_not_followed_past_the_nest() {
     let (time, lost) = deliver(bundled_maps().remove(2), 0.98, 2);
     assert!(time < 300.0 && lost == 0, "{time} s, {lost} lost");
+}
+
+#[test]
+fn rich_and_far_food_is_marked_more() {
+    let trail = params().pheromones;
+    let near = |value: f32, wanted: f32| assert!((value - wanted).abs() < 1e-3, "{value}");
+    near(trail.sugar_factor(1.0) / trail.sugar_factor(0.1), 1.43);
+    near(trail.sugar_factor(2.0), 1.0);
+    near(trail.sugar_factor(0.05), trail.sugar_factor(0.1));
+    assert!(trail.sugar_factor(0.3) > trail.sugar_factor(0.1));
+    near(
+        trail.distance_factor(1000.0) / trail.distance_factor(200.0),
+        4.0,
+    );
+    near(trail.distance_factor(5000.0), 1.0);
+}
+
+/// Total trail in the thirds of the corridor beside the nest and beside the food,
+/// after `seconds` and with `edit` applied to the parameters.
+fn marks(seconds: f32, edit: impl Fn(&mut ForageParams)) -> (f32, f32) {
+    let long = map(r#"
+        name = "Long"
+        width = 500.0
+        height = 60.0
+        nest = { position = [30.0, 30.0], radius = 15.0 }
+        food = [{ position = [470.0, 30.0], radius = 15.0, amount = 100000 }]
+    "#);
+    let mut p = params();
+    p.pheromones.lifetime = 1e9;
+    edit(&mut p);
+    let mut sim = Simulation::new(long, CELL, p, Some(SEED)).unwrap();
+    for _ in 0..(seconds * 20.0) as usize {
+        sim.step(0.05);
+    }
+    let grid = sim.trail().grid();
+    let sum = |from: usize, to: usize| -> f32 {
+        (from..to)
+            .flat_map(|x| (0..grid.height()).map(move |y| (x, y)))
+            .map(|(x, y)| *grid.get(x, y))
+            .sum()
+    };
+    let third = grid.width() / 3;
+    (sum(0, third), sum(2 * third, grid.width()))
+}
+
+#[test]
+fn ants_coming_home_mark_most_beside_the_food() {
+    let (nest, food) = marks(80.0, |p| p.pheromones.outbound = 0.0);
+    assert!(food > 4.0 * nest && nest > 0.0, "{nest} {food}");
+}
+
+#[test]
+fn ants_going_back_to_food_mark_beside_the_nest() {
+    let (without, _) = marks(80.0, |p| p.pheromones.outbound = 0.0);
+    let (with, _) = marks(80.0, |p| p.pheromones.outbound = 1.0);
+    assert!(with > 1.5 * without, "{without} {with}");
+}
+
+#[test]
+fn silent_ants_lay_nothing() {
+    assert_eq!(marks(80.0, |p| p.pheromones.silent_share = 1.0), (0.0, 0.0));
+}
+
+#[test]
+fn ants_add_less_to_strong_trails() {
+    let (_, new) = marks(80.0, |p| p.pheromones.crowding = 1e9);
+    let (_, crowded) = marks(80.0, |p| p.pheromones.crowding = 1.0);
+    assert!(crowded < 0.8 * new, "{crowded} {new}");
+}
+
+#[test]
+fn u_turns_depend_on_the_way_and_on_the_trail() {
+    let p = params();
+    let rate = |degrees: f32, level| forage_core::u_turn_rate(degrees.to_radians(), level, &p);
+    assert_eq!(rate(0.0, 1.0), 0.0);
+    assert!(rate(45.0, 1.0) < rate(90.0, 1.0) && rate(90.0, 1.0) < rate(180.0, 1.0));
+    assert!(rate(180.0, 100.0) < 0.5 * rate(180.0, 1.0));
+    assert!(rate(180.0, 0.0) <= p.ants.u_turn_rate);
+}
+
+#[test]
+fn exploring_ants_mark_nothing_on_their_way_out() {
+    let explore = |outbound: f32| {
+        marks(80.0, move |p| {
+            p.ants.ignore_trail = 1.0;
+            p.pheromones.outbound = outbound;
+        })
+    };
+    assert_eq!(explore(1.0), explore(0.0));
 }

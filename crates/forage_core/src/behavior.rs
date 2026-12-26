@@ -138,8 +138,70 @@ pub(crate) fn steer(
         }
         None => (0.0, 1.0),
     };
+    if ant.turned_back > 0.0 {
+        // The ant has just turned back: it only follows the trail.
+        ant.turned_back -= dt;
+        let turn = trail_response(left, right, threshold) * ants.turn_rate();
+        ant.heading += turn * dt + wander;
+        return;
+    }
+    if let (Some(way), true) = (compass, on_trail) {
+        let error = wrap_angle(way.to_angle() - ant.heading);
+        let rate = u_turn_rate(error, (left + right) / 2.0, params);
+        if rng.random::<f32>() < 1.0 - (-rate * dt).exp() && !is_along_wall(ant, world) {
+            ant.heading += PI;
+            ant.turned_back = ants.u_turn_time;
+            return;
+        }
+    }
     let trail_turn = trail_response(left, right, threshold) * ants.turn_rate() * attention;
     ant.heading += (trail_turn + compass_turn) * dt + wander;
+}
+
+/// U-turns per second of an ant on a trail of `level`, whose heading is `error`
+/// radians away from where it wants to go: none when the trail leads there, more and
+/// more as it leads elsewhere, and fewer on strong trails.
+pub fn u_turn_rate(error: f32, level: f32, params: &ForageParams) -> f32 {
+    let astray = (1.0 - error.cos()) / 2.0;
+    params.ants.u_turn_rate * astray / (1.0 + level / params.pheromones.crowding)
+}
+
+/// Whether a wall is within reach of the antennae on either side.
+fn is_along_wall(ant: &Ant, world: &World) -> bool {
+    let feeler = 2.0 * world.walls().cell_size();
+    [-PI / 2.0, 0.0, PI / 2.0]
+        .iter()
+        .any(|side| world.is_blocked(ant.position + Vec2::from_angle(ant.heading + side) * feeler))
+}
+
+/// Trail added to a cell of `level` by an ant crossing it, 0 if it lays none.
+///
+/// Ants going home mark most beside the food, ants going back to it beside the nest.
+pub(crate) fn deposit(ant: &Ant, level: f32, params: &ForageParams) -> f32 {
+    let trail = &params.pheromones;
+    let direction = match ant.state {
+        AntState::Carrying => 1.0,
+        // Only on the way to the food: exploring ants mark nothing.
+        AntState::Searching if !ant.ignores_trail && level > trail.threshold => trail.outbound,
+        AntState::Searching => return 0.0,
+        AntState::Homing => return 0.0,
+    };
+    // A lost ant would only mislead the others.
+    let Some(food) = ant.food.filter(|_| !ant.silent && !ant.is_lost()) else {
+        return 0.0;
+    };
+    let from_nest = (ant.home.length() / food.distance.max(1.0)).min(1.0);
+    let walked = if ant.is_inbound() {
+        1.0 - from_nest
+    } else {
+        from_nest
+    };
+    trail.deposit
+        * direction
+        * trail.sugar_factor(food.sugar)
+        * trail.distance_factor(food.distance)
+        * trail.start_ratio.powf(-walked)
+        / (1.0 + level / trail.crowding)
 }
 
 /// Whether the ant can take a few steps toward `goal`, relative to itself.

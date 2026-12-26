@@ -5,8 +5,8 @@ use std::collections::VecDeque;
 use glam::Vec2;
 use rand::{RngExt, SeedableRng};
 
-use crate::ant::{Ant, AntState};
-use crate::behavior::{steer, walk};
+use crate::ant::{Ant, AntState, KnownFood};
+use crate::behavior::{deposit, steer, walk};
 use crate::edit::Edit;
 use crate::error::{positive, ForageError, ForageResult};
 use crate::map::{FoodSpec, Map, NestSpec, Shape};
@@ -157,6 +157,7 @@ impl Simulation {
                 position,
                 radius,
                 amount,
+                sugar,
             } => {
                 positive("food radius", radius)?;
                 if amount == 0 {
@@ -172,6 +173,7 @@ impl Simulation {
                     radius,
                     amount,
                     capacity: amount,
+                    sugar,
                 };
                 self.world.food.push(source.clone());
                 self.base.food.push(source);
@@ -320,6 +322,7 @@ impl Simulation {
                     position: f.position,
                     radius: f.radius,
                     amount: f.capacity,
+                    sugar: f.sugar,
                 })
                 .collect(),
             walls: if base.walls().cells().iter().any(|&w| w) {
@@ -366,16 +369,14 @@ impl Simulation {
             ..
         } = self;
         let pheromones = &params.pheromones;
-        // An ant crossing a cell leaves `deposit` in it, however long the step.
-        let laid = pheromones.deposit * params.ants.speed * dt / self.cell_size;
+        // Marks do not depend on the length of the step: they are for a whole cell.
+        let crossed = params.ants.speed * dt / self.cell_size;
         for ant in ants.iter_mut() {
             ant.previous = (ant.position, ant.heading);
             steer(ant, trail, world, params, dt, rng);
             walk(ant, world, params, dt, rng);
-            // A lost ant would only mislead the others.
-            if ant.state == AntState::Carrying && !ant.is_lost() {
-                trail.add(ant.position, laid);
-            }
+            let laid = deposit(ant, trail.sample(ant.position), params);
+            trail.add(ant.position, laid * crossed);
             ant.elapsed += dt;
             interact(ant, world, params, rng);
         }
@@ -461,10 +462,17 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
     match ant.state {
         AntState::Searching => {
             if let Some(index) = world.food_at(ant.position) {
+                let sugar = world.food[index].sugar;
                 if world.take_food(index) {
+                    ant.food = Some(KnownFood {
+                        sugar,
+                        distance: ant.home.length(),
+                    });
+                    ant.silent = rng.random::<f32>() < params.pheromones.silent_share;
                     ant.turn_back_as(AntState::Carrying);
                 }
             } else if ant.elapsed > params.ants.give_up_time {
+                ant.food = None;
                 ant.start(AntState::Homing);
             }
         }
@@ -477,16 +485,20 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
                 // The nest is a known place: past errors are forgotten.
                 ant.home = world.nest.position - ant.position;
                 ant.ignores_trail = rng.random::<f32>() < params.ants.ignore_trail;
+                ant.silent = rng.random::<f32>() < params.pheromones.silent_share;
             }
         }
     }
 }
 
-/// Removes from `sources` the first one at the same place, of the same size and
-/// capacity as `wanted`, whatever it still holds.
+/// Removes from `sources` the first one at the same place, of the same size,
+/// capacity and sugar content as `wanted`, whatever it still holds.
 fn take_same(sources: &mut Vec<FoodSource>, wanted: &FoodSource) -> Option<FoodSource> {
     let index = sources.iter().position(|s| {
-        s.position == wanted.position && s.radius == wanted.radius && s.capacity == wanted.capacity
+        s.position == wanted.position
+            && s.radius == wanted.radius
+            && s.capacity == wanted.capacity
+            && s.sugar == wanted.sugar
     })?;
     Some(sources.remove(index))
 }

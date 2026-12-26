@@ -33,6 +33,8 @@ pub struct FoodSource {
     pub amount: u32,
     /// Units at the start.
     pub capacity: u32,
+    /// Sugar content, in moles per litre.
+    pub sugar: f32,
 }
 
 impl FoodSource {

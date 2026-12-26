@@ -252,6 +252,7 @@ impl AppConfig {
         if !sliders.brush_radius.range().contains(&editor.brush_radius)
             || !sliders.food_radius.range().contains(&editor.food_radius)
             || !sliders.food_amount.range().contains(&editor.food_amount)
+            || !sliders.food_sugar.range().contains(&editor.food_sugar)
         {
             return Err("editor values must be within their ui.sliders bounds".into());
         }
@@ -283,6 +284,9 @@ impl AppConfig {
         }
         if !(0.0..=1.0).contains(&render.homing_opacity) {
             return Err("render.homing_opacity must be in [0, 1]".into());
+        }
+        if !(0.0..=1.0).contains(&render.poor_food_opacity) {
+            return Err("render.poor_food_opacity must be in [0, 1]".into());
         }
         let theme = &self.theme;
         if theme.find_palette(&theme.palette).is_none() {
