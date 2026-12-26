@@ -12,6 +12,7 @@ repository = "https://github.com/Jul1111/AntColony"
 forage_core = { path = "crates/forage_core" }
 bevy = { version = "0.20", features = ["serialize"] }
 bevy_egui = "0.43"
+egui-phosphor = "0.14"
 egui_plot = "0.37"
 glam = { version = "0.33", features = ["serde"] }
 rand = "0.10"

@@ -1,8 +1,10 @@
 //! Theme colors.
 
+use std::path::PathBuf;
+
 use bevy::color::{Color, Srgba};
 use bevy::prelude::Resource;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// A color written as `#RRGGBB` or `#RRGGBBAA` in the configuration.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -17,6 +19,12 @@ impl<'de> Deserialize<'de> for HexColor {
     }
 }
 
+impl Serialize for HexColor {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&Srgba::from(self.0).to_hex())
+    }
+}
+
 impl From<HexColor> for Color {
     fn from(value: HexColor) -> Self {
         value.0
@@ -25,7 +33,7 @@ impl From<HexColor> for Color {
 
 /// A set of scene colors. The background takes its hue from `tint` and its
 /// lightness from `[theme] background_grey`.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Palette {
     /// Shown in the palette list.
@@ -50,12 +58,10 @@ pub struct Palette {
 #[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
 #[serde(deny_unknown_fields)]
 pub struct Theme {
-    /// UI panel background.
+    /// Background of the HUD panels.
     pub panel: HexColor,
     /// UI text.
     pub text: HexColor,
-    /// UI accent (sliders, buttons).
-    pub accent: HexColor,
     /// Error messages.
     pub error: HexColor,
     /// Name of the palette used at startup.
@@ -64,7 +70,9 @@ pub struct Theme {
     pub background_grey: f32,
     /// Glow intensity, from 0 (none) to 1.
     pub glow: f32,
-    /// Selectable scene palettes.
+    /// File holding the palettes saved from the palette editor.
+    pub user_palettes: PathBuf,
+    /// Built-in scene palettes.
     pub palettes: Vec<Palette>,
 }
 

@@ -8,6 +8,9 @@ pub mod editor;
 pub mod input;
 pub mod maps;
 pub mod maps_plugin;
+pub mod notify;
+pub mod palettes;
+pub mod palettes_plugin;
 pub mod scene;
 pub mod simulation;
 pub mod stats;
@@ -23,6 +26,7 @@ use editor::EditorPlugin;
 use input::InputPlugin;
 use maps::MapError;
 use maps_plugin::MapsPlugin;
+use palettes_plugin::PalettesPlugin;
 use scene::ScenePlugin;
 use simulation::{Sim, SimulationPlugin};
 use stats::StatsPlugin;
@@ -68,6 +72,7 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
         StatsPlugin,
         ViewPlugin,
         ScenePlugin,
+        PalettesPlugin,
         EditorPlugin,
         UiPlugin,
     ));

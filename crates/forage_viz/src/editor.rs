@@ -6,11 +6,12 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use forage_core::{Edit, Vec2};
 
-use crate::config::{EditTool, EditorConfig, Theme};
+use crate::config::{EditTool, EditorConfig};
+use crate::scene::ActivePalette;
 use crate::simulation::{Sim, SimCommand};
 use crate::view::ViewDrag;
 
-/// Live editor settings, initialised from `[editor]` and changed from the panel.
+/// Live editor settings, initialised from `[editor]` and changed from the tool bar.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct EditorState {
     /// Selected tool.
@@ -104,7 +105,7 @@ pub fn edits_for(
 
 /// Mouse editing on the scene, with a preview of the brush under the cursor.
 ///
-/// Requires the `EditorConfig` and `Theme` resources.
+/// Requires the `EditorConfig` and [`ActivePalette`] resources.
 pub struct EditorPlugin;
 
 impl Plugin for EditorPlugin {
@@ -120,7 +121,7 @@ impl Plugin for EditorPlugin {
     }
 }
 
-/// Whether the pointer is free for editing: not over the panel, not moving the view.
+/// Whether the pointer is free for editing: not over the HUD, not moving the view.
 #[derive(bevy::ecs::system::SystemParam)]
 struct PointerFree<'w> {
     captured: Res<'w, PointerCaptured>,
@@ -162,7 +163,7 @@ fn edit_with_mouse(
         *last = None;
         return;
     };
-    // A press that started on the panel must not paint once the pointer leaves it.
+    // A press that started on the HUD must not paint once the pointer leaves it.
     let pressed_now = mouse.any_just_pressed([MouseButton::Left, MouseButton::Right]);
     if pointer.captured.0 || (last.is_none() && !pressed_now) {
         *last = None;
@@ -184,7 +185,7 @@ fn draw_preview(
     pointer: PointerFree,
     state: Res<EditorState>,
     sim: Res<Sim>,
-    theme: Res<Theme>,
+    palette: Res<ActivePalette>,
     mut gizmos: Gizmos,
 ) {
     if pointer.captured.0 || pointer.dragging_view() {
@@ -202,6 +203,6 @@ fn draw_preview(
     gizmos.circle_2d(
         Isometry2d::from_translation(point),
         radius,
-        Color::from(theme.accent),
+        Color::from(palette.palette.accent),
     );
 }

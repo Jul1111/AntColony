@@ -6,7 +6,7 @@ use forage_core::ForageParams;
 
 use super::AppConfig;
 
-/// Simulation parameters as written in the configuration (the panel's "Defaults").
+/// Simulation parameters as written in the configuration (the drawer's "Defaults").
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub struct DefaultParams(pub ForageParams);
 

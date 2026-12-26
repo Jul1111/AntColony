@@ -76,7 +76,7 @@ pub enum MapSource {
     File(PathBuf),
 }
 
-/// One map that can be selected in the panel.
+/// One map that can be selected in the drawer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MapEntry {
     /// Shown in the list: the map's name, or the file name when it cannot be parsed.

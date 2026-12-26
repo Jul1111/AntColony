@@ -8,9 +8,10 @@ use forage_core::Map;
 
 use crate::config::{MapsConfig, SimulationConfig, WorldConfig};
 use crate::maps::{self, MapEntry, MapSource};
+use crate::notify::Notification;
 use crate::simulation::{Sim, SimCommand};
 
-/// A request from the panel.
+/// A request from the HUD.
 #[derive(Message, Debug, Clone, PartialEq, Eq)]
 pub enum MapRequest {
     /// Load the catalog entry at this index.
@@ -32,28 +33,7 @@ pub struct MapCatalog {
     pub selected: Option<usize>,
 }
 
-/// Outcome of the last request, shown under the map section.
-#[derive(Resource, Debug, Clone, Default, PartialEq, Eq)]
-pub struct MapStatus {
-    /// Message to show, if any.
-    pub message: Option<String>,
-    /// Whether the message reports a failure.
-    pub is_error: bool,
-}
-
-impl MapStatus {
-    fn info(&mut self, message: impl Into<String>) {
-        self.message = Some(message.into());
-        self.is_error = false;
-    }
-
-    fn error(&mut self, message: impl ToString) {
-        self.message = Some(message.to_string());
-        self.is_error = true;
-    }
-}
-
-/// Owns [`MapCatalog`] and [`MapStatus`], and handles [`MapRequest`]s.
+/// Owns [`MapCatalog`] and handles [`MapRequest`]s; outcomes are sent as [`Notification`]s.
 ///
 /// Requires the `MapsConfig`, `SimulationConfig` and `WorldConfig` resources.
 pub struct MapsPlugin;
@@ -74,7 +54,7 @@ impl Plugin for MapsPlugin {
             MapSource::File(path) => path == std::path::Path::new(initial),
         });
         app.insert_resource(MapCatalog { entries, selected })
-            .init_resource::<MapStatus>()
+            .add_message::<Notification>()
             .add_message::<MapRequest>()
             .add_systems(Update, handle_requests);
     }
@@ -83,7 +63,7 @@ impl Plugin for MapsPlugin {
 fn handle_requests(
     mut requests: MessageReader<MapRequest>,
     mut catalog: ResMut<MapCatalog>,
-    mut status: ResMut<MapStatus>,
+    mut notifications: MessageWriter<Notification>,
     sim: Res<Sim>,
     maps_config: Res<MapsConfig>,
     world: Res<WorldConfig>,
@@ -102,9 +82,10 @@ fn handle_requests(
                     Ok(map) => {
                         commands.write(SimCommand::LoadMap(map));
                         catalog.selected = Some(*index);
-                        status.message = None;
                     }
-                    Err(error) => status.error(error),
+                    Err(error) => {
+                        notifications.write(Notification::error(error));
+                    }
                 }
             }
             MapRequest::NewEmpty => {
@@ -114,9 +95,13 @@ fn handle_requests(
                     Ok(()) => {
                         commands.write(SimCommand::LoadMap(map));
                         catalog.selected = None;
-                        status.info("Empty map: add food and walls with the editor");
+                        notifications.write(Notification::info(
+                            "Empty map: add food and walls with the editor",
+                        ));
                     }
-                    Err(error) => status.error(error),
+                    Err(error) => {
+                        notifications.write(Notification::error(error));
+                    }
                 }
             }
             MapRequest::Save(name) => {
@@ -128,9 +113,12 @@ fn handle_requests(
                             .entries
                             .iter()
                             .position(|e| e.source == MapSource::File(path.clone()));
-                        status.info(format!("Saved {}", path.display()));
+                        notifications
+                            .write(Notification::info(format!("Saved {}", path.display())));
                     }
-                    Err(error) => status.error(error),
+                    Err(error) => {
+                        notifications.write(Notification::error(error));
+                    }
                 }
             }
             MapRequest::Refresh => {
@@ -141,7 +129,10 @@ fn handle_requests(
                 catalog.entries = maps::scan(&maps_config.directory);
                 catalog.selected = loaded
                     .and_then(|source| catalog.entries.iter().position(|e| e.source == source));
-                status.info(format!("{} maps found", catalog.entries.len()));
+                notifications.write(Notification::info(format!(
+                    "{} maps found",
+                    catalog.entries.len()
+                )));
             }
         }
     }

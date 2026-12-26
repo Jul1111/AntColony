@@ -1,153 +1,154 @@
-//! Control panel built with egui.
+//! HUD drawn over the map with egui: a top bar, a tool bar, a drawer and toasts.
 //!
-//! The panel is themed from `[theme]` / `[ui.style]` and laid out on the side
-//! given by `[ui]`. It reads the simulation and sends `SimCommand`s.
+//! It reads the simulation and the settings, and sends messages (`SimCommand`,
+//! `MapRequest`, `PaletteRequest`); it never changes the simulation directly.
 
-mod panel;
+mod drawer;
+mod look;
 mod style;
+mod toasts;
+mod tool_bar;
+mod top_bar;
+
+pub use toasts::{Toast, Toasts};
 
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 
-use crate::config::{DefaultParams, KeysConfig, PanelSide, Theme, UiConfig};
+use crate::config::{DefaultParams, HexColor, KeysConfig, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
 use crate::input::KeyboardCaptured;
-use crate::maps_plugin::{MapCatalog, MapRequest, MapStatus};
+use crate::maps_plugin::{MapCatalog, MapRequest};
+use crate::notify::Notification;
+use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
 use crate::scene::{ActivePalette, PheromoneLayers};
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
 
-/// Everything the panel reads.
+/// Page of the drawer.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum DrawerTab {
+    /// Counters and charts.
+    #[default]
+    Stats,
+    /// Run, speed and behaviour parameters.
+    Parameters,
+    /// Map list, saving, reverting.
+    Map,
+    /// Palettes, background, glow and trails.
+    Look,
+}
+
+/// What the HUD remembers between frames.
+#[derive(Resource, Debug, Default, Clone, PartialEq, Eq)]
+pub struct HudState {
+    /// Whether the drawer is open.
+    pub drawer_open: bool,
+    /// Page shown in the drawer.
+    pub tab: DrawerTab,
+    /// Name typed for "Save as".
+    pub map_name: String,
+    /// Name typed in the palette editor.
+    pub palette_name: String,
+}
+
+/// Everything the HUD reads.
 #[derive(bevy::ecs::system::SystemParam)]
-struct PanelData<'w> {
+struct HudData<'w> {
     config: Res<'w, UiConfig>,
     theme: Res<'w, Theme>,
     keys: Res<'w, KeysConfig>,
+    pressed: Res<'w, ButtonInput<KeyCode>>,
     defaults: Res<'w, DefaultParams>,
     sim: Res<'w, Sim>,
     history: Res<'w, StatsHistory>,
     time: Res<'w, Time<Virtual>>,
     catalog: Res<'w, MapCatalog>,
-    status: Res<'w, MapStatus>,
+    library: Res<'w, PaletteLibrary>,
+    toasts: Res<'w, Toasts>,
 }
 
-/// Everything the panel changes or sends.
+/// Everything the HUD changes or sends.
 #[derive(bevy::ecs::system::SystemParam)]
-struct PanelOutput<'w, 's> {
+struct HudOutput<'w> {
+    hud: ResMut<'w, HudState>,
     layers: ResMut<'w, PheromoneLayers>,
     palette: ResMut<'w, ActivePalette>,
     editor: ResMut<'w, EditorState>,
-    commands: MessageWriter<'w, SimCommand>,
-    requests: MessageWriter<'w, MapRequest>,
     keyboard: ResMut<'w, KeyboardCaptured>,
     pointer: ResMut<'w, PointerCaptured>,
-    save_name: Local<'s, String>,
+    commands: MessageWriter<'w, SimCommand>,
+    maps: MessageWriter<'w, MapRequest>,
+    palettes: MessageWriter<'w, PaletteRequest>,
+    notifications: MessageWriter<'w, Notification>,
 }
 
-/// Side panel shell.
+/// Draws the HUD and reports when it uses the mouse or the keyboard.
 pub struct UiPlugin;
 
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(EguiPlugin::default())
-            .add_systems(EguiPrimaryContextPass, (apply_style, draw_panel).chain());
+            .init_resource::<HudState>()
+            .init_resource::<Toasts>()
+            .add_message::<Notification>()
+            .add_systems(Update, toasts::collect)
+            .add_systems(EguiPrimaryContextPass, (apply_style, draw_hud).chain());
     }
 }
 
+/// Installs the fonts once, and the colors whenever the palette's accent changes.
 fn apply_style(
     mut contexts: EguiContexts,
     theme: Res<Theme>,
+    palette: Res<ActivePalette>,
     config: Res<UiConfig>,
-    mut applied: Local<bool>,
+    mut applied: Local<Option<HexColor>>,
 ) -> Result {
-    if !*applied {
-        style::apply(contexts.ctx_mut()?, &theme, &config.style);
-        *applied = true;
+    let accent = palette.palette.accent;
+    if *applied != Some(accent) {
+        let ctx = contexts.ctx_mut()?;
+        if applied.is_none() {
+            style::install_fonts(ctx);
+        }
+        style::apply(ctx, &theme, accent.0, &config.style);
+        *applied = Some(accent);
     }
     Ok(())
 }
 
-fn draw_panel(mut contexts: EguiContexts, data: PanelData, mut out: PanelOutput) -> Result {
-    let config = &data.config;
-    let PanelOutput {
-        layers,
-        palette,
-        editor,
-        commands,
-        requests,
-        keyboard,
-        pointer,
-        save_name,
-    } = &mut out;
-    let ctx = contexts.ctx_mut()?;
-    // egui panels are laid out inside a root `Ui` covering the whole viewport.
-    let mut root = egui::Ui::new(
-        ctx.clone(),
-        "viewport".into(),
-        egui::UiBuilder::new()
-            .layer_id(egui::LayerId::background())
-            .max_rect(ctx.viewport_rect()),
-    );
-    let side_panel = match config.panel_side {
-        PanelSide::Left => egui::Panel::left("side_panel"),
-        PanelSide::Right => egui::Panel::right("side_panel"),
-    };
-    side_panel
-        .exact_size(config.panel_width)
-        .resizable(false)
-        .show(&mut root, |ui| {
-            ui.heading("AntColony");
-            ui.label(egui::RichText::new(&data.sim.map().name).weak());
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.separator();
-                panel::controls(ui, &data.time, &config.sliders, &data.keys, commands);
-                panel::layers(ui, layers);
-                ui.separator();
-                panel::statistics(ui, &data.sim, &data.history);
-                panel::charts(ui, &data.history, config, &palette.palette);
-                ui.separator();
-                egui::CollapsingHeader::new("Look")
-                    .default_open(false)
-                    .show(ui, |ui| {
-                        panel::look(ui, &data.theme, palette);
-                    });
-                ui.separator();
-                egui::CollapsingHeader::new("Map")
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        panel::maps(
-                            ui,
-                            &data.catalog,
-                            &data.status,
-                            save_name,
-                            &data.sim.map().name,
-                            &data.theme,
-                            requests,
-                        );
-                    });
-                ui.separator();
-                egui::CollapsingHeader::new("Edit")
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        panel::editor(ui, editor, &config.sliders, commands);
-                    });
-                ui.separator();
-                egui::CollapsingHeader::new("Parameters")
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        panel::parameters(
-                            ui,
-                            &data.sim,
-                            &data.defaults.0,
-                            &config.sliders,
-                            commands,
-                        );
-                    });
-            });
+fn draw_hud(mut contexts: EguiContexts, data: HudData, mut out: HudOutput) -> Result {
+    let ctx = contexts.ctx_mut()?.clone();
+    if !style::fonts_ready(&ctx) {
+        return Ok(());
+    }
+    // The drawer key must stay usable in text fields, where Tab moves the focus.
+    let toggled = !out.keyboard.0 && data.pressed.just_pressed(data.keys.drawer);
+    if toggled {
+        out.hud.drawer_open = !out.hud.drawer_open;
+    }
+    let top = top_bar::show(&ctx, &data, &mut out);
+    tool_bar::show(&ctx, &data, &mut out);
+    drawer::show(&ctx, top, &data, &mut out);
+    toasts::show(&ctx, &data);
+
+    // Only text fields keep the keyboard: a focused button would react to Space
+    // or Tab along with the shortcuts.
+    let editing = ctx.text_edit_focused() && !toggled;
+    if !editing {
+        ctx.memory_mut(|memory| {
+            if let Some(id) = memory.focused() {
+                memory.surrender_focus(id);
+            }
         });
-    keyboard.set_if_neq(KeyboardCaptured(ctx.egui_wants_keyboard_input()));
-    pointer.set_if_neq(PointerCaptured(
-        ctx.egui_wants_pointer_input() || ctx.is_pointer_over_egui(),
-    ));
+    }
+    out.keyboard.set_if_neq(KeyboardCaptured(editing));
+    let over_hud = ctx
+        .pointer_latest_pos()
+        .and_then(|position| ctx.layer_id_at(position))
+        .is_some_and(|layer| layer.order != egui::Order::Background);
+    // An open popup also takes the click that closes it.
+    let captured = over_hud || ctx.egui_is_using_pointer() || egui::Popup::is_any_open(&ctx);
+    out.pointer.set_if_neq(PointerCaptured(captured));
     Ok(())
 }

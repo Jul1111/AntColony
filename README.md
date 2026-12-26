@@ -22,9 +22,9 @@ Reference: [Algorithme de colonies de fourmis (Wikipedia)](https://fr.wikipedia.
 
 Predefined maps live in `maps/` (double bridge, maze, open field). Choose the starting map with
 `[simulation] map` in the configuration (a bundled name or a path to a `.toml` map), then switch
-maps from the panel. Draw your own with the mouse editor, starting from any map or from
+maps from the drawer. Draw your own with the tool bar, starting from any map or from
 "New empty", and keep it with "Save as": it is written to `[maps] directory` and listed in
-the panel.
+the drawer.
 
 ## Decisions
 
@@ -37,8 +37,14 @@ cargo run --release -p forage_viz                      # embedded config/default
 cargo run --release -p forage_viz -- --config my.toml  # custom config (or ACO_CONFIG=my.toml)
 ```
 
-Shortcuts (set in `[keys]`): `Space` pause / resume, `→` step one tick while paused, `R` reset.
-Every behaviour parameter can be changed live from the panel.
+Shortcuts (set in `[keys]`): `Space` pause / resume, `→` step one tick while paused, `R` reset,
+`F` frame the whole map, `Tab` open / close the drawer. Every behaviour parameter can be changed
+live from the drawer. Palettes saved from its Look page go to `[theme] user_palettes`.
+
+## Credits
+
+[Inter](https://rsms.me/inter/) font (OFL, see `assets/fonts/OFL.txt`) and
+[Phosphor](https://phosphoricons.com) icons (MIT).
 
 ## Status
 

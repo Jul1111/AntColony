@@ -1,0 +1,327 @@
+//! Drawer on the right: statistics, parameters, map and look.
+
+use bevy::prelude::*;
+use bevy_egui::egui;
+use egui_phosphor::regular as icons;
+use egui_plot::{Line, Plot, PlotPoints};
+use forage_core::ForageParams;
+
+use super::style::{panel_frame, to_egui};
+use super::{look, DrawerTab, HudData, HudOutput};
+use crate::config::{Bounds, Palette, Sliders, UiConfig};
+use crate::maps_plugin::MapRequest;
+use crate::simulation::{Sim, SimCommand};
+use crate::stats::StatsHistory;
+
+/// Draws the drawer below `top`, sliding in from the right edge.
+pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &mut HudOutput) {
+    let config = &data.config;
+    let (margin, width) = (config.hud_margin, config.drawer_width);
+    let open = ctx.animate_bool_with_time(
+        "drawer_slide".into(),
+        out.hud.drawer_open,
+        config.animation_time,
+    );
+    if open == 0.0 {
+        return;
+    }
+    let frame = panel_frame(ctx, &config.style);
+    let padding = frame.total_margin().sum();
+    let window = ctx.viewport_rect();
+    let shown = (width + margin) * open;
+    let position = egui::pos2(window.right() - shown, top + margin);
+    let height = window.bottom() - margin - position.y;
+    egui::Area::new("drawer".into())
+        .fixed_pos(position)
+        // It starts outside of the window while sliding.
+        .constrain(false)
+        .show(ctx, |ui| {
+            // Areas keep their last size: without this, a page longer than the
+            // previous one would be cut.
+            ui.set_max_height(height);
+            frame.show(ui, |ui| {
+                ui.set_width(width - padding.x);
+                tabs(ui, &mut out.hud.tab);
+                ui.separator();
+                let used = ui.min_rect().height() + ui.spacing().item_spacing.y;
+                egui::ScrollArea::vertical()
+                    .id_salt(out.hud.tab as u8)
+                    .max_height((height - padding.y - used).max(0.0))
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| page(ui, data, out));
+            });
+        });
+}
+
+fn tabs(ui: &mut egui::Ui, current: &mut DrawerTab) {
+    ui.horizontal(|ui| {
+        for (tab, glyph, name) in [
+            (DrawerTab::Stats, icons::CHART_LINE, "Stats"),
+            (
+                DrawerTab::Parameters,
+                icons::SLIDERS_HORIZONTAL,
+                "Parameters",
+            ),
+            (DrawerTab::Map, icons::MAP_TRIFOLD, "Map"),
+            (DrawerTab::Look, icons::PALETTE, "Look"),
+        ] {
+            ui.selectable_value(current, tab, format!("{glyph} {name}"));
+        }
+    });
+}
+
+fn page(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
+    let sliders = &data.config.sliders;
+    match out.hud.tab {
+        DrawerTab::Stats => {
+            statistics(ui, &data.sim, &data.history);
+            charts(ui, &data.history, &data.config, &out.palette.palette);
+        }
+        DrawerTab::Parameters => {
+            run(ui, data, &mut out.commands);
+            ui.separator();
+            parameters(ui, &data.sim, &data.defaults.0, sliders, &mut out.commands);
+        }
+        DrawerTab::Map => map(ui, data, out),
+        DrawerTab::Look => look::show(ui, data, out),
+    }
+}
+
+/// Restarting and fine speed control.
+fn run(ui: &mut egui::Ui, data: &HudData, commands: &mut MessageWriter<SimCommand>) {
+    ui.heading("Run");
+    ui.horizontal(|ui| {
+        if ui
+            .button(format!("{} Reset", icons::ARROW_COUNTER_CLOCKWISE))
+            .on_hover_text(format!(
+                "Restart with the same seed ({:?})",
+                data.keys.reset
+            ))
+            .clicked()
+        {
+            commands.write(SimCommand::Reset);
+        }
+        if ui
+            .button(format!("{} New seed", icons::DICE_FIVE))
+            .on_hover_text("Restart with a new random seed")
+            .clicked()
+        {
+            commands.write(SimCommand::NewSeed);
+        }
+    });
+    let mut speed = data.time.relative_speed_f64();
+    let range = data.config.sliders.speed_multiplier.range();
+    let slider = egui::Slider::new(&mut speed, range)
+        .logarithmic(true)
+        .text("speed ×");
+    if ui.add(slider).changed() {
+        commands.write(SimCommand::SetSpeed(speed));
+    }
+}
+
+/// One slider per behaviour parameter; `defaults` restores the configuration.
+fn parameters(
+    ui: &mut egui::Ui,
+    sim: &Sim,
+    defaults: &ForageParams,
+    sliders: &Sliders,
+    commands: &mut MessageWriter<SimCommand>,
+) {
+    let mut params = sim.params().clone();
+    let mut changed = false;
+    ui.heading("Ants");
+    let ants = &mut params.ants;
+    changed |= ui
+        .add(egui::Slider::new(&mut ants.count, sliders.count.range()).text("count"))
+        .changed();
+    changed |= slider(
+        ui,
+        &mut ants.spawn_per_second,
+        sliders.spawn_per_second,
+        "spawn / s",
+    );
+    changed |= slider(ui, &mut ants.speed, sliders.speed, "speed");
+    changed |= slider(
+        ui,
+        &mut ants.turn_rate_deg,
+        sliders.turn_rate_deg,
+        "turn rate °/s",
+    );
+    changed |= slider(ui, &mut ants.wander_deg, sliders.wander_deg, "wander °/s");
+    changed |= slider(
+        ui,
+        &mut ants.sensor_angle_deg,
+        sliders.sensor_angle_deg,
+        "sensor angle °",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.sensor_distance,
+        sliders.sensor_distance,
+        "sensor distance",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.bounce_spread_deg,
+        sliders.bounce_spread_deg,
+        "bounce spread °",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.give_up_time,
+        sliders.give_up_time,
+        "give up after s",
+    );
+    ui.heading("Pheromones");
+    let pheromones = &mut params.pheromones;
+    changed |= slider(ui, &mut pheromones.deposit, sliders.deposit, "deposit");
+    changed |= slider(
+        ui,
+        &mut pheromones.decay_time,
+        sliders.decay_time,
+        "decay time s",
+    );
+    changed |= slider(
+        ui,
+        &mut pheromones.evaporation,
+        sliders.evaporation,
+        "evaporation / s",
+    );
+    changed |= slider(
+        ui,
+        &mut pheromones.diffusion,
+        sliders.diffusion,
+        "diffusion / s",
+    );
+    if ui
+        .add_enabled(sim.params() != defaults, egui::Button::new("Defaults"))
+        .clicked()
+    {
+        params = defaults.clone();
+        changed = true;
+    }
+    if changed {
+        commands.write(SimCommand::SetParams(params));
+    }
+}
+
+/// A labelled slider; true when the value changed.
+fn slider(ui: &mut egui::Ui, value: &mut f32, bounds: Bounds<f32>, text: &str) -> bool {
+    ui.add(egui::Slider::new(value, bounds.range()).text(text))
+        .changed()
+}
+
+/// Counters of the simulation.
+fn statistics(ui: &mut egui::Ui, sim: &Sim, history: &StatsHistory) {
+    let stats = sim.stats();
+    let rate = history.latest().map_or(0.0, |s| s.rate);
+    egui::Grid::new("stats").num_columns(2).show(ui, |ui| {
+        let mut row = |name: &str, value: String| {
+            ui.label(name);
+            ui.label(value);
+            ui.end_row();
+        };
+        row("Time", format!("{:.0} s", sim.time()));
+        row("Seed", sim.seed().to_string());
+        row("Food delivered", stats.delivered.to_string());
+        row("Food left", stats.remaining.to_string());
+        row("Delivery rate", format!("{rate:.1} / s"));
+        row("Ants searching", stats.searching.to_string());
+        row("Ants carrying", stats.carrying.to_string());
+        row("Ants homing", stats.homing.to_string());
+    });
+}
+
+/// Delivery rate and carrying ants over time.
+fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, palette: &Palette) {
+    let series = |value: fn(&crate::stats::Sample) -> f64| -> PlotPoints<'static> {
+        history.samples().map(|s| [s.time, value(s)]).collect()
+    };
+    let chart =
+        |ui: &mut egui::Ui, id: &str, name: &str, color: Color, points: PlotPoints<'static>| {
+            ui.small(name);
+            Plot::new(id)
+                .height(config.chart_height)
+                .allow_drag(false)
+                .allow_zoom(false)
+                .allow_scroll(false)
+                .include_y(0.0)
+                .show(ui, |plot| {
+                    plot.line(Line::new(name, points).color(to_egui(color)));
+                });
+        };
+    chart(
+        ui,
+        "rate",
+        "Food delivered / s",
+        palette.food.into(),
+        series(|s| s.rate),
+    );
+    chart(
+        ui,
+        "carrying",
+        "Ants carrying food",
+        palette.home.into(),
+        series(|s| s.carrying as f64),
+    );
+}
+
+/// Map list, refresh, new empty map, save and revert.
+fn map(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
+    let catalog = &data.catalog;
+    let selected_label = catalog
+        .selected
+        .and_then(|i| catalog.entries.get(i))
+        .map_or(data.sim.map().name.as_str(), |e| e.label.as_str());
+    ui.heading("Map");
+    egui::ComboBox::from_id_salt("map")
+        .selected_text(selected_label)
+        .width(ui.available_width())
+        .show_ui(ui, |ui| {
+            for (index, entry) in catalog.entries.iter().enumerate() {
+                let selected = catalog.selected == Some(index);
+                if ui.selectable_label(selected, &entry.label).clicked() && !selected {
+                    out.maps.write(MapRequest::Load(index));
+                }
+            }
+        });
+    ui.horizontal(|ui| {
+        if ui
+            .button(format!("{} Refresh", icons::ARROWS_CLOCKWISE))
+            .on_hover_text("Scan the maps folder again")
+            .clicked()
+        {
+            out.maps.write(MapRequest::Refresh);
+        }
+        if ui
+            .button(format!("{} New empty", icons::FILE_PLUS))
+            .on_hover_text("A map with only the nest: draw it with the tools")
+            .clicked()
+        {
+            out.maps.write(MapRequest::NewEmpty);
+        }
+    });
+    if ui
+        .button(format!("{} Revert map", icons::ARROW_COUNTER_CLOCKWISE))
+        .on_hover_text("Drop every edit and restart from the original map")
+        .clicked()
+    {
+        out.commands.write(SimCommand::RevertMap);
+    }
+    ui.separator();
+    ui.heading("Save as");
+    let name = &mut out.hud.map_name;
+    ui.add(
+        egui::TextEdit::singleline(name)
+            .hint_text("map name")
+            .desired_width(f32::INFINITY),
+    );
+    let save = egui::Button::new(format!("{} Save", icons::FLOPPY_DISK));
+    if ui
+        .add_enabled(!name.trim().is_empty(), save)
+        .on_hover_text("Save the edited map in the maps folder (never overwrites)")
+        .clicked()
+    {
+        out.maps.write(MapRequest::Save(name.clone()));
+    }
+}

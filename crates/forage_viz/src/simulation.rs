@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use forage_core::{Edit, ForageParams, Map, Simulation};
 
 use crate::config::{AppConfig, SimulationConfig, WorldConfig};
+use crate::notify::Notification;
 use crate::{maps, StartupError};
 
 /// The running simulation.
@@ -72,6 +73,7 @@ impl Plugin for SimulationPlugin {
         app.insert_resource(Time::<Fixed>::from_hz(ticks_per_second))
             .add_message::<SimCommand>()
             .add_message::<MapChanged>()
+            .add_message::<Notification>()
             .add_systems(Startup, apply_start_settings)
             .add_systems(FixedUpdate, step)
             .add_systems(Update, apply_commands);
@@ -85,6 +87,13 @@ fn apply_start_settings(config: Res<SimulationConfig>, mut time: ResMut<Time<Vir
     }
 }
 
+/// What applying a command can send.
+#[derive(bevy::ecs::system::SystemParam)]
+struct Outbox<'w> {
+    changed: MessageWriter<'w, MapChanged>,
+    notifications: MessageWriter<'w, Notification>,
+}
+
 fn apply_commands(
     mut commands: MessageReader<SimCommand>,
     mut sim: ResMut<Sim>,
@@ -92,7 +101,7 @@ fn apply_commands(
     fixed: Res<Time<Fixed>>,
     config: Res<SimulationConfig>,
     world: Res<WorldConfig>,
-    mut changed: MessageWriter<MapChanged>,
+    mut out: Outbox,
 ) {
     for command in commands.read() {
         match command {
@@ -105,16 +114,21 @@ fn apply_commands(
                 }
             }
             SimCommand::Reset => sim.reset(),
-            SimCommand::NewSeed => sim.reset_with_seed(None),
+            SimCommand::NewSeed => {
+                sim.reset_with_seed(None);
+                let text = format!("New seed: {}", sim.seed());
+                out.notifications.write(Notification::info(text));
+            }
             SimCommand::SetSpeed(speed) => time.set_relative_speed_f64(*speed),
             SimCommand::SetParams(params) => {
                 if let Err(error) = sim.set_params(params.clone()) {
-                    warn!("parameters rejected: {error}");
+                    let text = format!("Parameters rejected: {error}");
+                    out.notifications.write(Notification::error(text));
                 }
             }
             SimCommand::Edit(edit) => {
                 if let Err(error) = sim.apply(*edit) {
-                    warn!("{error}");
+                    out.notifications.write(Notification::error(error));
                 }
             }
             SimCommand::RevertMap => sim.revert_map(),
@@ -123,9 +137,12 @@ fn apply_commands(
                 match Simulation::new(map.clone(), world.cell_size, params, config.seed) {
                     Ok(simulation) => {
                         sim.0 = simulation;
-                        changed.write(MapChanged);
+                        out.changed.write(MapChanged);
                     }
-                    Err(error) => warn!("cannot load map `{}`: {error}", map.name),
+                    Err(error) => {
+                        let text = format!("Cannot load map `{}`: {error}", map.name);
+                        out.notifications.write(Notification::error(text));
+                    }
                 }
             }
         }

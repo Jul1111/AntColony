@@ -62,34 +62,42 @@ impl<T: PartialOrd + Copy> Bounds<T> {
     }
 }
 
-/// Which side of the window holds the control panel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PanelSide {
-    /// Left edge.
-    Left,
-    /// Right edge.
-    Right,
-}
-
 /// `[ui.style]`: widget look.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UiStyle {
     /// Widget corner radius, in pixels.
     pub corner_radius: f32,
-    /// Spacing between widgets, in pixels.
+    /// Corner radius of the floating panels, in pixels.
+    pub panel_radius: f32,
+    /// Opacity of the floating panels, 0 to 1.
+    pub panel_opacity: f32,
+    /// Spacing between widgets, and padding of the panels, in pixels.
     pub item_spacing: f32,
+    /// Size of ordinary text, in logical pixels.
+    pub text_size: f32,
+    /// Size of hints and chart labels.
+    pub small_size: f32,
+    /// Size of section titles.
+    pub heading_size: f32,
+    /// Size of the icons of the bars.
+    pub icon_size: f32,
 }
 
-/// `[ui]`: control panel layout.
+/// `[ui]`: layout of the HUD drawn over the map.
 #[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
 #[serde(deny_unknown_fields)]
 pub struct UiConfig {
-    /// Panel position.
-    pub panel_side: PanelSide,
-    /// Panel width, in logical pixels.
-    pub panel_width: f32,
+    /// Space between the HUD and the window edges, in logical pixels.
+    pub hud_margin: f32,
+    /// Drawer width, in logical pixels.
+    pub drawer_width: f32,
+    /// Seconds the drawer takes to slide, and notifications to fade out.
+    pub animation_time: f32,
+    /// Seconds a notification stays on screen.
+    pub toast_duration: f64,
+    /// Speed multipliers offered in the top bar.
+    pub speed_presets: Vec<f64>,
     /// Height of each chart, in logical pixels.
     pub chart_height: f32,
     /// Widget look.
@@ -98,7 +106,7 @@ pub struct UiConfig {
     pub sliders: Sliders,
 }
 
-/// `[ui.sliders]`: bounds of every slider of the panel.
+/// `[ui.sliders]`: bounds of every slider of the HUD.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sliders {
@@ -188,6 +196,8 @@ pub struct KeysConfig {
     pub pan: KeyCode,
     /// Frame the whole map again.
     pub fit_view: KeyCode,
+    /// Open / close the drawer.
+    pub drawer: KeyCode,
 }
 
 /// `[camera]`: zoom and pan of the view.
@@ -259,7 +269,7 @@ pub struct RenderConfig {
     pub homing_opacity: f32,
     /// Pheromone level drawn at full color.
     pub pheromone_intensity: f32,
-    /// Bloom and vignette on, at startup (the panel can switch them off).
+    /// Bloom and vignette on, at startup (the drawer can switch them off).
     pub effects: bool,
     /// Bloom strength at full glow.
     pub bloom_intensity: f32,

@@ -409,3 +409,40 @@ Format: `D-<number> — <title>` · date · status.
   - keyboard panning;
   - a separate pause key;
   - a custom post-process shader.
+
+## D-30 — Game HUD, fonts, icons and palette editor
+2026-12-26 · Accepted
+
+- **Decision:**
+  - The side panel is replaced by a HUD floating over the map, which now uses the whole
+    window (`[render] margin` leaves room for the bars):
+    - top bar: play / pause, step, `[ui] speed_presets`, food, ants and time counters,
+      and the drawer button;
+    - bottom tool bar: editing tools and the settings of the selected one;
+    - right drawer, closed at startup, with Stats, Parameters, Map and Look pages. It
+      slides over the map without reframing it. `[keys] drawer` (Tab) toggles it;
+    - toasts in the bottom-left corner.
+  - Any plugin reports an outcome with a `Notification` message; the HUD shows it for
+    `[ui] toast_duration`. It replaces `MapStatus` and the log warnings about rejected
+    commands. A repeated notification is shown once.
+  - Text uses Inter (OFL, embedded from `assets/fonts`), icons use Phosphor (MIT, from the
+    `egui-phosphor` crate).
+  - The interface accent and the brush preview follow the palette's `accent`.
+    `[theme] accent` is removed.
+  - The Look page edits the seven palette colors live. "Save" writes the palette to
+    `[theme] user_palettes`, in the `[[theme.palettes]]` format of the configuration.
+    - Built-in palettes are never modified, and their names are refused.
+    - A `PalettesPlugin` does the file access. A file that cannot be parsed is reported
+      and never overwritten.
+    - "Copy TOML" copies the palette as a block to paste in a configuration file.
+  - Only text fields capture the keyboard, so buttons never react to Space or Tab.
+  - `[ui] panel_side` and `panel_width` are removed. New keys: `hud_margin`,
+    `drawer_width`, `animation_time`, `toast_duration`, `speed_presets`; new `[ui.style]`
+    keys: `panel_radius`, `panel_opacity`, `text_size`, `small_size`, `heading_size`,
+    `icon_size`.
+- **Why:** the map gets the space, and the frequent actions stay one click away.
+  Notifications keep file and simulation plugins independent from the HUD.
+- **Alternatives:**
+  - drawer open at startup, with the map reframed next to it;
+  - Space Grotesk with Lucide icons, or JetBrains Mono everywhere;
+  - palettes kept for the session only.

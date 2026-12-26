@@ -41,7 +41,10 @@ fn shortcuts(
     if pause {
         commands.write(SimCommand::TogglePause);
     }
-    let bound = [(bindings.reset, SimCommand::Reset)];
+    let bound = [
+        (bindings.step, SimCommand::Step),
+        (bindings.reset, SimCommand::Reset),
+    ];
     for (key, command) in bound {
         if keys.just_pressed(key) {
             commands.write(command);

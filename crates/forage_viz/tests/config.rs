@@ -34,9 +34,9 @@ fn invalid_color_is_rejected() {
 
 #[test]
 fn non_positive_size_is_rejected() {
-    let text = with("panel_width = 320.0", "panel_width = 0.0");
+    let text = with("drawer_width = 340.0", "drawer_width = 0.0");
     let error = parse(&text).unwrap_err();
-    assert!(error.to_string().contains("ui.panel_width"), "{error}");
+    assert!(error.to_string().contains("ui.drawer_width"), "{error}");
 }
 
 #[test]
@@ -141,4 +141,11 @@ fn vignette_intensity_is_bounded() {
         error.to_string().contains("render.vignette_intensity"),
         "{error}"
     );
+}
+
+#[test]
+fn speed_presets_stay_within_the_slider() {
+    let text = with("speed_presets = [0.5,", "speed_presets = [0.1,");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("ui.speed_presets"), "{error}");
 }
