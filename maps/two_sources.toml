@@ -1,0 +1,20 @@
+# Two sources: a rich and a poor food source, at the same distance from the nest.
+name = "Two sources"
+width = 1000.0
+height = 600.0
+
+[nest]
+position = [500.0, 120.0]
+radius = 25.0
+
+[[food]]
+position = [200.0, 480.0]
+radius = 20.0
+amount = 5000
+sugar = 1.0
+
+[[food]]
+position = [800.0, 480.0]
+radius = 20.0
+amount = 5000
+sugar = 0.1

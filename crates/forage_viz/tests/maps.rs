@@ -55,12 +55,19 @@ fn scan_lists_bundled_then_files_without_duplicates() {
     let labels: Vec<&str> = entries.iter().map(|e| e.label.as_str()).collect();
     assert_eq!(
         labels,
-        ["Double bridge", "Maze", "Open field", "broken.toml", "Zeta"]
+        [
+            "Double bridge",
+            "Maze",
+            "Open field",
+            "Two sources",
+            "broken.toml",
+            "Zeta"
+        ]
     );
     assert!(matches!(entries[1].source, MapSource::Bundled("maze")));
-    assert!(entries[3].load().is_err());
-    assert_eq!(entries[4].load().unwrap().name, "Zeta");
-    assert_eq!(maps::scan(&dir.join("missing")).len(), 3);
+    assert!(entries[4].load().is_err());
+    assert_eq!(entries[5].load().unwrap().name, "Zeta");
+    assert_eq!(maps::scan(&dir.join("missing")).len(), 4);
 }
 
 #[test]
@@ -161,6 +168,7 @@ fn new_empty_then_save_then_reload() {
             position: Vec2::new(700.0, 400.0),
             radius: 15.0,
             amount: 300,
+            sugar: 1.0,
         }));
     app.update();
     request(&mut app, MapRequest::Save("Drawn".into()));

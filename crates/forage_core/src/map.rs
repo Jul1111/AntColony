@@ -145,6 +145,14 @@ pub struct FoodSpec {
     pub radius: f32,
     /// Units of food.
     pub amount: u32,
+    /// Sugar content, in moles per litre; 1 when left out.
+    #[serde(default = "default_sugar")]
+    pub sugar: f32,
+}
+
+/// Sugar content of the food in maps that do not tell it.
+fn default_sugar() -> f32 {
+    1.0
 }
 
 /// A complete map: world size, nest, food sources and walls.
@@ -219,6 +227,7 @@ impl Map {
                     radius: f.radius,
                     amount: f.amount,
                     capacity: f.amount,
+                    sugar: f.sugar,
                 })
                 .collect(),
         );
@@ -230,6 +239,7 @@ impl Map {
         }
         for (i, food) in self.food.iter().enumerate() {
             positive("map.food.radius", food.radius)?;
+            positive("map.food.sugar", food.sugar)?;
             if world.is_blocked(food.position) {
                 return Err(ForageError::InvalidMap(format!(
                     "`{}`: food source #{i} is inside a wall or outside the world",

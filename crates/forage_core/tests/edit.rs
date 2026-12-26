@@ -126,6 +126,7 @@ fn food_edits() {
         position: Vec2::new(100.0, 170.0),
         radius: 8.0,
         amount: 50,
+        sugar: 1.0,
     })
     .unwrap();
     assert_eq!(sim.world().food.len(), 2);
@@ -156,6 +157,7 @@ fn objects_cannot_be_placed_in_walls() {
         position: p,
         radius: 5.0,
         amount: 10,
+        sugar: 1.0,
     };
     assert!(matches!(sim.apply(food), Err(ForageError::InvalidEdit(_))));
     assert!(matches!(
@@ -170,6 +172,7 @@ fn objects_cannot_be_placed_in_walls() {
         position: Vec2::new(20.0, 20.0),
         radius: 5.0,
         amount: 0,
+        sugar: 1.0,
     };
     assert!(sim.apply(empty).is_err());
 }
@@ -211,6 +214,7 @@ fn reset_keeps_edits_and_revert_drops_them() {
         position: Vec2::new(20.0, 20.0),
         radius: 8.0,
         amount: 30,
+        sugar: 1.0,
     })
     .unwrap();
     run(&mut sim, 20.0);
@@ -298,6 +302,7 @@ fn undo_keeps_what_ants_ate() {
         position,
         radius: 8.0,
         amount: 30,
+        sugar: 1.0,
     })
     .unwrap();
     sim.undo();

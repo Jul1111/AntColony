@@ -65,6 +65,11 @@ diffusion = [0.0, 5.0]
 brush_radius = [2.0, 60.0]
 food_radius = [5.0, 60.0]
 food_amount = [10, 10000]
+food_sugar = [0.05, 2.0]
+u_turn_rate = [0.0, 5.0]
+sugar_effect = [0.0, 10.0]
+silent_share = [0.0, 1.0]
+crowding = [1.0, 200.0]
 
 # Keyboard shortcuts, as Bevy KeyCode names (Space, ArrowRight, KeyR, Digit1, ...).
 [keys]
@@ -188,7 +193,7 @@ accent = "#FFE600"
 tint = "#4A4A4A"
 
 [simulation]
-# Bundled map name (double_bridge | maze | open_field) or path to a map .toml file.
+# Bundled map name (double_bridge | maze | open_field | two_sources) or path to a map .toml file.
 map = "double_bridge"
 # seed = 42                 # uncomment for a reproducible run; random when absent
 ticks_per_second = 20.0     # fixed simulation steps per second at speed x1
@@ -203,6 +208,7 @@ tool = "walls"              # walls | food | nest | pheromones
 brush_radius = 12.0         # walls and pheromone eraser, in millimetres
 food_radius = 20.0          # new food sources, in millimetres
 food_amount = 1000          # units in a new food source
+food_sugar = 1.0            # sugar in a new food source, in moles per litre
 brush_step = 0.1            # growth of the brush per wheel line
 preview_opacity = 0.25      # brush shown under the cursor
 undo_steps = 100            # map edits that can be undone
@@ -243,10 +249,22 @@ sensor_angle_deg = 45.0     # antennae
 sensor_distance = 10.0      # measured on Argentine ants
 path_error = 10.0           # error on the remembered nest after one metre
 ignore_trail = 0.13         # measured: 87 % of ants follow a trail
+u_turn_rate = 0.5           # per second, on a faint trail that leads the wrong way
+u_turn_time = 1.5           # seconds before the ant can change its mind
 give_up_time = 400.0        # long enough to walk through the maze
 
 [pheromones]
-deposit = 1.0               # level added to a cell by one ant with food
+deposit = 3.0               # most an ant adds to a cell: leaving rich and far food
+sugar_effect = 0.43         # measured: 43 % more marks for rich food than for poor food
+poor_sugar = 0.1            # moles per litre
+rich_sugar = 1.0
+start_ratio = 22.0          # measured: up to 22 times more beside the food than beside the nest
+far_ratio = 4.0             # measured: up to 4 times more for food at 1 m than at 20 cm
+near = 200.0                # millimetres
+far = 1000.0
+outbound = 0.41             # measured: marks of ants going back to food, relative to ants coming home
+silent_share = 0.3          # trips without any mark (14 to 70 % in the studies)
+crowding = 30.0             # trail level that halves new marks and U-turns
 threshold = 0.5             # ants hardly perceive lower levels
 lifetime = 2820.0           # 47 min; 37 % of an unused trail is left after this time
 diffusion = 0.0             # per second, 0 disables it
@@ -259,6 +277,7 @@ ant_stride = 2.5            # millimetres walked per gait cycle
 max_gait_rate = 12.0        # most gait cycles drawn per real second
 homing_opacity = 0.6        # ants walking home empty-handed are dimmer
 pheromone_intensity = 7.0   # trail level drawn 63 % opaque
+poor_food_opacity = 0.4     # poor food is paler than rich food
 effects = true              # bloom + vignette (switchable in the drawer)
 bloom_intensity = 0.35      # at full glow
 bloom_threshold = 0.55      # brightness above which colors bloom

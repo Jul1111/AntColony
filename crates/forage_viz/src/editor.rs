@@ -25,6 +25,8 @@ pub struct EditorState {
     pub food_radius: f32,
     /// Units in a new food source.
     pub food_amount: u32,
+    /// Sugar content of a new food source, in moles per litre.
+    pub food_sugar: f32,
 }
 
 impl From<EditorConfig> for EditorState {
@@ -34,6 +36,7 @@ impl From<EditorConfig> for EditorState {
             brush_radius: config.brush_radius,
             food_radius: config.food_radius,
             food_amount: config.food_amount,
+            food_sugar: config.food_sugar,
         }
     }
 }
@@ -99,6 +102,7 @@ pub fn edits_for(
             position: point,
             radius: state.food_radius,
             amount: state.food_amount,
+            sugar: state.food_sugar,
         }),
         (EditTool::Food, Button::Secondary) => once(Edit::RemoveFood { position: point }),
         (EditTool::Nest, Button::Primary) => once(Edit::MoveNest { position: point }),

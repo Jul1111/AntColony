@@ -33,8 +33,12 @@ fn preview_shows_the_map_the_right_way_up() {
 #[test]
 fn bundled_maps_show_nest_food_and_walls() {
     for name in maps::bundled_names() {
-        let preview = draw(&maps::load(name).unwrap(), &COLORS, 120, 80);
+        let map = maps::load(name).unwrap();
+        let preview = draw(&map, &COLORS, 120, 80);
         for color in [COLORS.nest, COLORS.food, COLORS.walls] {
+            if color == COLORS.walls && map.walls.is_empty() {
+                continue;
+            }
             assert!(preview.pixels.contains(&color), "{name}: {color:?}");
         }
     }

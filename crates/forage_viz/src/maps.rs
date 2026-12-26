@@ -6,13 +6,17 @@ use forage_core::Map;
 use thiserror::Error;
 
 /// Maps embedded in the binary, by name (the file name in `maps/` without extension).
-pub const BUNDLED: [(&str, &str); 3] = [
+pub const BUNDLED: [(&str, &str); 4] = [
     (
         "double_bridge",
         include_str!("../../../maps/double_bridge.toml"),
     ),
     ("maze", include_str!("../../../maps/maze.toml")),
     ("open_field", include_str!("../../../maps/open_field.toml")),
+    (
+        "two_sources",
+        include_str!("../../../maps/two_sources.toml"),
+    ),
 ];
 
 /// Why a map could not be loaded.

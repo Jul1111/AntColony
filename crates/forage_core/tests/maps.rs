@@ -69,6 +69,7 @@ fn edited_map_round_trips_through_toml() {
         position: Vec2::new(100.0, 50.0),
         radius: 10.0,
         amount: 77,
+        sugar: 1.0,
     })
     .unwrap();
     sim.apply(Edit::MoveNest {

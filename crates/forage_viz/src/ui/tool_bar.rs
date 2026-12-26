@@ -105,6 +105,8 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
                         }
                         EditTool::Food => {
                             ui.separator();
+                            // Three sliders: narrower, to fit in small windows.
+                            ui.spacing_mut().slider_width *= 0.7;
                             ui.label("Radius");
                             ui.add(
                                 egui::Slider::new(
@@ -120,6 +122,19 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
                                     sliders.food_amount.range(),
                                 )
                                 .logarithmic(true),
+                            );
+                            ui.label("Sugar");
+                            ui.add(
+                                egui::Slider::new(
+                                    &mut editor.food_sugar,
+                                    sliders.food_sugar.range(),
+                                )
+                                .logarithmic(true)
+                                .max_decimals(2)
+                                .suffix(" M"),
+                            )
+                            .on_hover_text(
+                                "Moles of sugar per litre. Ants mark trails to rich food more.",
                             );
                         }
                         EditTool::Nest => {}

@@ -31,6 +31,10 @@ pub struct AntParams {
     pub path_error: f32,
     /// Share of the trips on which an ant explores instead of following trails, 0 to 1.
     pub ignore_trail: f32,
+    /// U-turns per second of an ant on a faint trail that leads the wrong way.
+    pub u_turn_rate: f32,
+    /// Seconds during which an ant keeps to its new way after a U-turn.
+    pub u_turn_time: f32,
     /// Seconds a searching ant wanders before heading home empty-handed.
     pub give_up_time: f32,
 }
@@ -74,6 +78,8 @@ impl AntParams {
         if !(0.0..=1.0).contains(&self.ignore_trail) {
             return Err(ForageError::param("ants.ignore_trail", "must be in [0, 1]"));
         }
+        non_negative("ants.u_turn_rate", self.u_turn_rate)?;
+        non_negative("ants.u_turn_time", self.u_turn_time)?;
         positive("ants.give_up_time", self.give_up_time)
     }
 }
@@ -82,8 +88,29 @@ impl AntParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PheromoneParams {
-    /// Trail level added to a cell by an ant with food walking across it.
+    /// Trail level added to a cell by an ant leaving a rich and far food source, the
+    /// most an ant lays; the parameters below lower it.
     pub deposit: f32,
+    /// How much more ants lay for rich food than for poor food (0.43: 43 % more).
+    pub sugar_effect: f32,
+    /// Sugar content of poor food, in moles per litre.
+    pub poor_sugar: f32,
+    /// Sugar content of rich food, in moles per litre.
+    pub rich_sugar: f32,
+    /// How many times more an ant lays at the start of its trip than at its end.
+    pub start_ratio: f32,
+    /// How many times more it lays for food `far` from the nest than `near` it.
+    pub far_ratio: f32,
+    /// Distance of near food, in millimetres.
+    pub near: f32,
+    /// Distance of far food, in millimetres.
+    pub far: f32,
+    /// What ants going back to known food lay, relative to ants bringing some home.
+    pub outbound: f32,
+    /// Share of the trips on which an ant lays nothing.
+    pub silent_share: f32,
+    /// Trail level at which ants lay, and turn back, half as much as on a new trail.
+    pub crowding: f32,
     /// Trail level below which ants hardly perceive it.
     pub threshold: f32,
     /// Mean lifetime of a trail, in seconds: without new marks, `e^(−1)` (37 %)
@@ -94,9 +121,58 @@ pub struct PheromoneParams {
 }
 
 impl PheromoneParams {
+    /// How rich food is, from 0 (`poor_sugar` or less) to 1 (`rich_sugar` or more).
+    /// It follows the logarithm of the `sugar` content.
+    pub fn richness(&self, sugar: f32) -> f32 {
+        let scale = (self.rich_sugar / self.poor_sugar).ln();
+        ((sugar / self.poor_sugar).ln() / scale).clamp(0.0, 1.0)
+    }
+
+    /// Effect of the `sugar` content of the food on trail laying, 1 for rich food.
+    pub fn sugar_factor(&self, sugar: f32) -> f32 {
+        (1.0 + self.sugar_effect * self.richness(sugar)) / (1.0 + self.sugar_effect)
+    }
+
+    /// Effect of the `distance` between the food and the nest, 1 for `far` and more.
+    pub fn distance_factor(&self, distance: f32) -> f32 {
+        let power = self.far_ratio.ln() / (self.far / self.near).ln();
+        (distance.clamp(self.near, self.far) / self.far).powf(power)
+    }
+
     /// Checks every value.
     pub fn validate(&self) -> ForageResult<()> {
         non_negative("pheromones.deposit", self.deposit)?;
+        non_negative("pheromones.sugar_effect", self.sugar_effect)?;
+        positive("pheromones.poor_sugar", self.poor_sugar)?;
+        positive("pheromones.near", self.near)?;
+        positive("pheromones.crowding", self.crowding)?;
+        non_negative("pheromones.outbound", self.outbound)?;
+        for (name, value, least) in [
+            ("pheromones.start_ratio", self.start_ratio, 1.0),
+            ("pheromones.far_ratio", self.far_ratio, 1.0),
+        ] {
+            if !(value.is_finite() && value >= least) {
+                return Err(ForageError::param(name, "must be at least 1"));
+            }
+        }
+        if !(self.rich_sugar.is_finite() && self.rich_sugar > self.poor_sugar) {
+            return Err(ForageError::param(
+                "pheromones.rich_sugar",
+                "must be greater than poor_sugar",
+            ));
+        }
+        if !(self.far.is_finite() && self.far > self.near) {
+            return Err(ForageError::param(
+                "pheromones.far",
+                "must be greater than near",
+            ));
+        }
+        if !(0.0..=1.0).contains(&self.silent_share) {
+            return Err(ForageError::param(
+                "pheromones.silent_share",
+                "must be in [0, 1]",
+            ));
+        }
         positive("pheromones.threshold", self.threshold)?;
         positive("pheromones.lifetime", self.lifetime)?;
         non_negative("pheromones.diffusion", self.diffusion)

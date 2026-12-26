@@ -64,6 +64,9 @@ pub(super) fn update(
     let mut shapes = Shapes::default();
     let food = LinearRgba::from(Color::from(palette.palette.food));
     for source in &sim.world().food {
+        let richness = sim.params().pheromones.richness(source.sugar);
+        let opacity = render.poor_food_opacity.lerp(1.0, richness);
+        let food = food.with_alpha(food.alpha * opacity);
         draw_food(&mut shapes, source, food, &render, palette.baked_glow(), t);
     }
     let nest = LinearRgba::from(Color::from(palette.palette.nest));
@@ -83,6 +86,11 @@ pub(super) fn update(
     mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, shapes.colors);
 }
 
+/// `color` at `opacity` times its own.
+fn faded(color: LinearRgba, opacity: f32) -> LinearRgba {
+    color.with_alpha(color.alpha * opacity)
+}
+
 /// Appends one food source.
 pub fn draw_food(
     shapes: &mut Shapes,
@@ -98,18 +106,18 @@ pub fn draw_food(
     shapes.halo(
         center,
         source.radius * 1.6,
-        color.with_alpha(0.25 * glow * (0.4 + ratio)),
+        faded(color, 0.25 * glow * (0.4 + ratio)),
     );
     let cells = honeycomb(source.radius, size);
     let shown = (cells.len() as f32 * ratio).ceil() as usize;
     for (i, cell) in cells.iter().take(shown).enumerate() {
         let pulse = 0.55 + 0.45 * (t * render.pulse_speed + i as f32 * 1.7).sin();
         let corners = hexagon(center + *cell, size * 0.86, 0.0);
-        shapes.polygon(&corners, color.with_alpha(0.2 + 0.35 * pulse));
-        shapes.outline(&corners, size * 0.16, color.with_alpha(0.7 + 0.3 * pulse));
+        shapes.polygon(&corners, faded(color, 0.2 + 0.35 * pulse));
+        shapes.outline(&corners, size * 0.16, faded(color, 0.7 + 0.3 * pulse));
     }
     let ring = source.radius + size * 1.4;
-    shapes.ring(center, ring, size * 0.45, color.with_alpha(0.2));
+    shapes.ring(center, ring, size * 0.45, faded(color, 0.2));
     shapes.arc(center, ring, FRAC_PI_2, -ratio * TAU, size * 0.55, color);
 }
 

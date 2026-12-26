@@ -10,6 +10,7 @@ fn state(tool: EditTool) -> EditorState {
         brush_radius: 10.0,
         food_radius: 20.0,
         food_amount: 500,
+        food_sugar: 1.0,
     }
 }
 
@@ -63,7 +64,8 @@ fn food_and_nest_act_once_per_press() {
         vec![Edit::AddFood {
             position: p,
             radius: 20.0,
-            amount: 500
+            amount: 500,
+            sugar: 1.0,
         }]
     );
     assert!(edits_for(&state(EditTool::Food), Button::Primary, p, Some(Vec2::ZERO)).is_empty());

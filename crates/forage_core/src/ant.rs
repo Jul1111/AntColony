@@ -40,6 +40,15 @@ pub(crate) struct Search {
     pub radius: f32,
 }
 
+/// A food source an ant drank from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KnownFood {
+    /// Its sugar content, in moles per litre.
+    pub sugar: f32,
+    /// Its distance to the nest, as the ant believes.
+    pub distance: f32,
+}
+
 /// An ant walking in the world.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ant {
@@ -56,6 +65,12 @@ pub struct Ant {
     pub home: Vec2,
     /// This trip, the ant explores instead of following trails.
     pub ignores_trail: bool,
+    /// Source of its last load, forgotten when the ant gives up searching.
+    pub food: Option<KnownFood>,
+    /// This trip, the ant lays no trail.
+    pub silent: bool,
+    /// Seconds during which it still goes on the way it turned back to.
+    pub(crate) turned_back: f32,
     pub(crate) detour: Option<Detour>,
     pub(crate) search: Option<Search>,
     /// Position and heading before the last step.
@@ -72,6 +87,9 @@ impl Ant {
             elapsed: 0.0,
             home: nest - position,
             ignores_trail: false,
+            food: None,
+            silent: false,
+            turned_back: 0.0,
             detour: None,
             search: None,
             previous: (position, heading),
@@ -119,6 +137,7 @@ impl Ant {
     pub(crate) fn start(&mut self, state: AntState) {
         self.state = state;
         self.elapsed = 0.0;
+        self.turned_back = 0.0;
         self.detour = None;
         self.search = None;
     }

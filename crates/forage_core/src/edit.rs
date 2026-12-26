@@ -28,6 +28,8 @@ pub enum Edit {
         radius: f32,
         /// Units of food.
         amount: u32,
+        /// Sugar content, in moles per litre.
+        sugar: f32,
     },
     /// Removes the food source containing `position`, if any.
     RemoveFood {

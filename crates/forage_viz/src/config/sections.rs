@@ -180,6 +180,16 @@ pub struct Sliders {
     pub food_radius: Bounds<f32>,
     /// Units in a new food source.
     pub food_amount: Bounds<u32>,
+    /// `editor.food_sugar`.
+    pub food_sugar: Bounds<f32>,
+    /// `ants.u_turn_rate`.
+    pub u_turn_rate: Bounds<f32>,
+    /// `pheromones.sugar_effect`.
+    pub sugar_effect: Bounds<f32>,
+    /// `pheromones.silent_share`.
+    pub silent_share: Bounds<f32>,
+    /// `pheromones.crowding`.
+    pub crowding: Bounds<f32>,
 }
 
 impl Sliders {
@@ -198,6 +208,11 @@ impl Sliders {
             ("give_up_time", self.give_up_time),
             ("deposit", self.deposit),
             ("threshold", self.threshold),
+            ("food_sugar", self.food_sugar),
+            ("u_turn_rate", self.u_turn_rate),
+            ("sugar_effect", self.sugar_effect),
+            ("silent_share", self.silent_share),
+            ("crowding", self.crowding),
             ("lifetime", self.lifetime),
             ("diffusion", self.diffusion),
             ("brush_radius", self.brush_radius),
@@ -332,6 +347,8 @@ pub struct RenderConfig {
     pub homing_opacity: f32,
     /// Trail level drawn 63 % opaque; stronger trails get closer to full color.
     pub pheromone_intensity: f32,
+    /// Opacity of poor food; rich food is opaque.
+    pub poor_food_opacity: f32,
     /// Bloom and vignette on, at startup (the drawer can switch them off).
     pub effects: bool,
     /// Bloom strength at full glow.
@@ -389,6 +406,8 @@ pub struct EditorConfig {
     pub food_radius: f32,
     /// Units in a new food source.
     pub food_amount: u32,
+    /// Sugar content of new food sources, in moles per litre.
+    pub food_sugar: f32,
     /// Growth of the brush per wheel line: each line multiplies its radius by `1 + brush_step`.
     pub brush_step: f32,
     /// Opacity of the brush preview, 0 to 1.

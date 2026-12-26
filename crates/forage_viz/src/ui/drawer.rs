@@ -209,6 +209,13 @@ fn parameters(
     );
     changed |= slider(
         ui,
+        &mut ants.u_turn_rate,
+        sliders.u_turn_rate,
+        "U-turns /s",
+        "How often an ant turns back on a faint trail that leads the wrong way.",
+    );
+    changed |= slider(
+        ui,
         &mut ants.give_up_time,
         sliders.give_up_time,
         "give up after s",
@@ -221,7 +228,28 @@ fn parameters(
         &mut pheromones.deposit,
         sliders.deposit,
         "deposit",
-        "Trail left by one ant bringing food home.",
+        "Most trail an ant adds: when it leaves rich and far food.",
+    );
+    changed |= slider(
+        ui,
+        &mut pheromones.sugar_effect,
+        sliders.sugar_effect,
+        "sugar effect",
+        "How much more ants mark for rich food than for poor food. Measured: 0.43, that is 43 % more.",
+    );
+    changed |= slider(
+        ui,
+        &mut pheromones.silent_share,
+        sliders.silent_share,
+        "silent trips",
+        "Share of the trips on which an ant marks nothing.",
+    );
+    changed |= slider(
+        ui,
+        &mut pheromones.crowding,
+        sliders.crowding,
+        "crowding",
+        "Trail level at which ants mark, and turn back, half as much as on a new trail.",
     );
     changed |= slider(
         ui,

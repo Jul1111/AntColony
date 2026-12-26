@@ -583,3 +583,38 @@ Format: `D-<number> — <title>` · date · status.
     their route yet.
 - **Alternatives:** keeping both models behind a setting (two models to maintain); a perfect
   memory of the nest (no search, unlike real ants).
+
+## D-35 — Variable trail laying and U-turns
+2026-12-26 · Accepted · Completes D-34
+
+- **Decision:**
+  - **Sugar content.** Each food source has one, in moles per litre (`sugar`, 1 when a map
+    leaves it out). Ants lay 43 % more for rich food (1 M) than for poor food (0.1 M).
+  - **Place.** An ant lays 22 times more at the start of its trip than at its end, and
+    4 times more for food at 1 m from the nest than at 20 cm.
+  - **Both ways.** Ants following a trail back to food they know mark it too (0.41 of what
+    ants coming home lay), most beside the nest. Exploring ants mark nothing.
+  - **Existing trails.** The stronger the trail, the less an ant adds (`crowding`).
+  - **Silent trips.** On 30 % of the trips, an ant marks nothing.
+  - **U-turns.** On a trail that leads away from where it wants to go, an ant may turn back,
+    more often on a faint trail, and keeps to its new way for 1.5 s. Never beside a wall.
+  - New map "Two sources": one rich, one poor, at the same distance.
+- **Why:** measured on *Lasius niger*: sugar
+  ([Beckers et al., 1993](https://www.doi.org/10.1007/BF01240531)); place, distance, existing
+  trails and silent ants (14 to 70 %)
+  ([Czaczkes et al., 2024](https://epub.uni-regensburg.de/59034/1/s00040-024-00995-y.pdf));
+  marks on the way out
+  ([Jones et al., preprint](https://www.biorxiv.org/content/10.1101/473579v1.full));
+  U-turns matter more than marks in the choice of the short path
+  ([Beckers et al., 1992](https://agris.fao.org/search/en/records/65dfc4d40f3e94b9e5dc267e)).
+- **Known limits:**
+  - **The rich source does not win.** It gets 50 % of the trips with 2,000 ants and 53 % with
+    300 (10 runs each). Even with 11 times more marks for rich food, it gets 56 % and 68 %.
+    The likely cause is the response of ants, proportional to the contrast between trails,
+    which amplifies differences little. To be studied with step 4.
+  - In the maze, U-turns lower the food delivered in 30 minutes by 9 % (8 runs).
+  - No source found gives the frequency of U-turns: `u_turn_rate`, `u_turn_time`, `crowding`
+    and `deposit` are set by hand. The shape of the decrease between the measured points
+    is an assumption too.
+- **Alternatives:** raising `sugar_effect` until the rich source wins (contradicts the
+  measurements).

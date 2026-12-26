@@ -23,10 +23,13 @@
 //!     ants: AntParams {
 //!         count: 50, spawn_per_second: 50.0, speed: 25.0, turn_rate_deg: 340.0,
 //!         compass_rate_deg: 100.0, wander_deg: 30.0, sensor_angle_deg: 45.0,
-//!         sensor_distance: 10.0, path_error: 10.0, ignore_trail: 0.13, give_up_time: 60.0,
+//!         sensor_distance: 10.0, path_error: 10.0, ignore_trail: 0.13, u_turn_rate: 0.5,
+//!         u_turn_time: 1.5, give_up_time: 60.0,
 //!     },
 //!     pheromones: PheromoneParams {
-//!         deposit: 1.0, threshold: 0.5, lifetime: 2820.0, diffusion: 0.0,
+//!         deposit: 3.0, sugar_effect: 0.43, poor_sugar: 0.1, rich_sugar: 1.0,
+//!         start_ratio: 22.0, far_ratio: 4.0, near: 200.0, far: 1000.0, outbound: 0.41,
+//!         silent_share: 0.3, crowding: 30.0, threshold: 0.5, lifetime: 2820.0, diffusion: 0.0,
 //!     },
 //! };
 //! let mut sim = Simulation::new(map, 4.0, params, Some(7)).unwrap();
@@ -47,8 +50,8 @@ pub mod pheromone;
 pub mod simulation;
 pub mod world;
 
-pub use ant::{Ant, AntState};
-pub use behavior::trail_response;
+pub use ant::{Ant, AntState, KnownFood};
+pub use behavior::{trail_response, u_turn_rate};
 pub use edit::Edit;
 pub use error::{ForageError, ForageResult};
 pub use glam::Vec2;
