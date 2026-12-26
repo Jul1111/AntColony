@@ -7,7 +7,7 @@ use crate::error::{positive, ForageError, ForageResult};
 use crate::grid::Grid;
 use crate::world::{FoodSource, Nest, World};
 
-/// A wall shape, in world units.
+/// A wall shape, in millimetres.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Shape {
@@ -39,7 +39,7 @@ pub enum Shape {
     /// Each row lists run lengths alternating free and wall cells, starting with
     /// free: `[12, 5, 3]` is 12 free, 5 wall, 3 free. The first row is the top one.
     Cells {
-        /// Side of a cell, in world units.
+        /// Side of a cell, in millimetres.
         cell_size: f32,
         /// Run lengths of each row, top row first.
         rows: Vec<Vec<u32>>,
@@ -153,9 +153,9 @@ pub struct FoodSpec {
 pub struct Map {
     /// Display name.
     pub name: String,
-    /// World width, in world units.
+    /// World width, in millimetres.
     pub width: f32,
-    /// World height, in world units.
+    /// World height, in millimetres.
     pub height: f32,
     /// The nest.
     pub nest: NestSpec,

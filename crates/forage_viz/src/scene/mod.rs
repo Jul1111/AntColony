@@ -1,6 +1,6 @@
 //! Draws the simulation: pheromone and wall textures, nest, food sources and ants.
 //!
-//! Everything is placed in world units (origin at the bottom-left corner of the
+//! Everything is placed in millimetres (origin at the bottom-left corner of the
 //! map, y up); the camera frames the world in the whole window, under the HUD.
 
 mod ant_atlas;

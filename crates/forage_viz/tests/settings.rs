@@ -83,7 +83,7 @@ fn choices_come_back_and_can_be_reset() {
     app.world_mut().write_message(ResetSettings);
     app.update();
     app.update();
-    assert_eq!(speed(&app), 1.0);
+    assert_eq!(speed(&app), 10.0);
     quit(app);
     assert_eq!(Settings::load(&file).unwrap(), Settings::default());
 }
@@ -94,7 +94,7 @@ fn out_of_range_values_are_clamped() {
     std::fs::write(&file, "glow = 7.0\nspeed = 1000.0\nbrush_radius = nan\n").unwrap();
     let app = session(&file);
     assert_eq!(app.world().resource::<ActivePalette>().glow, 1.0);
-    assert_eq!(speed(&app), 8.0);
+    assert_eq!(speed(&app), 120.0);
     assert_eq!(app.world().resource::<EditorState>().brush_radius, 12.0);
 }
 

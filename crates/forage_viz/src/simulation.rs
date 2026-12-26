@@ -5,6 +5,8 @@
 //!
 //! Other plugins never change the simulation directly: they send [`SimCommand`]s.
 
+use std::time::Duration;
+
 use bevy::prelude::*;
 use forage_core::{Edit, ForageParams, Map, Simulation};
 
@@ -92,10 +94,17 @@ impl Plugin for SimulationPlugin {
 }
 
 fn apply_start_settings(config: Res<SimulationConfig>, mut time: ResMut<Time<Virtual>>) {
-    time.set_relative_speed_f64(config.speed);
+    set_speed(&mut time, &config, config.speed);
     if config.start_paused {
         time.pause();
     }
+}
+
+/// Bevy caps the simulated time of a frame after applying the speed: the cap
+/// follows the speed, or fast speeds would never be reached.
+fn set_speed(time: &mut Time<Virtual>, config: &SimulationConfig, speed: f64) {
+    time.set_relative_speed_f64(speed);
+    time.set_max_delta(Duration::from_secs_f64(config.max_frame_time * speed));
 }
 
 /// What applying a command can send.
@@ -132,7 +141,7 @@ fn apply_commands(
                 let text = format!("New seed: {}", sim.seed());
                 out.notifications.write(Notification::info(text));
             }
-            SimCommand::SetSpeed(speed) => time.set_relative_speed_f64(*speed),
+            SimCommand::SetSpeed(speed) => set_speed(&mut time, &config, *speed),
             SimCommand::SetParams(params) => {
                 if let Err(error) = sim.set_params(params.clone()) {
                     let text = format!("Parameters rejected: {error}");

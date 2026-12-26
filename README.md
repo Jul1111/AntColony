@@ -39,6 +39,9 @@ cargo run --release -p forage_viz -- --config my.toml  # custom config (or ACO_C
 
 A custom file only needs the values it changes; the others come from `config/default.toml`.
 
+Distances are in millimetres and times in seconds, with values measured on the black garden ant
+(*Lasius niger*) where available. The simulation starts 10 times faster than real life.
+
 Press `F1` for the list of controls (set in `[keys]`). Every behaviour parameter can be changed
 live from the drawer (`Tab`). Palettes saved from its Look page go to `[theme] user_palettes`;
 the look, speed and tool of the last session are kept in `[settings] file`.

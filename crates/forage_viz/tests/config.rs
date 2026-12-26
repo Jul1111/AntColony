@@ -49,7 +49,7 @@ fn missing_file_reports_its_path() {
 
 #[test]
 fn simulation_parameters_are_validated() {
-    let text = with("speed = 60.0", "speed = -1.0");
+    let text = with("speed = 25.0", "speed = -1.0");
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("ants.speed"), "{error}");
 }
@@ -71,7 +71,7 @@ fn theme_values_are_bounded() {
 
 #[test]
 fn slider_bounds_must_be_ordered() {
-    let text = with("decay_time = [1.0, 120.0]", "decay_time = [120.0, 1.0]");
+    let text = with("decay_time = [1.0, 300.0]", "decay_time = [300.0, 1.0]");
     let error = parse(&text).unwrap_err();
     assert!(
         error.to_string().contains("ui.sliders.decay_time"),
@@ -81,7 +81,7 @@ fn slider_bounds_must_be_ordered() {
 
 #[test]
 fn initial_speed_must_fit_the_slider() {
-    let text = with("speed = 1.0 ", "speed = 50.0 ");
+    let text = with("speed = 10.0 ", "speed = 500.0 ");
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("simulation.speed"), "{error}");
 }
@@ -145,7 +145,7 @@ fn vignette_intensity_is_bounded() {
 
 #[test]
 fn speed_presets_stay_within_the_slider() {
-    let text = with("speed_presets = [0.5,", "speed_presets = [0.1,");
+    let text = with("speed_presets = [1.0,", "speed_presets = [0.1,");
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("ui.speed_presets"), "{error}");
 }
@@ -183,4 +183,14 @@ fn palettes_are_added_or_replaced_by_name() {
     assert_eq!(theme.palettes.len(), default.palettes.len() + 1);
     assert_ne!(theme.palettes[0], default.palettes[0]);
     assert!(theme.find_palette("Mine").is_some());
+}
+
+#[test]
+fn old_evaporation_key_points_to_the_lifetime() {
+    let error = parse("[pheromones]\nevaporation = 0.05\n").unwrap_err();
+    let text = error.to_string();
+    assert!(
+        text.contains("evaporation") && text.contains("lifetime"),
+        "{text}"
+    );
 }

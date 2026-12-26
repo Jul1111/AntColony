@@ -9,6 +9,7 @@ mod drawer;
 mod look;
 mod maps_page;
 mod menus;
+mod scale_bar;
 mod style;
 mod toasts;
 mod tool_bar;
@@ -130,7 +131,12 @@ fn apply_style(
     Ok(())
 }
 
-fn draw_hud(mut contexts: EguiContexts, data: HudData, mut out: HudOutput) -> Result {
+fn draw_hud(
+    mut contexts: EguiContexts,
+    data: HudData,
+    mut out: HudOutput,
+    camera: Query<&Projection, With<Camera2d>>,
+) -> Result {
     let ctx = contexts.ctx_mut()?.clone();
     if !style::fonts_ready(&ctx) {
         return Ok(());
@@ -147,6 +153,10 @@ fn draw_hud(mut contexts: EguiContexts, data: HudData, mut out: HudOutput) -> Re
         let tools = tool_bar::show(&ctx, &data, &mut out);
         drawer::show(&ctx, top, tools, &data, &mut out);
         toasts_bottom = toasts::bottom_beside(&data, tools).min(toasts_bottom);
+        if let Ok(Projection::Orthographic(view)) = camera.single() {
+            let top = scale_bar::show(&ctx, toasts_bottom, view.scale, &data);
+            toasts_bottom = top - data.config.hud_margin;
+        }
     }
     menus::show(&ctx, &data, &mut out);
     toasts::show(&ctx, toasts_bottom, &data);

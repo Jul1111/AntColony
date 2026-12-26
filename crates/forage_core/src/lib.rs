@@ -5,6 +5,8 @@
 //! Deposits fade with the time since the ant left its last source, so trails on
 //! short paths end up stronger and the colony converges on them.
 //!
+//! Distances are in millimetres and times in seconds.
+//!
 //! The crate has no GUI dependency and is deterministic for a given seed.
 //!
 //! ```
@@ -23,7 +25,7 @@
 //!         wander_deg: 90.0, sensor_angle_deg: 35.0, sensor_distance: 8.0,
 //!         bounce_spread_deg: 45.0, give_up_time: 60.0,
 //!     },
-//!     pheromones: PheromoneParams { deposit: 1.0, decay_time: 20.0, evaporation: 0.05, diffusion: 0.0 },
+//!     pheromones: PheromoneParams { deposit: 1.0, decay_time: 20.0, lifetime: 20.0, diffusion: 0.0 },
 //! };
 //! let mut sim = Simulation::new(map, 4.0, params, Some(7)).unwrap();
 //! for _ in 0..60 {

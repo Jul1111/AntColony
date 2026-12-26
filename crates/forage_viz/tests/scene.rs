@@ -231,19 +231,19 @@ mod sprites {
     #[test]
     fn walk_frames_cycle_and_differ_between_ants() {
         let frames: Vec<usize> = (0..60)
-            .map(|i| walk_frame(f64::from(i) * 0.01, 20.0, 2.5, 0))
+            .map(|i| walk_frame(f64::from(i) * 0.08, 0))
             .collect();
         assert!(frames.iter().all(|&f| f < FRAMES));
         assert!(
             (0..FRAMES).all(|f| frames.contains(&f)),
             "every frame is used"
         );
-        let at_start: Vec<usize> = (0..12).map(|i| walk_frame(0.0, 20.0, 2.5, i)).collect();
+        let at_start: Vec<usize> = (0..12).map(|i| walk_frame(0.0, i)).collect();
         assert!(
             at_start.windows(2).any(|w| w[0] != w[1]),
             "ants are out of step"
         );
-        assert_eq!(walk_frame(3.0, 20.0, 2.5, 4), walk_frame(3.0, 20.0, 2.5, 4));
+        assert_eq!(walk_frame(3.0, 4), walk_frame(4.0, 4), "whole cycles");
     }
 
     #[test]

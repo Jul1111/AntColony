@@ -2,6 +2,7 @@
 
 use glam::Vec2;
 
+use crate::behavior::wrap_angle;
 use crate::pheromone::Pheromone;
 
 /// What an ant is doing.
@@ -37,7 +38,7 @@ impl AntState {
 /// An ant walking in the world.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ant {
-    /// Position, in world units.
+    /// Position, in millimetres.
     pub position: Vec2,
     /// Heading, in radians (0 = +x, counter-clockwise).
     pub heading: f32,
@@ -45,6 +46,8 @@ pub struct Ant {
     pub state: AntState,
     /// Seconds since the ant last left the nest or a food source.
     pub elapsed: f32,
+    /// Position and heading before the last step.
+    pub(crate) previous: (Vec2, f32),
 }
 
 impl Ant {
@@ -55,7 +58,19 @@ impl Ant {
             heading,
             state: AntState::Searching,
             elapsed: 0.0,
+            previous: (position, heading),
         }
+    }
+
+    /// Position and heading at `fraction` of the last step (0 before it, 1 after
+    /// it), to draw smooth moves between two steps. Turns the shorter way.
+    pub fn pose_at(&self, fraction: f32) -> (Vec2, f32) {
+        let (position, heading) = self.previous;
+        let turn = wrap_angle(self.heading - heading);
+        (
+            position.lerp(self.position, fraction),
+            heading + turn * fraction,
+        )
     }
 
     /// Unit vector of the heading.

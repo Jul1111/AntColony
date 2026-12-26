@@ -511,3 +511,37 @@ Format: `D-<number> — <title>` · date · status.
   map are simpler than inverse edits, and small (one wall grid per step).
 - **Alternatives:** storing inverse edits; including pheromones in undo; writing every
   setting (later configuration changes would be hidden).
+
+## D-33 — Real units and faster time
+2026-12-26 · Accepted
+
+- **Decision:**
+  - The target species is the black garden ant, *Lasius niger*. This is the first of the
+    steps that bring the simulation closer to real ants.
+  - **One world unit is one millimetre.** Maps are unchanged: the double bridge is
+    80 × 50 cm, the size of a laboratory setup.
+  - **Default parameters:**
+    - Walking speed 25 mm/s: *L. niger* averages 23.5 to 26 mm/s in an open arena
+      ([2026 study](https://epub.uni-regensburg.de/79499/1/s00040-026-01106-9.pdf)).
+    - Trail lifetime 47 min: value of Beckers et al. (1993), read in
+      [Forster et al. (2014)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4204274/), not in the
+      original paper. `[pheromones] lifetime`, in seconds, replaces the `evaporation` rate.
+    - Sensor distance 10 mm: measured on Argentine ants
+      ([Perna et al., 2012](https://arxiv.org/abs/1201.5827)).
+    - Spawn rate, turn rate, wander, give-up time and mark decay are only slowed down like
+      the walking speed (÷ 2.4). They are provisional.
+  - **Time:** 20 steps per simulated second instead of 60, speeds ×1 to ×120, ×10 at
+    startup. Ants are drawn between their last two steps, so they still move smoothly.
+  - Bevy caps the simulated time of a frame *after* applying the speed (0.25 s by default,
+    which would limit ×60 to ×15 at 60 frames per second). The cap is now
+    `[simulation] max_frame_time` × speed.
+  - Legs are drawn at `[render] max_gait_rate` cycles per real second at most.
+  - The HUD shows units, the time as `h:mm:ss` and a scale bar.
+- **Why:** parameters in real units can be compared with published measurements. Real trails
+  last much longer than a walk, so experiments need a faster clock.
+- **Known limits, for the next steps:**
+  - The home trail hardly fades any more and covers the map.
+  - Ants keep going to an exhausted source, and circle there.
+  - The effect of `wander_deg` depends on the number of steps per second.
+- **Alternatives:** a configurable scale (one more setting, no use yet); longer steps when
+  the simulation is sped up (results would depend on the speed).

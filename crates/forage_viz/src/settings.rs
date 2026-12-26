@@ -32,7 +32,7 @@ pub struct Settings {
     pub speed: Option<f64>,
     /// Editing tool.
     pub tool: Option<EditTool>,
-    /// Brush radius, in world units.
+    /// Brush radius, in millimetres.
     pub brush_radius: Option<f32>,
     /// Palette, with its colors: it may be an edited one that was never saved.
     pub palette: Option<Palette>,

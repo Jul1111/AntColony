@@ -18,6 +18,7 @@ pub mod settings;
 pub mod simulation;
 pub mod stats;
 pub mod ui;
+pub mod units;
 pub mod view;
 pub mod window;
 

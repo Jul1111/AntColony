@@ -44,7 +44,7 @@ impl<T> Grid<T> {
         self.height
     }
 
-    /// Side of a cell, in world units.
+    /// Side of a cell, in millimetres.
     pub fn cell_size(&self) -> f32 {
         self.cell_size
     }

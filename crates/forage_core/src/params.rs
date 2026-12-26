@@ -12,7 +12,7 @@ pub struct AntParams {
     pub count: usize,
     /// Ants leaving the nest per second until `count` is reached.
     pub spawn_per_second: f32,
-    /// Walking speed, in world units per second.
+    /// Walking speed, in millimetres per second.
     pub speed: f32,
     /// Maximum steering toward the strongest sensor, in degrees per second.
     pub turn_rate_deg: f32,
@@ -20,7 +20,7 @@ pub struct AntParams {
     pub wander_deg: f32,
     /// Angle between the front sensor and each side sensor, in degrees.
     pub sensor_angle_deg: f32,
-    /// Distance from the ant to its sensors, in world units.
+    /// Distance from the ant to its sensors, in millimetres.
     pub sensor_distance: f32,
     /// Random spread on each side of a U-turn after hitting a wall, in degrees.
     pub bounce_spread_deg: f32,
@@ -80,8 +80,9 @@ pub struct PheromoneParams {
     pub deposit: f32,
     /// Mark decay: `deposit × e^(−t / decay_time)`, `t` in seconds since the last source.
     pub decay_time: f32,
-    /// Evaporation rate, per second (`τ ← τ·e^(−evaporation·dt)`).
-    pub evaporation: f32,
+    /// Mean lifetime of a trail, in seconds: without new marks, `e^(−1)` (37 %)
+    /// of it is left after this time.
+    pub lifetime: f32,
     /// Diffusion rate toward neighbouring cells, per second (0 disables it).
     pub diffusion: f32,
 }
@@ -91,7 +92,7 @@ impl PheromoneParams {
     pub fn validate(&self) -> ForageResult<()> {
         non_negative("pheromones.deposit", self.deposit)?;
         positive("pheromones.decay_time", self.decay_time)?;
-        non_negative("pheromones.evaporation", self.evaporation)?;
+        positive("pheromones.lifetime", self.lifetime)?;
         non_negative("pheromones.diffusion", self.diffusion)
     }
 

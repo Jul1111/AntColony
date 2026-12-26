@@ -75,7 +75,7 @@ fn tile(
             .collect(),
     );
     let texture = ctx.load_texture(&entry.label, image, egui::TextureOptions::LINEAR);
-    Some((texture, format!("{} × {}", map.width, map.height)))
+    Some((texture, crate::units::size(map.width, map.height)))
 }
 
 /// Draws the page. A click on a tile plays its map.
