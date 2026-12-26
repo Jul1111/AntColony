@@ -37,10 +37,11 @@ cargo run --release -p forage_viz                      # embedded config/default
 cargo run --release -p forage_viz -- --config my.toml  # custom config (or ACO_CONFIG=my.toml)
 ```
 
-Shortcuts (set in `[keys]`): `Space` pause / resume, `→` step one tick while paused, `R` reset,
-`F` frame the whole map, `Tab` open / close the drawer,
-`Esc` pause menu. Every behaviour parameter can be changed
-live from the drawer. Palettes saved from its Look page go to `[theme] user_palettes`.
+A custom file only needs the values it changes; the others come from `config/default.toml`.
+
+Press `F1` for the list of controls (set in `[keys]`). Every behaviour parameter can be changed
+live from the drawer (`Tab`). Palettes saved from its Look page go to `[theme] user_palettes`;
+the look, speed and tool of the last session are kept in `[settings] file`.
 
 ## Credits
 

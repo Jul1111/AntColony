@@ -149,3 +149,38 @@ fn speed_presets_stay_within_the_slider() {
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("ui.speed_presets"), "{error}");
 }
+
+#[test]
+fn partial_file_is_completed_with_the_defaults() {
+    let config = parse("[ants]\nspeed = 42.0\n[ui.style]\ntext_size = 18.0\n").unwrap();
+    let default = AppConfig::embedded().unwrap();
+    assert_eq!(config.ants.speed, 42.0);
+    assert_eq!(config.ants.count, default.ants.count);
+    assert_eq!(config.ui.style.text_size, 18.0);
+    assert_eq!(config.keys, default.keys);
+    assert_eq!(parse("").unwrap(), default);
+}
+
+#[test]
+fn typo_in_a_partial_file_is_rejected() {
+    let error = parse("[ants]\nspede = 42.0\n").unwrap_err();
+    assert!(error.to_string().contains("spede"), "{error}");
+}
+
+#[test]
+fn palettes_are_added_or_replaced_by_name() {
+    let default = AppConfig::embedded().unwrap().theme;
+    let block = |name: &str| {
+        let colors: String = ["home", "food", "walls", "nest", "ants", "accent", "tint"]
+            .map(|c| format!("{c} = \"#010203\"\n"))
+            .concat();
+        format!("[[theme.palettes]]\nname = \"{name}\"\n{colors}")
+    };
+    let first = &default.palettes[0].name;
+    let theme = parse(&format!("{}{}", block("Mine"), block(first)))
+        .unwrap()
+        .theme;
+    assert_eq!(theme.palettes.len(), default.palettes.len() + 1);
+    assert_ne!(theme.palettes[0], default.palettes[0]);
+    assert!(theme.find_palette("Mine").is_some());
+}

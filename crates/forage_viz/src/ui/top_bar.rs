@@ -7,6 +7,7 @@ use egui_phosphor::regular as icons;
 use super::style::{icon, panel_frame, strong};
 use super::{HudData, HudOutput};
 use crate::config::UiStyle;
+use crate::input::key_name;
 use crate::menu::MenuRequest;
 use crate::simulation::SimCommand;
 
@@ -19,6 +20,10 @@ fn clock(seconds: f64) -> String {
 /// Draws the bar; returns the vertical position of its bottom edge.
 pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
     let margin = data.config.hud_margin;
+    // Counter names are dropped when the window is too narrow for the whole bar.
+    let full_width_id = egui::Id::new("top_bar_full_width");
+    let full_width = ctx.data(|d| d.get_temp::<f32>(full_width_id));
+    let compact = full_width.is_some_and(|width| width > ctx.viewport_rect().width());
     let bar = egui::Area::new("top_bar".into())
         .anchor(egui::Align2::LEFT_TOP, egui::vec2(margin, margin))
         .show(ctx, |ui| {
@@ -31,14 +36,29 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                     ui,
                     data,
                     icons::HEXAGON,
-                    "Food",
+                    "Food delivered",
+                    (!compact).then_some("Food"),
                     stats.delivered.to_string(),
                 );
-                chip(ui, data, icons::BUG, "Ants", ants.to_string());
-                chip(ui, data, icons::CLOCK, "Time", clock(data.sim.time()));
+                chip(
+                    ui,
+                    data,
+                    icons::BUG,
+                    "Ants out of the nest",
+                    (!compact).then_some("Ants"),
+                    ants.to_string(),
+                );
+                chip(
+                    ui,
+                    data,
+                    icons::CLOCK,
+                    "Simulated time",
+                    (!compact).then_some("Time"),
+                    clock(data.sim.time()),
+                );
             });
         });
-    egui::Area::new("drawer_button".into())
+    let buttons = egui::Area::new("drawer_button".into())
         .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-margin, margin))
         .show(ctx, |ui| {
             panel_frame(ctx, &data.config.style).show(ui, |ui| {
@@ -46,7 +66,7 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                     let menu = icon(icons::LIST, &data.config.style);
                     if ui
                         .selectable_label(false, menu)
-                        .on_hover_text(format!("Menu ({:?})", data.keys.menu))
+                        .on_hover_text(format!("Menu ({})", key_name(data.keys.menu)))
                         .clicked()
                     {
                         out.menu.write(MenuRequest::Open);
@@ -54,7 +74,10 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                     let gear = icon(icons::GEAR, &data.config.style);
                     if ui
                         .selectable_label(out.hud.drawer_open, gear)
-                        .on_hover_text(format!("Settings and statistics ({:?})", data.keys.drawer))
+                        .on_hover_text(format!(
+                            "Settings and statistics ({})",
+                            key_name(data.keys.drawer)
+                        ))
                         .clicked()
                     {
                         out.hud.drawer_open = !out.hud.drawer_open;
@@ -62,6 +85,10 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                 });
             });
         });
+    if !compact {
+        let width = bar.response.rect.width() + buttons.response.rect.width() + 3.0 * margin;
+        ctx.data_mut(|d| d.insert_temp(full_width_id, width));
+    }
     bar.response.rect.bottom()
 }
 
@@ -76,13 +103,13 @@ fn controls(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
         };
         if ui
             .selectable_label(paused, icon(glyph, style))
-            .on_hover_text(format!("{action} ({:?})", keys.pause))
+            .on_hover_text(format!("{action} ({})", key_name(keys.pause)))
             .clicked()
         {
             out.commands.write(SimCommand::TogglePause);
         }
         let step = egui::Button::selectable(false, icon(icons::SKIP_FORWARD, style));
-        let hint = format!("Advance one step while paused ({:?})", keys.step);
+        let hint = format!("Advance one step while paused ({})", key_name(keys.step));
         if ui
             .add_enabled(paused, step)
             .on_hover_text(&hint)
@@ -119,16 +146,28 @@ fn icon_row_height(ui: &egui::Ui, icon_size: f32) -> f32 {
     ui.fonts_mut(|fonts| fonts.row_height(&font)) + 2.0 * ui.spacing().button_padding.y
 }
 
-/// A counter: icon, name and value.
-fn chip(ui: &mut egui::Ui, data: &HudData, glyph: &str, name: &str, value: String) {
+/// A counter: icon, name if there is room, and value.
+fn chip(
+    ui: &mut egui::Ui,
+    data: &HudData,
+    glyph: &str,
+    hint: &str,
+    name: Option<&str>,
+    value: String,
+) {
     let style = &data.config.style;
     let accent = ui.visuals().selection.stroke.color;
-    panel_frame(ui.ctx(), style).show(ui, |ui| {
-        ui.set_min_height(icon_row_height(ui, style.icon_size));
-        ui.label(icon(glyph, style).color(accent));
-        ui.label(name);
-        steady_value(ui, &value, style);
-    });
+    panel_frame(ui.ctx(), style)
+        .show(ui, |ui| {
+            ui.set_min_height(icon_row_height(ui, style.icon_size));
+            ui.label(icon(glyph, style).color(accent));
+            if let Some(name) = name {
+                ui.label(name);
+            }
+            steady_value(ui, &value, style);
+        })
+        .response
+        .on_hover_text(hint);
 }
 
 /// A number whose width depends only on its number of digits: Inter's digits

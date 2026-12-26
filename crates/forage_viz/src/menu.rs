@@ -32,6 +32,8 @@ pub enum Page {
     Maps,
     /// Palettes, background and glow.
     Look,
+    /// Mouse and keyboard controls.
+    Controls,
 }
 
 /// An action that drops the current map, edits included.
@@ -58,7 +60,7 @@ pub enum MenuRequest {
     Resume,
     /// Close the pause menu and restart the map, keeping its edits.
     Restart,
-    /// Show another page.
+    /// Show another page, opening the pause menu if needed.
     Show(Page),
     /// Leave the map, after a confirmation when it has unsaved edits.
     Leave(Leave),
@@ -112,7 +114,7 @@ impl Menu {
         }
         match (self.screen, self.page) {
             (Screen::Playing, _) => Some(MenuRequest::Open),
-            (_, Page::Maps | Page::Look) => Some(MenuRequest::Show(Page::Root)),
+            (_, Page::Maps | Page::Look | Page::Controls) => Some(MenuRequest::Show(Page::Root)),
             (Screen::Paused, Page::Root) => Some(MenuRequest::Resume),
             (Screen::Home, Page::Root) => None,
         }
@@ -163,12 +165,17 @@ fn menu_key(
     menu: Res<Menu>,
     mut requests: MessageWriter<MenuRequest>,
 ) {
-    // In the simulation, a text field of the drawer keeps the key.
-    if !keys.just_pressed(bindings.menu) || (captured.0 && !menu.is_open()) {
+    // In the simulation, a text field of the drawer keeps the keys.
+    if captured.0 && !menu.is_open() {
         return;
     }
-    if let Some(request) = menu.back() {
-        requests.write(request);
+    let reading_help = menu.is_open() && menu.page == Page::Controls;
+    if keys.just_pressed(bindings.menu) || (keys.just_pressed(bindings.help) && reading_help) {
+        if let Some(request) = menu.back() {
+            requests.write(request);
+        }
+    } else if keys.just_pressed(bindings.help) && menu.pending.is_none() {
+        requests.write(MenuRequest::Show(Page::Controls));
     }
 }
 
@@ -195,21 +202,17 @@ fn handle_requests(
                 out.commands.write(SimCommand::Reset);
                 play(&mut menu, &config, &mut out);
             }
-            MenuRequest::Open => {
-                if menu.screen == Screen::Playing {
-                    menu.was_paused = time.is_paused();
-                    menu.screen = Screen::Paused;
-                    menu.page = Page::Root;
-                    out.commands.write(SimCommand::SetPaused(true));
-                }
-            }
+            MenuRequest::Open => pause(&mut menu, &time, &mut out),
             MenuRequest::Resume => {
                 if menu.screen == Screen::Paused {
                     menu.screen = Screen::Playing;
                     out.commands.write(SimCommand::SetPaused(menu.was_paused));
                 }
             }
-            MenuRequest::Show(page) => menu.page = *page,
+            MenuRequest::Show(page) => {
+                pause(&mut menu, &time, &mut out);
+                menu.page = *page;
+            }
             MenuRequest::Leave(action) => {
                 if sim.has_unsaved_edits() {
                     menu.pending = Some(action.clone());
@@ -235,6 +238,16 @@ fn handle_requests(
         if let Some(action) = menu.pending.take() {
             leave(&mut menu, action, &mut out);
         }
+    }
+}
+
+/// Opens the pause menu over the simulation; does nothing in a menu.
+fn pause(menu: &mut Menu, time: &Time<Virtual>, out: &mut Outbox) {
+    if menu.screen == Screen::Playing {
+        menu.was_paused = time.is_paused();
+        menu.screen = Screen::Paused;
+        menu.page = Page::Root;
+        out.commands.write(SimCommand::SetPaused(true));
     }
 }
 

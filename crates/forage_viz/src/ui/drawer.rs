@@ -9,13 +9,15 @@ use forage_core::ForageParams;
 use super::style::{panel_frame, to_egui};
 use super::{look, DrawerTab, HudData, HudOutput};
 use crate::config::{Bounds, Palette, Sliders, UiConfig};
+use crate::input::key_name;
 use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest};
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
 
-/// Draws the drawer below `top`, sliding in from the right edge.
-pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &mut HudOutput) {
+/// Draws the drawer below `top`, sliding in from the right edge. It ends above the
+/// tool bar, which covers `tools`, when the window is too narrow for both.
+pub fn show(ctx: &egui::Context, top: f32, tools: egui::Rect, data: &HudData, out: &mut HudOutput) {
     let config = &data.config;
     let (margin, width) = (config.hud_margin, config.drawer_width);
     let open = ctx.animate_bool_with_time(
@@ -31,7 +33,12 @@ pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &mut HudOutput) 
     let window = ctx.viewport_rect();
     let shown = (width + margin) * open;
     let position = egui::pos2(window.right() - shown, top + margin);
-    let height = window.bottom() - margin - position.y;
+    let bottom = if window.right() - width - 2.0 * margin < tools.right() {
+        tools.top()
+    } else {
+        window.bottom()
+    };
+    let height = bottom - margin - position.y;
     egui::Area::new("drawer".into())
         .fixed_pos(position)
         // It starts outside of the window while sliding.
@@ -95,8 +102,8 @@ fn run(ui: &mut egui::Ui, data: &HudData, commands: &mut MessageWriter<SimComman
         if ui
             .button(format!("{} Reset", icons::ARROW_COUNTER_CLOCKWISE))
             .on_hover_text(format!(
-                "Restart with the same seed ({:?})",
-                data.keys.reset
+                "Restart with the same seed ({})",
+                key_name(data.keys.reset)
             ))
             .clicked()
         {
@@ -134,65 +141,93 @@ fn parameters(
     let ants = &mut params.ants;
     changed |= ui
         .add(egui::Slider::new(&mut ants.count, sliders.count.range()).text("count"))
+        .on_hover_text("Ants living in the colony. More ants keep trails stronger.")
         .changed();
     changed |= slider(
         ui,
         &mut ants.spawn_per_second,
         sliders.spawn_per_second,
         "spawn / s",
+        "Ants leaving the nest each second, until all are out.",
     );
-    changed |= slider(ui, &mut ants.speed, sliders.speed, "speed");
+    changed |= slider(
+        ui,
+        &mut ants.speed,
+        sliders.speed,
+        "speed",
+        "Walking speed, in world units per second.",
+    );
     changed |= slider(
         ui,
         &mut ants.turn_rate_deg,
         sliders.turn_rate_deg,
         "turn rate °/s",
+        "How sharply ants can turn. Low values give wide curves and lost trails.",
     );
-    changed |= slider(ui, &mut ants.wander_deg, sliders.wander_deg, "wander °/s");
+    changed |= slider(
+        ui,
+        &mut ants.wander_deg,
+        sliders.wander_deg,
+        "wander °/s",
+        "Random turning. More of it explores better but follows trails less well.",
+    );
     changed |= slider(
         ui,
         &mut ants.sensor_angle_deg,
         sliders.sensor_angle_deg,
         "sensor angle °",
+        "Angle between the front sensor and the side ones. Wider finds trails, narrower follows them.",
     );
     changed |= slider(
         ui,
         &mut ants.sensor_distance,
         sliders.sensor_distance,
         "sensor distance",
+        "How far ahead ants smell pheromones.",
     );
     changed |= slider(
         ui,
         &mut ants.bounce_spread_deg,
         sliders.bounce_spread_deg,
         "bounce spread °",
+        "Randomness of the direction taken after hitting a wall.",
     );
     changed |= slider(
         ui,
         &mut ants.give_up_time,
         sliders.give_up_time,
         "give up after s",
+        "An ant that finds nothing for this long walks back to the nest.",
     );
     ui.heading("Pheromones");
     let pheromones = &mut params.pheromones;
-    changed |= slider(ui, &mut pheromones.deposit, sliders.deposit, "deposit");
+    changed |= slider(
+        ui,
+        &mut pheromones.deposit,
+        sliders.deposit,
+        "deposit",
+        "Strength of the mark an ant lays right after leaving the nest or the food.",
+    );
     changed |= slider(
         ui,
         &mut pheromones.decay_time,
         sliders.decay_time,
         "decay time s",
+        "How fast an ant's marks weaken as it gets away from the nest or the food. Short trips end up with stronger trails.",
     );
     changed |= slider(
         ui,
         &mut pheromones.evaporation,
         sliders.evaporation,
         "evaporation / s",
+        "Share of the pheromones lost each second. High values forget old trails quickly.",
     );
     changed |= slider(
         ui,
         &mut pheromones.diffusion,
         sliders.diffusion,
         "diffusion / s",
+        "How fast pheromones spread to the cells around, making trails wider and fainter.",
     );
     if ui
         .add_enabled(sim.params() != defaults, egui::Button::new("Defaults"))
@@ -206,9 +241,10 @@ fn parameters(
     }
 }
 
-/// A labelled slider; true when the value changed.
-fn slider(ui: &mut egui::Ui, value: &mut f32, bounds: Bounds<f32>, text: &str) -> bool {
+/// A labelled slider explained by `hint`; true when the value changed.
+fn slider(ui: &mut egui::Ui, value: &mut f32, bounds: Bounds<f32>, text: &str, hint: &str) -> bool {
     ui.add(egui::Slider::new(value, bounds.range()).text(text))
+        .on_hover_text(hint)
         .changed()
 }
 

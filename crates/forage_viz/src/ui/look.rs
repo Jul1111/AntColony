@@ -10,6 +10,7 @@ use crate::notify::Notification;
 use crate::palettes;
 use crate::palettes_plugin::PaletteRequest;
 use crate::scene::ActivePalette;
+use crate::settings::ResetSettings;
 
 /// Draws the page. The active palette is only written when a value changes, so
 /// the scene redraws its textures only then.
@@ -28,6 +29,17 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     ui.checkbox(&mut out.layers.food, "Food trail");
     if next != *out.palette {
         *out.palette = next;
+    }
+    ui.separator();
+    if ui
+        .button(format!("{} Reset settings", icons::ARROW_COUNTER_CLOCKWISE))
+        .on_hover_text(
+            "Forget the remembered palette, look, speed, tool and brush size, \
+             and use the configuration again",
+        )
+        .clicked()
+    {
+        out.reset_settings.write(ResetSettings);
     }
 }
 

@@ -20,12 +20,13 @@ impl Sim {
     /// Builds the simulation described by the configuration (map, grid, parameters, seed).
     pub fn from_config(config: &AppConfig) -> Result<Self, StartupError> {
         let map = maps::load(&config.simulation.map)?;
-        let simulation = Simulation::new(
+        let mut simulation = Simulation::new(
             map,
             config.world.cell_size,
             config.forage_params(),
             config.simulation.seed,
         )?;
+        simulation.set_undo_depth(config.editor.undo_steps);
         Ok(Self(simulation))
     }
 }
@@ -49,6 +50,12 @@ pub enum SimCommand {
     SetParams(ForageParams),
     /// Change the world (walls, food, nest, pheromones).
     Edit(Edit),
+    /// The next edits are undone together (sent when a mouse button goes down).
+    BeginUndoStep,
+    /// Undo the last step of map edits.
+    Undo,
+    /// Apply the last undone step again.
+    Redo,
     /// The edited map was written to a file.
     MarkSaved,
     /// Drop every edit and restart from the original map.
@@ -137,12 +144,20 @@ fn apply_commands(
                     out.notifications.write(Notification::error(error));
                 }
             }
+            SimCommand::BeginUndoStep => sim.begin_undo_step(),
+            SimCommand::Undo => {
+                sim.undo();
+            }
+            SimCommand::Redo => {
+                sim.redo();
+            }
             SimCommand::MarkSaved => sim.mark_saved(),
             SimCommand::RevertMap => sim.revert_map(),
             SimCommand::LoadMap(map) => {
                 let params = sim.params().clone();
                 match Simulation::new(map.clone(), world.cell_size, params, config.seed) {
-                    Ok(simulation) => {
+                    Ok(mut simulation) => {
+                        simulation.set_undo_depth(sim.undo_depth());
                         sim.0 = simulation;
                         out.changed.write(MapChanged);
                     }

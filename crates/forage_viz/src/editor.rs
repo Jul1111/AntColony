@@ -2,11 +2,14 @@
 //!
 //! The editor turns clicks into [`SimCommand::Edit`]s; the simulation plugin applies them.
 
+use bevy::input::keyboard::{Key, KeyboardInput};
+use bevy::input::mouse::MouseWheel;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use forage_core::{Edit, Vec2};
 
-use crate::config::{EditTool, EditorConfig};
+use crate::config::{CameraConfig, EditTool, EditorConfig, KeysConfig, Theme, UiConfig};
+use crate::input::{wheel_lines, KeyboardCaptured};
 use crate::scene::ActivePalette;
 use crate::simulation::{Sim, SimCommand};
 use crate::view::ViewDrag;
@@ -105,7 +108,8 @@ pub fn edits_for(
 
 /// Mouse editing on the scene, with a preview of the brush under the cursor.
 ///
-/// Requires the `EditorConfig` and [`ActivePalette`] resources.
+/// Requires the `EditorConfig`, `KeysConfig`, `CameraConfig`, `UiConfig`, `Theme` and
+/// [`ActivePalette`] resources.
 pub struct EditorPlugin;
 
 impl Plugin for EditorPlugin {
@@ -117,7 +121,15 @@ impl Plugin for EditorPlugin {
         app.insert_resource(EditorState::from(config))
             .init_resource::<PointerCaptured>()
             .init_resource::<ViewDrag>()
-            .add_systems(Update, (edit_with_mouse, draw_preview));
+            .init_resource::<KeyboardCaptured>()
+            .add_systems(Startup, spawn_preview)
+            .add_systems(
+                Update,
+                (
+                    (select_tool, resize_brush, edit_with_mouse, draw_preview).chain(),
+                    undo_keys,
+                ),
+            );
     }
 }
 
@@ -141,6 +153,16 @@ fn cursor_world(window: &Window, camera: &Camera, transform: &GlobalTransform) -
     camera.viewport_to_world_2d(transform, cursor).ok()
 }
 
+fn pressed_button(mouse: &ButtonInput<MouseButton>) -> Option<Button> {
+    if mouse.pressed(MouseButton::Left) {
+        Some(Button::Primary)
+    } else if mouse.pressed(MouseButton::Right) {
+        Some(Button::Secondary)
+    } else {
+        None
+    }
+}
+
 fn edit_with_mouse(
     window: Single<&Window, With<PrimaryWindow>>,
     camera: Single<(&Camera, &GlobalTransform)>,
@@ -155,11 +177,7 @@ fn edit_with_mouse(
         *last = None;
         return;
     }
-    let button = if mouse.pressed(MouseButton::Left) {
-        Button::Primary
-    } else if mouse.pressed(MouseButton::Right) {
-        Button::Secondary
-    } else {
+    let Some(button) = pressed_button(&mouse) else {
         *last = None;
         return;
     };
@@ -173,36 +191,203 @@ fn edit_with_mouse(
     let Some(point) = cursor_world(&window, camera, transform) else {
         return;
     };
+    if last.is_none() {
+        commands.write(SimCommand::BeginUndoStep);
+    }
     for edit in edits_for(&state, button, point, *last) {
         commands.write(SimCommand::Edit(edit));
     }
     *last = Some(point);
 }
 
+/// Whether the preview warns: the button held erases, or the tool cannot be used here.
+pub fn preview_warns(tool: EditTool, button: Option<Button>, blocked: bool) -> bool {
+    match tool {
+        EditTool::Walls => button == Some(Button::Secondary),
+        EditTool::Food => blocked || button == Some(Button::Secondary),
+        EditTool::Nest => blocked,
+        EditTool::Pheromones => button.is_some(),
+    }
+}
+
+/// Disc under the cursor; an outline is drawn around it with gizmos.
+#[derive(Component)]
+struct BrushPreview;
+
+/// In front of the scene.
+const PREVIEW_LAYER: f32 = 10.0;
+
+fn spawn_preview(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+) {
+    commands.spawn((
+        BrushPreview,
+        Mesh2d(meshes.add(Circle::new(1.0))),
+        MeshMaterial2d(materials.add(Color::NONE)),
+        Visibility::Hidden,
+    ));
+}
+
+/// Settings and state that decide how the preview looks.
+#[derive(bevy::ecs::system::SystemParam)]
+struct PreviewLook<'w> {
+    state: Res<'w, EditorState>,
+    config: Res<'w, EditorConfig>,
+    palette: Res<'w, ActivePalette>,
+    theme: Res<'w, Theme>,
+    sim: Res<'w, Sim>,
+}
+
+impl PreviewLook<'_> {
+    fn radius(&self) -> f32 {
+        match self.state.tool {
+            EditTool::Walls | EditTool::Pheromones => self.state.brush_radius,
+            EditTool::Food => self.state.food_radius,
+            EditTool::Nest => self.sim.world().nest.radius,
+        }
+    }
+
+    fn color(&self, button: Option<Button>, point: Vec2) -> Color {
+        let palette = &self.palette.palette;
+        if preview_warns(self.state.tool, button, self.sim.world().is_blocked(point)) {
+            return self.theme.error.into();
+        }
+        match self.state.tool {
+            EditTool::Walls => palette.walls,
+            EditTool::Food => palette.food,
+            EditTool::Nest => palette.nest,
+            EditTool::Pheromones => palette.home,
+        }
+        .into()
+    }
+}
+
 fn draw_preview(
     window: Single<&Window, With<PrimaryWindow>>,
     camera: Single<(&Camera, &GlobalTransform)>,
+    mouse: Res<ButtonInput<MouseButton>>,
     pointer: PointerFree,
-    state: Res<EditorState>,
-    sim: Res<Sim>,
-    palette: Res<ActivePalette>,
-    mut gizmos: Gizmos,
+    look: PreviewLook,
+    disc: Single<
+        (
+            &mut Transform,
+            &mut Visibility,
+            &MeshMaterial2d<ColorMaterial>,
+        ),
+        With<BrushPreview>,
+    >,
+    mut drawing: (ResMut<Assets<ColorMaterial>>, Gizmos),
 ) {
-    if pointer.captured.0 || pointer.dragging_view() {
+    let (mut place, mut visibility, material) = disc.into_inner();
+    let (camera, transform) = *camera;
+    let point = cursor_world(&window, camera, transform)
+        .filter(|_| !pointer.captured.0 && !pointer.dragging_view());
+    let Some(point) = point else {
+        visibility.set_if_neq(Visibility::Hidden);
+        return;
+    };
+    let radius = look.radius();
+    let color = look.color(pressed_button(&mouse), point);
+    visibility.set_if_neq(Visibility::Visible);
+    *place = Transform::from_translation(point.extend(PREVIEW_LAYER))
+        .with_scale(Vec3::new(radius, radius, 1.0));
+    let (materials, gizmos) = &mut drawing;
+    let fill = color.with_alpha(look.config.preview_opacity);
+    // Only written when it changes: a write uploads the material again.
+    if materials.get(material).is_some_and(|m| m.color != fill) {
+        if let Some(mut material) = materials.get_mut(material) {
+            material.color = fill;
+        }
+    }
+    gizmos.circle_2d(Isometry2d::from_translation(point), radius, color);
+}
+
+/// Keys selecting a tool.
+fn select_tool(
+    keys: Res<ButtonInput<KeyCode>>,
+    bindings: Res<KeysConfig>,
+    captured: Res<KeyboardCaptured>,
+    mut state: ResMut<EditorState>,
+) {
+    if captured.0 {
         return;
     }
-    let (camera, transform) = *camera;
-    let Some(point) = cursor_world(&window, camera, transform) else {
+    for (key, tool) in [
+        (bindings.tool_walls, EditTool::Walls),
+        (bindings.tool_food, EditTool::Food),
+        (bindings.tool_nest, EditTool::Nest),
+        (bindings.tool_pheromones, EditTool::Pheromones),
+    ] {
+        if keys.just_pressed(key) {
+            state.tool = tool;
+        }
+    }
+}
+
+/// Cmd or Ctrl with the undo character; Shift redoes. Holding the keys repeats.
+fn undo_keys(
+    mut typed: MessageReader<KeyboardInput>,
+    keys: Res<ButtonInput<KeyCode>>,
+    bindings: Res<KeysConfig>,
+    captured: Res<KeyboardCaptured>,
+    mut commands: MessageWriter<SimCommand>,
+) {
+    let command = keys.any_pressed([
+        KeyCode::SuperLeft,
+        KeyCode::SuperRight,
+        KeyCode::ControlLeft,
+        KeyCode::ControlRight,
+    ]);
+    let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+    let undo = bindings.undo.to_lowercase().to_string();
+    for input in typed.read() {
+        let Key::Character(character) = &input.logical_key else {
+            continue;
+        };
+        if !command || captured.0 || !input.state.is_pressed() || character.to_lowercase() != undo {
+            continue;
+        }
+        commands.write(if shift {
+            SimCommand::Redo
+        } else {
+            SimCommand::Undo
+        });
+    }
+}
+
+/// Settings of the brush resizing.
+#[derive(bevy::ecs::system::SystemParam)]
+struct ResizeSettings<'w> {
+    bindings: Res<'w, KeysConfig>,
+    config: Res<'w, EditorConfig>,
+    camera: Res<'w, CameraConfig>,
+    ui: Res<'w, UiConfig>,
+}
+
+/// The wheel resizes the brush, or the next food source, while its key is held.
+fn resize_brush(
+    mut wheel: MessageReader<MouseWheel>,
+    keys: Res<ButtonInput<KeyCode>>,
+    pointer: Res<PointerCaptured>,
+    settings: ResizeSettings,
+    mut state: ResMut<EditorState>,
+) {
+    // Systems such as macOS turn the wheel sideways while Shift is held.
+    let lines: f32 = wheel
+        .read()
+        .map(|w| wheel_lines(w, settings.camera.pixels_per_line).element_sum())
+        .sum();
+    if lines == 0.0 || pointer.0 || !keys.pressed(settings.bindings.brush_size) {
         return;
+    }
+    let factor = (1.0 + settings.config.brush_step).powf(lines);
+    let sliders = &settings.ui.sliders;
+    let (radius, bounds) = match state.tool {
+        EditTool::Walls | EditTool::Pheromones => (&mut state.brush_radius, sliders.brush_radius),
+        EditTool::Food => (&mut state.food_radius, sliders.food_radius),
+        EditTool::Nest => return,
     };
-    let radius = match state.tool {
-        EditTool::Walls | EditTool::Pheromones => state.brush_radius,
-        EditTool::Food => state.food_radius,
-        EditTool::Nest => sim.world().nest.radius,
-    };
-    gizmos.circle_2d(
-        Isometry2d::from_translation(point),
-        radius,
-        Color::from(palette.palette.accent),
-    );
+    *radius = (*radius * factor).clamp(bounds.min, bounds.max);
 }

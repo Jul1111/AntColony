@@ -58,3 +58,19 @@ fn step_and_reset_keys_send_their_command() {
         assert_eq!(sent.drain().collect::<Vec<_>>(), [expected]);
     }
 }
+
+#[test]
+fn key_names_are_short() {
+    let names = [
+        (KeyCode::KeyR, "R"),
+        (KeyCode::Digit1, "1"),
+        (KeyCode::ArrowRight, "Right arrow"),
+        (KeyCode::ShiftLeft, "Shift"),
+        (KeyCode::Escape, "Esc"),
+        (KeyCode::F1, "F1"),
+        (KeyCode::Space, "Space"),
+    ];
+    for (key, name) in names {
+        assert_eq!(forage_viz::input::key_name(key), name);
+    }
+}

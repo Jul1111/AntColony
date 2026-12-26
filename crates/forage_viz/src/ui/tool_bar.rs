@@ -4,9 +4,12 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
+use super::controls::undo_keys;
 use super::style::{icon, panel_frame};
 use super::{HudData, HudOutput};
 use crate::config::EditTool;
+use crate::input::key_name;
+use crate::simulation::SimCommand;
 
 /// Icon, name and mouse buttons of a tool.
 fn describe(tool: EditTool) -> (&'static str, &'static str, &'static str) {
@@ -30,8 +33,8 @@ fn describe(tool: EditTool) -> (&'static str, &'static str, &'static str) {
     }
 }
 
-/// Draws the tool bar.
-pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
+/// Draws the tool bar; returns the area it covers.
+pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::Rect {
     let (style, sliders) = (&data.config.style, &data.config.sliders);
     let editor = &mut out.editor;
     egui::Area::new("tool_bar".into())
@@ -49,12 +52,43 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
                         EditTool::Pheromones,
                     ] {
                         let (glyph, name, hint) = describe(tool);
+                        let key = key_name(match tool {
+                            EditTool::Walls => data.keys.tool_walls,
+                            EditTool::Food => data.keys.tool_food,
+                            EditTool::Nest => data.keys.tool_nest,
+                            EditTool::Pheromones => data.keys.tool_pheromones,
+                        });
                         if ui
                             .selectable_label(editor.tool == tool, icon(glyph, style))
-                            .on_hover_text(format!("{name}\n{hint}"))
+                            .on_hover_text(format!("{name} ({key})\n{hint}"))
                             .clicked()
                         {
                             editor.tool = tool;
+                        }
+                    }
+                    ui.separator();
+                    for (glyph, hint, enabled, command) in [
+                        (
+                            icons::ARROW_U_UP_LEFT,
+                            format!("Undo ({})", undo_keys(&data.keys, false)),
+                            data.sim.can_undo(),
+                            SimCommand::Undo,
+                        ),
+                        (
+                            icons::ARROW_U_UP_RIGHT,
+                            format!("Redo ({})", undo_keys(&data.keys, true)),
+                            data.sim.can_redo(),
+                            SimCommand::Redo,
+                        ),
+                    ] {
+                        let button = egui::Button::selectable(false, icon(glyph, style));
+                        if ui
+                            .add_enabled(enabled, button)
+                            .on_hover_text(&hint)
+                            .on_disabled_hover_text(&hint)
+                            .clicked()
+                        {
+                            out.commands.write(command);
                         }
                     }
                     match editor.tool {
@@ -86,5 +120,7 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
                     }
                 });
             });
-        });
+        })
+        .response
+        .rect
 }

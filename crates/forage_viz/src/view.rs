@@ -8,13 +8,13 @@
 //! window; the scene turns it into a camera transform (see `scene::fit_world`).
 
 use bevy::input::gestures::PinchGesture;
-use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
+use bevy::input::mouse::MouseWheel;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use crate::config::{CameraConfig, KeysConfig};
 use crate::editor::PointerCaptured;
-use crate::input::KeyboardCaptured;
+use crate::input::{wheel_lines, KeyboardCaptured};
 use crate::simulation::{MapChanged, Sim};
 
 /// What the camera shows: `zoom` (1 frames the whole map) and `center`, the
@@ -147,19 +147,19 @@ fn zoom(
     mut pinch: MessageReader<PinchGesture>,
     window: Single<&Window, With<PrimaryWindow>>,
     camera: Single<(&Camera, &GlobalTransform)>,
+    keys: Res<ButtonInput<KeyCode>>,
     settings: ViewSettings,
     mut view: ResMut<CameraView>,
 ) {
     let config = &settings.config;
     let lines: f32 = wheel
         .read()
-        .map(|w| match w.unit {
-            MouseScrollUnit::Line => w.y,
-            MouseScrollUnit::Pixel => w.y / config.pixels_per_line,
-        })
+        .map(|w| wheel_lines(w, config.pixels_per_line).y)
         .sum();
     let pinched: f32 = pinch.read().map(|p| p.0).sum();
-    if settings.pointer.0 || (lines == 0.0 && pinched == 0.0) {
+    // With this key held, the wheel resizes the editor's brush.
+    let resizing_brush = keys.pressed(settings.bindings.brush_size);
+    if resizing_brush || settings.pointer.0 || (lines == 0.0 && pinched == 0.0) {
         return;
     }
     let factor = (1.0 + config.zoom_step).powf(lines) * (1.0 + pinched);

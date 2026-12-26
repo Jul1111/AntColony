@@ -1,5 +1,7 @@
 //! The simulation: world, ants and pheromone fields advanced in fixed steps.
 
+use std::collections::VecDeque;
+
 use glam::Vec2;
 use rand::{RngExt, SeedableRng};
 
@@ -37,8 +39,15 @@ pub struct Simulation {
     params: ForageParams,
     /// The world [`Simulation::reset`] restarts from: the map plus every edit.
     base: World,
-    /// `base` changed since the map was loaded, reverted or saved.
-    unsaved_edits: bool,
+    /// `base` as it was when the map was loaded, reverted or saved.
+    saved: World,
+    /// Earlier versions of `base`, latest last, at most `undo_depth`.
+    undo: VecDeque<World>,
+    /// Undone versions of `base`, next one to restore last.
+    redo: Vec<World>,
+    undo_depth: usize,
+    /// The next edit belongs to the current undo step.
+    in_undo_step: bool,
     world: World,
     walls_revision: u64,
     ants: Vec<Ant>,
@@ -72,7 +81,11 @@ impl Simulation {
             seed,
             params,
             base: world.clone(),
-            unsaved_edits: false,
+            saved: world.clone(),
+            undo: VecDeque::new(),
+            redo: Vec::new(),
+            undo_depth: usize::MAX,
+            in_undo_step: false,
             world,
             walls_revision: 0,
             ants: Vec::new(),
@@ -104,14 +117,30 @@ impl Simulation {
             .map
             .build(self.cell_size)
             .expect("the map was valid at construction");
-        self.unsaved_edits = false;
+        self.saved = self.base.clone();
+        self.undo.clear();
+        self.redo.clear();
         self.walls_revision += 1;
         self.reset();
     }
 
     /// Applies an edit to the running world and to the world [`Simulation::reset`]
-    /// restarts from.
+    /// restarts from. It joins the current undo step, see [`Simulation::begin_undo_step`].
     pub fn apply(&mut self, edit: Edit) -> ForageResult<()> {
+        let before = self.base.clone();
+        self.apply_to_worlds(edit)?;
+        if self.base != before {
+            if !self.in_undo_step {
+                self.undo.push_back(before);
+                self.trim_undo();
+                self.in_undo_step = true;
+            }
+            self.redo.clear();
+        }
+        Ok(())
+    }
+
+    fn apply_to_worlds(&mut self, edit: Edit) -> ForageResult<()> {
         match edit {
             Edit::PaintWalls { center, radius } | Edit::EraseWalls { center, radius } => {
                 let wall = matches!(edit, Edit::PaintWalls { .. });
@@ -121,7 +150,6 @@ impl Simulation {
                 if changed.is_empty() {
                     return Ok(());
                 }
-                self.unsaved_edits = true;
                 self.walls_revision += 1;
                 if wall {
                     self.home.clear_cells(&changed);
@@ -151,7 +179,6 @@ impl Simulation {
                 };
                 self.world.food.push(source.clone());
                 self.base.food.push(source);
-                self.unsaved_edits = true;
             }
             Edit::RemoveFood { position } => {
                 if let Some(index) = self.world.food_source_at(position) {
@@ -159,7 +186,6 @@ impl Simulation {
                 }
                 if let Some(index) = self.base.food_source_at(position) {
                     self.base.food.remove(index);
-                    self.unsaved_edits = true;
                 }
             }
             Edit::MoveNest { position } => {
@@ -170,7 +196,6 @@ impl Simulation {
                 }
                 self.world.nest.position = position;
                 self.base.nest.position = position;
-                self.unsaved_edits = true;
             }
             Edit::ErasePheromones { center, radius } => {
                 let cells = self.home.grid().cells_in_disc(center, radius);
@@ -179,6 +204,88 @@ impl Simulation {
             }
         }
         Ok(())
+    }
+
+    /// The next edits are undone together, separately from the earlier ones
+    /// (e.g. every stamp of one brush stroke).
+    pub fn begin_undo_step(&mut self) {
+        self.in_undo_step = false;
+    }
+
+    /// Keeps at most `depth` undo steps (no limit by default).
+    pub fn set_undo_depth(&mut self, depth: usize) {
+        self.undo_depth = depth;
+        self.trim_undo();
+    }
+
+    /// Undo steps kept at most.
+    pub fn undo_depth(&self) -> usize {
+        self.undo_depth
+    }
+
+    fn trim_undo(&mut self) {
+        while self.undo.len() > self.undo_depth {
+            self.undo.pop_front();
+        }
+    }
+
+    /// Whether [`Simulation::undo`] has something to undo.
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    /// Whether [`Simulation::redo`] has something to redo.
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    /// Undoes the last step of map edits, without restarting the simulation.
+    /// Returns false when there is none.
+    pub fn undo(&mut self) -> bool {
+        let Some(base) = self.undo.pop_back() else {
+            return false;
+        };
+        self.redo.push(self.base.clone());
+        self.restore(base);
+        true
+    }
+
+    /// Applies again the last undone step. Returns false when there is none.
+    pub fn redo(&mut self) -> bool {
+        let Some(base) = self.redo.pop() else {
+            return false;
+        };
+        self.undo.push_back(self.base.clone());
+        self.restore(base);
+        true
+    }
+
+    /// Makes `target` the edited map and brings the running world in line with it.
+    fn restore(&mut self, target: World) {
+        self.in_undo_step = false;
+        self.world.nest.position = target.nest.position;
+
+        // Sources present before and after keep what ants left of them; a source
+        // they emptied stays gone; a restored one comes back full.
+        let mut running = std::mem::take(&mut self.world.food);
+        let mut known = self.base.food.clone();
+        for source in &target.food {
+            let was_known = take_same(&mut known, source).is_some();
+            match take_same(&mut running, source) {
+                Some(partly_eaten) => self.world.food.push(partly_eaten),
+                None if was_known => {}
+                None => self.world.food.push(source.clone()),
+            }
+        }
+
+        let new_walls = self.world.replace_walls(target.walls());
+        if let Some(new_walls) = new_walls {
+            self.walls_revision += 1;
+            self.home.clear_cells(&new_walls);
+            self.food.clear_cells(&new_walls);
+            self.free_trapped_ants();
+        }
+        self.base = target;
     }
 
     /// Moves ants standing in a wall to the centre of the nearest free cell.
@@ -230,12 +337,12 @@ impl Simulation {
     /// Whether walls, food or the nest were edited since the map was loaded,
     /// reverted or saved ([`Simulation::mark_saved`]).
     pub fn has_unsaved_edits(&self) -> bool {
-        self.unsaved_edits
+        self.base != self.saved
     }
 
     /// Records that [`Simulation::edited_map`] was saved.
     pub fn mark_saved(&mut self) {
-        self.unsaved_edits = false;
+        self.saved = self.base.clone();
     }
 
     /// Incremented whenever walls change (edits, map revert): redraw them when it moves.
@@ -390,4 +497,13 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams) {
             }
         }
     }
+}
+
+/// Removes from `sources` the first one at the same place, of the same size and
+/// capacity as `wanted`, whatever it still holds.
+fn take_same(sources: &mut Vec<FoodSource>, wanted: &FoodSource) -> Option<FoodSource> {
+    let index = sources.iter().position(|s| {
+        s.position == wanted.position && s.radius == wanted.radius && s.capacity == wanted.capacity
+    })?;
+    Some(sources.remove(index))
 }

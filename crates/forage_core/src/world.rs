@@ -105,6 +105,24 @@ impl World {
         changed
     }
 
+    /// Replaces every wall by those of `walls`, a grid of the same size. Returns the
+    /// cells that became walls, or `None` when nothing changed.
+    pub(crate) fn replace_walls(&mut self, walls: &Grid<bool>) -> Option<Vec<(usize, usize)>> {
+        if self.walls == *walls {
+            return None;
+        }
+        let mut new_walls = Vec::new();
+        for y in 0..walls.height() {
+            for x in 0..walls.width() {
+                if *walls.get(x, y) && !self.walls.get(x, y) {
+                    new_walls.push((x, y));
+                }
+            }
+        }
+        self.walls.clone_from(walls);
+        Some(new_walls)
+    }
+
     /// Index of the food source containing `point`, empty or not.
     pub fn food_source_at(&self, point: Vec2) -> Option<usize> {
         self.food.iter().position(|source| source.contains(point))

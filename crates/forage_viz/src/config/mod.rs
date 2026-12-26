@@ -7,8 +7,8 @@ mod theme;
 pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
     Bounds, CameraConfig, EditTool, EditorConfig, EmptyMapConfig, KeysConfig, MapsConfig,
-    MenuConfig, RenderConfig, SimulationConfig, Sliders, Span, StatsConfig, UiConfig, UiStyle,
-    WindowConfig, WorldConfig,
+    MenuConfig, RenderConfig, SettingsConfig, SimulationConfig, Sliders, Span, StatsConfig,
+    UiConfig, UiStyle, WindowConfig, WorldConfig,
 };
 pub use theme::{HexColor, Palette, Theme};
 
@@ -90,6 +90,8 @@ pub struct AppConfig {
     pub stats: StatsConfig,
     /// `[editor]`.
     pub editor: EditorConfig,
+    /// `[settings]`.
+    pub settings: SettingsConfig,
     /// `[maps]`.
     pub maps: MapsConfig,
     /// `[world]`.
@@ -128,12 +130,16 @@ impl AppConfig {
         }
     }
 
-    /// Parses and validates TOML text.
+    /// Parses and validates TOML text. It only needs the values that differ from
+    /// the embedded default configuration, see [`merge`].
     pub fn parse(text: &str, origin: ConfigOrigin) -> Result<Self, ConfigError> {
-        let config: Self = toml::from_str(text).map_err(|source| ConfigError::Parse {
+        let parse_error = |source| ConfigError::Parse {
             origin: origin.clone(),
             source,
-        })?;
+        };
+        let mut merged: toml::Table = DEFAULT_CONFIG.parse().map_err(parse_error)?;
+        merge(&mut merged, text.parse().map_err(parse_error)?);
+        let config: Self = merged.try_into().map_err(parse_error)?;
         config
             .validate()
             .map_err(|reason| ConfigError::Invalid { origin, reason })?;
@@ -154,6 +160,10 @@ impl AppConfig {
         let positive = [
             ("window.width", self.window.width),
             ("window.height", self.window.height),
+            ("window.min_width", self.window.min_width),
+            ("window.min_height", self.window.min_height),
+            ("editor.brush_step", self.editor.brush_step),
+            ("settings.save_interval", self.settings.save_interval),
             ("ui.drawer_width", self.ui.drawer_width),
             ("ui.animation_time", self.ui.animation_time),
             ("ui.toast_duration", self.ui.toast_duration as f32),
@@ -249,6 +259,7 @@ impl AppConfig {
             return Err("render.ant_sprite_pixels must be a power of two, at least 16".into());
         }
         let unit = [
+            ("editor.preview_opacity", self.editor.preview_opacity),
             ("ui.menu.veil_opacity", self.ui.menu.veil_opacity),
             ("ui.style.panel_opacity", style.panel_opacity),
             ("render.bloom_threshold", render.bloom_threshold),
@@ -283,6 +294,37 @@ impl AppConfig {
             );
         }
         self.forage_params().validate().map_err(|e| e.to_string())
+    }
+}
+
+/// Writes the values of `over` into `base`, section by section.
+///
+/// Lists are replaced, except `[[theme.palettes]]`: a palette replaces the one of
+/// the same name, or is added to the list.
+fn merge(base: &mut toml::Table, over: toml::Table) {
+    use toml::Value::{Array, Table};
+    for (key, value) in over {
+        let is_palettes = key == "palettes";
+        match (base.entry(key), value) {
+            (toml::map::Entry::Occupied(mut slot), value) => match (slot.get_mut(), value) {
+                (Table(base), Table(over)) => merge(base, over),
+                (Array(base), Array(over)) if is_palettes => merge_palettes(base, over),
+                (slot, value) => *slot = value,
+            },
+            (toml::map::Entry::Vacant(slot), value) => {
+                slot.insert(value);
+            }
+        }
+    }
+}
+
+fn merge_palettes(base: &mut Vec<toml::Value>, over: Vec<toml::Value>) {
+    for palette in over {
+        let name = palette.get("name");
+        match base.iter_mut().find(|p| p.get("name") == name) {
+            Some(existing) => *existing = palette,
+            None => base.push(palette),
+        }
     }
 }
 
