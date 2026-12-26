@@ -2914,6 +2914,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "forage_bench"
+version = "0.1.0"
+dependencies = [
+ "forage_core",
+ "serde",
+ "thiserror 2.0.24",
+ "toml",
+]
+
+[[package]]
 name = "forage_core"
 version = "0.1.0"
 dependencies = [

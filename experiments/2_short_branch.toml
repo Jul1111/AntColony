@@ -1,0 +1,36 @@
+# Beckers et al., J. Theor. Biol. 1992: a short and a long branch.
+name = "Bridge with a short and a long branch"
+assumptions = "every length: only the abstract could be read. Branches of 21 and 43 cm, 10 mm wide, 500 ants, 60 minutes and the 2/3 limit are taken from the bridge with equal branches."
+runs = 12
+ants = 500
+minutes = 60.0
+count_from = 0.0
+step = 0.05
+cell_size = 2.0
+
+[arena]
+width = 520.0
+height = 400.0
+nest = { position = [60.0, 200.0], radius = 20.0 }
+food = [{ position = [460.0, 200.0], radius = 15.0, amount = 1000000, sugar = 1.0 }]
+open = [
+    { kind = "circle", center = [60.0, 200.0], radius = 35.0 },
+    { kind = "circle", center = [460.0, 200.0], radius = 30.0 },
+    { kind = "segment", from = [60.0, 200.0], to = [170.0, 200.0], width = 10.0 },
+    { kind = "segment", from = [350.0, 200.0], to = [460.0, 200.0], width = 10.0 },
+    { kind = "segment", from = [170.0, 200.0], to = [260.0, 252.0], width = 10.0 },
+    { kind = "segment", from = [260.0, 252.0], to = [350.0, 200.0], width = 10.0 },
+    { kind = "segment", from = [170.0, 200.0], to = [210.0, 40.0], width = 10.0 },
+    { kind = "segment", from = [210.0, 40.0], to = [310.0, 40.0], width = 10.0 },
+    { kind = "segment", from = [310.0, 40.0], to = [350.0, 200.0], width = 10.0 },
+]
+
+[count]
+kind = "crossings"
+first = [[260.0, 230.0], [260.0, 280.0]]
+second = [[260.0, 20.0], [260.0, 60.0]]
+
+[[checks]]
+published = "A large majority on the short branch"
+source = "https://agris.fao.org/search/en/records/65dfc4d40f3e94b9e5dc267e"
+expect = { kind = "first_side", share = 0.667, runs = "most" }

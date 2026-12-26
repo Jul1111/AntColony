@@ -618,3 +618,29 @@ Format: `D-<number> — <title>` · date · status.
     is an assumption too.
 - **Alternatives:** raising `sugar_effect` until the rich source wins (contradicts the
   measurements).
+
+## D-36 — Validation bench
+2026-12-26 · Accepted
+
+- **Decision:** `crates/forage_bench` replays published experiments without a window and
+  writes `docs/validation.md`: what was published, what the simulation gives, whether they
+  agree.
+  - Each experiment is a TOML file in `experiments/`: arena, duration, what to count,
+    published results with their source, and what had to be assumed.
+  - 12 runs each, with seeds 1 to 12. The report is the same whatever the number of threads.
+  - "One side is chosen" means over 2/3 of the traffic, the limit used by
+    [Dussutour et al., 2004](https://arxiv.org/pdf/cond-mat/0403142).
+  - Failures stay in the report. They do not make the command fail: they show what is left
+    to do.
+- **Why:** so far, parameters were judged by eye. The behaviour of ants does not change here:
+  measure first, correct next.
+- **First results:** the choice of a branch is reproduced, on equal and unequal branches.
+  The choice of a food source in the open is not, and there is far too much traffic.
+- **Correction to D-35:** it blamed the proportional response to trails for the rich source
+  not winning. In a draft, a steeper response (exponent 2) did not help, nor did leaving the
+  nest from its centre at random. What is left to test: the time ants spend drinking and in
+  the nest, recruitment, and a nest with a single entrance (step 5).
+- **Known limits:** publications mostly say "always" or "most", with few numbers. Some sizes
+  are assumed; each experiment tells which.
+- **Alternatives:** tests in `forage_core` (too slow, and a failure would block unrelated
+  work); running the bench inside the app (slower, and nothing to compare runs with).
