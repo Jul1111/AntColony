@@ -1,0 +1,40 @@
+# Dussutour et al., Nature 2004: a diamond-shaped bridge, 10 mm wide.
+name = "Bridge with two equal branches"
+assumptions = "branches of 21 cm at 30° from the axis, and the size of both ends (the text read gives no lengths). The rate is the top of the axis of a figure: 50 ants per minute on each branch."
+runs = 12
+ants = 500
+minutes = 60.0
+count_from = 0.0
+step = 0.05
+cell_size = 2.0
+
+[arena]
+width = 520.0
+height = 400.0
+nest = { position = [60.0, 200.0], radius = 20.0 }
+food = [{ position = [460.0, 200.0], radius = 15.0, amount = 1000000, sugar = 1.0 }]
+open = [
+    { kind = "circle", center = [60.0, 200.0], radius = 35.0 },
+    { kind = "circle", center = [460.0, 200.0], radius = 30.0 },
+    { kind = "segment", from = [60.0, 200.0], to = [170.0, 200.0], width = 10.0 },
+    { kind = "segment", from = [350.0, 200.0], to = [460.0, 200.0], width = 10.0 },
+    { kind = "segment", from = [170.0, 200.0], to = [260.0, 252.0], width = 10.0 },
+    { kind = "segment", from = [260.0, 252.0], to = [350.0, 200.0], width = 10.0 },
+    { kind = "segment", from = [170.0, 200.0], to = [260.0, 148.0], width = 10.0 },
+    { kind = "segment", from = [260.0, 148.0], to = [350.0, 200.0], width = 10.0 },
+]
+
+[count]
+kind = "crossings"
+first = [[260.0, 230.0], [260.0, 280.0]]
+second = [[260.0, 120.0], [260.0, 170.0]]
+
+[[checks]]
+published = "Most runs: over 2/3 of the traffic on one branch"
+source = "https://arxiv.org/pdf/cond-mat/0403142"
+expect = { kind = "one_side", share = 0.667, runs = "most" }
+
+[[checks]]
+published = "At most about 100 crossings per minute"
+source = "https://arxiv.org/pdf/cond-mat/0403142"
+expect = { kind = "rate", min = 1.0, max = 100.0 }

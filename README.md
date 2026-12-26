@@ -20,6 +20,7 @@ Reference: [Algorithme de colonies de fourmis (Wikipedia)](https://fr.wikipedia.
 |-------|------|
 | `crates/forage_core` | Pure foraging simulation: world, ants, pheromone fields, maps. No GUI dependency. |
 | `crates/forage_viz`  | Bevy application: config loading, rendering, UI. |
+| `crates/forage_bench` | Replays published experiments without a window and compares the results. |
 
 Predefined maps live in `maps/` (double bridge, maze, open field, two sources). Choose the starting map with
 `[simulation] map` in the configuration (a bundled name or a path to a `.toml` map), then switch
@@ -46,6 +47,18 @@ Distances are in millimetres and times in seconds, with values measured on the b
 Press `F1` for the list of controls (set in `[keys]`). Every behaviour parameter can be changed
 live from the drawer (`Tab`). Palettes saved from its Look page go to `[theme] user_palettes`;
 the look, speed and tool of the last session are kept in `[settings] file`.
+
+## Validation
+
+```sh
+cargo run --release -p forage_bench                                  # every experiment
+cargo run --release -p forage_bench -- --only bridge --runs 4        # a quick look
+cargo run --release -p forage_bench -- --report docs/validation.md   # update the report
+```
+
+The bench replays published experiments on *Lasius niger* and tells which results the simulation
+reproduces: see [`docs/validation.md`](docs/validation.md). Each experiment is a TOML file in
+`experiments/`, with its source. `--config my.toml` tries other parameters.
 
 ## Credits
 

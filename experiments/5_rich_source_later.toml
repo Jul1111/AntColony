@@ -1,0 +1,31 @@
+# Beckers et al. 1990, reported by Deneubourg et al. 1994: a rich source added later.
+name = "Poor source first, rich one later"
+assumptions = "places in the 0.8 m² arena, 500 ants, and 'concentrate' taken as over 2/3 of the loads during the last 20 minutes. The rich source comes after 20 minutes."
+runs = 12
+ants = 500
+minutes = 60.0
+count_from = 40.0
+step = 0.05
+cell_size = 4.0
+
+[arena]
+width = 1000.0
+height = 800.0
+nest = { position = [500.0, 150.0], radius = 25.0 }
+food = [
+    { position = [250.0, 600.0], radius = 15.0, amount = 1000000, sugar = 0.1 },
+]
+
+[[late_food]]
+minute = 20.0
+food = { position = [750.0, 600.0], radius = 15.0, amount = 1000000, sugar = 1.0 }
+
+[count]
+kind = "loads"
+first = [250.0, 600.0]
+second = [750.0, 600.0]
+
+[[checks]]
+published = "They stay on the poor source"
+source = "https://www.wiko-berlin.de/fileadmin/Jahrbuchberichte/1993/1993_94_Deneubourg_Jean_Louis_et_al_Aufsatz_Jahrbuchbericht.pdf"
+expect = { kind = "first_side", share = 0.667, runs = "all" }
