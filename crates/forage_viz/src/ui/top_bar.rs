@@ -26,7 +26,7 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                 controls(ui, data, out);
                 speeds(ui, data, out);
                 let stats = data.sim.stats();
-                let ants = stats.searching + stats.carrying + stats.homing;
+                let ants = format!("{} / {}", stats.outside(), stats.outside() + stats.resting);
                 chip(
                     ui,
                     data,
@@ -39,9 +39,9 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                     ui,
                     data,
                     icons::BUG,
-                    "Ants out of the nest",
+                    "Ants out of the nest, out of the whole colony",
                     (!compact).then_some("Ants"),
-                    ants.to_string(),
+                    ants,
                 );
                 chip(
                     ui,

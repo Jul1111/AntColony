@@ -12,8 +12,16 @@ const CELL: f32 = 4.0;
 fn params() -> ForageParams {
     let mut p: ForageParams = toml::from_str(include_str!("../../../config/default.toml")).unwrap();
     p.ants.count = 300;
-    p.ants.spawn_per_second = 100.0;
+    everyone_out(&mut p);
     p
+}
+
+/// Every worker forages at once and never stops, to test how ants find their way.
+fn everyone_out(p: &mut ForageParams) {
+    p.ants.forager_share = 1.0;
+    p.ants.scout_rate = 1e6;
+    p.ants.drink_time = 0.0;
+    p.ants.unload_time = 0.0;
 }
 
 fn map(text: &str) -> Map {
@@ -114,16 +122,6 @@ fn diffusion_spreads_and_keeps_the_total() {
     assert!(field.sample(p) < 1.0);
     assert!(field.sample(p + Vec2::new(CELL, 0.0)) > 0.0);
     assert!((field.total() - 1.0).abs() < 1e-5);
-}
-
-#[test]
-fn ants_spawn_progressively_up_to_count() {
-    let mut sim = Simulation::new(corridor(), CELL, params(), Some(SEED)).unwrap();
-    run(&mut sim, 1.0);
-    let after_one_second = sim.ants().len();
-    assert!((95..=100).contains(&after_one_second), "{after_one_second}");
-    run(&mut sim, 5.0);
-    assert_eq!(sim.ants().len(), 300);
 }
 
 #[test]
@@ -240,7 +238,6 @@ fn double_bridge_prefers_the_short_route() {
     assert_eq!(map.name, "Double bridge");
     let mut p = params();
     p.ants.count = 2000;
-    p.ants.spawn_per_second = 42.0;
     let mut sim = Simulation::new(map, CELL, p, Some(1)).unwrap();
     run(&mut sim, 200.0);
     // Short route: corridor between y = 290 and 350; long route: below y = 100.
@@ -336,14 +333,14 @@ fn laid_amounts_add_up() {
 }
 
 #[test]
-fn trails_of_the_same_contrast_are_followed_alike() {
-    let (faint, strong) = (
-        trail_response(30.0, 10.0, 0.5),
-        trail_response(3000.0, 1000.0, 0.5),
-    );
-    assert!((faint - 0.5).abs() < 0.01 && (strong - 0.5).abs() < 0.01);
-    assert_eq!(trail_response(10.0, 30.0, 0.5), -faint);
-    assert!(trail_response(0.02, 0.0, 0.5) < 0.05, "not perceived");
+fn ants_favour_the_stronger_side() {
+    let trail = params().pheromones;
+    let response = |left, right| trail_response(left, right, &trail);
+    assert_eq!(response(5.0, 5.0), 0.0);
+    assert_eq!(response(10.0, 30.0), -response(30.0, 10.0));
+    // The chances of taking each side follow the square of the levels: 9 to 1.
+    assert!((response(3000.0, 1000.0) - 0.8).abs() < 0.01);
+    assert!(response(0.02, 0.0) < 0.05, "not perceived");
 }
 
 /// A colony that finds nothing on `walls` and gives up after `give_up_time`.
@@ -371,7 +368,7 @@ fn returns(sim: &mut Simulation, seconds: f32) -> Vec<f32> {
     for _ in 0..(seconds / DT) as usize {
         sim.step(DT);
         for (ant, &(state, elapsed)) in sim.ants().iter().zip(&before) {
-            if state == AntState::Homing && ant.state == AntState::Searching {
+            if state == AntState::Homing && ant.state == AntState::Resting {
                 returns.push(elapsed);
             }
         }
@@ -453,7 +450,6 @@ fn ants_search_around_when_the_nest_is_not_where_they_believe() {
 fn path_error_grows_with_the_distance() {
     let mut p = params();
     p.ants.count = 400;
-    p.ants.spawn_per_second = 100_000.0;
     p.ants.give_up_time = 1000.0;
     let field = map(r#"
         name = "Field"
@@ -483,7 +479,6 @@ fn path_error_grows_with_the_distance() {
 fn some_trips_ignore_the_trail() {
     let mut p = params();
     p.ants.count = 5000;
-    p.ants.spawn_per_second = 100_000.0;
     let mut sim = Simulation::new(corridor(), CELL, p, Some(SEED)).unwrap();
     sim.step(DT);
     let ignoring = sim.ants().iter().filter(|a| a.ignores_trail).count() as f32;
@@ -496,7 +491,6 @@ fn some_trips_ignore_the_trail() {
 fn deliver(map: Map, share: f32, seed: u64) -> (f64, usize) {
     let mut p = params();
     p.ants.count = 2000;
-    p.ants.spawn_per_second = 42.0;
     let name = map.name.clone();
     let mut sim = Simulation::new(map, CELL, p, Some(seed)).unwrap();
     let wanted = (sim.stats().remaining as f32 * share) as u64;
@@ -616,4 +610,112 @@ fn exploring_ants_mark_nothing_on_their_way_out() {
         })
     };
     assert_eq!(explore(1.0), explore(0.0));
+}
+
+/// The corridor with the default behaviour of the colony.
+fn colony(edit: impl Fn(&mut ForageParams)) -> Simulation {
+    let mut p: ForageParams = toml::from_str(include_str!("../../../config/default.toml")).unwrap();
+    p.ants.count = 500;
+    edit(&mut p);
+    Simulation::new(corridor(), CELL, p, Some(SEED)).unwrap()
+}
+
+#[test]
+fn only_foragers_leave_the_nest() {
+    let mut sim = colony(|p| p.ants.scout_rate = 1e6);
+    sim.step(0.05);
+    let stats = sim.stats();
+    assert_eq!((stats.outside(), stats.resting), (100, 400));
+}
+
+#[test]
+fn scouts_leave_one_by_one() {
+    let mut sim = colony(|p| p.ants.recruits = 0.0);
+    let position = sim.world().food[0].position;
+    sim.apply(forage_core::Edit::RemoveFood { position })
+        .unwrap();
+    let mut left = 0;
+    let mut before = 0;
+    for _ in 0..(600 * 20) {
+        sim.step(0.05);
+        let out = sim.stats().outside();
+        left += out.saturating_sub(before);
+        before = out;
+    }
+    // 100 foragers, one trip per hour, for ten minutes: about 17.
+    assert!((6..=40).contains(&left), "{left}");
+}
+
+#[test]
+fn foragers_back_with_food_recruit_others() {
+    let delivered = |recruits: f32, sugar: f32| {
+        let mut sim = colony(|p| p.ants.recruits = recruits);
+        sim.apply(forage_core::Edit::RemoveFood {
+            position: sim.world().food[0].position,
+        })
+        .unwrap();
+        let food = corridor().food.remove(0);
+        sim.apply(forage_core::Edit::AddFood {
+            position: food.position,
+            radius: food.radius,
+            amount: 100_000,
+            sugar,
+        })
+        .unwrap();
+        run(&mut sim, 1200.0);
+        sim.stats().delivered
+    };
+    let (alone, poor, rich) = (
+        delivered(0.0, 1.0),
+        delivered(0.4, 0.1),
+        delivered(0.4, 1.0),
+    );
+    assert!(2 * rich > 3 * alone, "{alone} {rich}");
+    assert!(poor <= rich, "{poor} {rich}");
+}
+
+#[test]
+fn ants_stop_to_drink_and_to_unload() {
+    let trip = |drink: f32, unload: f32| {
+        let mut sim = colony(|p| {
+            p.ants.count = 5;
+            p.ants.scout_rate = 1e6;
+            p.ants.recruits = 0.0;
+            p.ants.ignore_trail = 0.0;
+            p.ants.drink_time = drink;
+            p.ants.unload_time = unload;
+        });
+        let (mut drinking, mut resting) = (0, 0);
+        while sim.stats().delivered < 1 {
+            sim.step(0.05);
+            drinking += usize::from(sim.ants()[0].is_drinking());
+            assert!(sim.time() < 3600.0);
+        }
+        while sim.ants()[0].state == AntState::Resting {
+            sim.step(0.05);
+            resting += 1;
+        }
+        (drinking as f32 * 0.05, resting as f32 * 0.05)
+    };
+    let (drinking, resting) = trip(30.0, 12.0);
+    assert!((drinking - 30.0).abs() < 0.2, "{drinking}");
+    assert!((resting - 12.0).abs() < 0.2, "{resting}");
+    assert!(trip(0.0, 0.0).0 == 0.0);
+}
+
+#[test]
+fn resting_ants_move_with_the_nest() {
+    let mut sim = colony(|p| p.ants.scout_rate = 0.0);
+    sim.step(0.05);
+    let position = sim.world().nest.position + Vec2::new(15.0, 0.0);
+    sim.apply(forage_core::Edit::MoveNest { position }).unwrap();
+    assert!(sim
+        .ants()
+        .iter()
+        .all(|a| sim.world().nest.contains(a.position)));
+    assert!(sim.undo());
+    assert!(sim
+        .ants()
+        .iter()
+        .all(|a| sim.world().nest.contains(a.position)));
 }

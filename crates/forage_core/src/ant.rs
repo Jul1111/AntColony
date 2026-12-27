@@ -7,9 +7,11 @@ use crate::behavior::wrap_angle;
 /// What an ant is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AntState {
+    /// In the nest: unloads the food it brought, or waits to be recruited.
+    Resting,
     /// Looking for food: follows trails away from the nest.
     Searching,
-    /// Bringing food home, laying a trail.
+    /// Drinking at a food source, then bringing the food home, laying a trail.
     Carrying,
     /// Gave up searching: walks home, lays nothing.
     Homing,
@@ -69,6 +71,8 @@ pub struct Ant {
     pub food: Option<KnownFood>,
     /// This trip, the ant lays no trail.
     pub silent: bool,
+    /// Seconds left standing still, drinking or unloading.
+    pub(crate) pause: f32,
     /// Seconds during which it still goes on the way it turned back to.
     pub(crate) turned_back: f32,
     pub(crate) detour: Option<Detour>,
@@ -89,6 +93,7 @@ impl Ant {
             ignores_trail: false,
             food: None,
             silent: false,
+            pause: 0.0,
             turned_back: 0.0,
             detour: None,
             search: None,
@@ -119,7 +124,12 @@ impl Ant {
 
     /// Whether the ant is on its way to the nest.
     pub fn is_inbound(&self) -> bool {
-        self.state != AntState::Searching
+        matches!(self.state, AntState::Carrying | AntState::Homing)
+    }
+
+    /// Whether the ant stands at a food source, drinking.
+    pub fn is_drinking(&self) -> bool {
+        self.state == AntState::Carrying && self.pause > 0.0
     }
 
     /// Records a move, as the ant feels it.

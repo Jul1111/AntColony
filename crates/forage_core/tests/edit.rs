@@ -9,7 +9,10 @@ const DT: f32 = 1.0 / 60.0;
 fn params() -> ForageParams {
     let mut p: ForageParams = toml::from_str(include_str!("../../../config/default.toml")).unwrap();
     p.ants.count = 200;
-    p.ants.spawn_per_second = 200.0;
+    p.ants.forager_share = 1.0;
+    p.ants.scout_rate = 1e6;
+    p.ants.drink_time = 0.0;
+    p.ants.unload_time = 0.0;
     p
 }
 

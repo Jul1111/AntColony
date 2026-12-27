@@ -644,3 +644,43 @@ Format: `D-<number> — <title>` · date · status.
   are assumed; each experiment tells which.
 - **Alternatives:** tests in `forage_core` (too slow, and a failure would block unrelated
   work); running the bench inside the app (slower, and nothing to compare runs with).
+
+## D-37 — Recruitment, roles, drinking and a sharper choice
+2026-12-27 · Accepted · Replaces the response to trails of D-34 and the release of ants from the nest
+
+- **Decision:**
+  - **Roles.** `count` is the whole colony. 20 % of the workers forage; the others stay in
+    the nest and are only counted.
+  - **Recruitment.** Foragers wait in the nest. A few scout on their own (`scout_rate`);
+    each ant back with food makes others leave (`recruits`, more for rich food), for about
+    a minute (`recruitment_time`). An ant that brought food goes back to it; one that gave
+    up waits again.
+  - **Stops.** 60 s drinking at the food, 60 s unloading in the nest.
+  - **Choice.** Ants compare both sides of a trail with the published choice function,
+    `(offset + level)^2`, instead of in proportion.
+  - **Bench.** In the arena experiments, a passage 1 cm wide links the nest to the arena.
+    A sixth experiment, a T-maze, brings a published figure.
+- **Why:**
+  - The bench showed 17 times too much traffic, and no choice between two food sources.
+  - Foragers are 20 % of the colony
+    ([study](https://dipot.ulb.ac.be/dspace/bitstream/2013/296982/1/doi_280626.pdf)).
+  - Ants drink for 38 to 94 s
+    ([Mailleux et al., 2006](https://journals.biologists.com/jeb/article/209/21/4224/16321/Starvation-drives-a-threshold-triggering));
+    60 s and 60 s come from the model of
+    [Grüter et al., 2012](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0044501).
+  - Choice function: [Dussutour et al., 2004](https://arxiv.org/pdf/cond-mat/0403142). The
+    proportional response was measured on Argentine ants.
+- **Results:** 4 of 7 published results are reproduced, instead of 2 of 6: see
+  `docs/validation.md`. Traffic went from 1,714 to 58 crossings per minute.
+- **Known limits:**
+  - **The rich source does not always win.** In a draft with 40 runs, it won 19 times and
+    the poor one 15 times. Marks would have to differ by about 4 times, instead of the 1.43
+    measured.
+  - Ants are too decisive in the T-maze: 86 % at the leading feeder instead of 63 %. The
+    study explains lower values by crowding at the feeders, which is not simulated.
+  - The passage is an assumption. Without it, ants leave the nest in every direction and
+    the colony chooses no source: this is still so on the open maps.
+  - `scout_rate`, `recruits`, `recruitment_time` and `choice_offset` are set by hand.
+  - Hunger is not simulated.
+- **Alternatives:** raising `sugar_effect` until the rich source wins (contradicts the
+  measurements); drawing every worker in the nest (nothing to see, slower).

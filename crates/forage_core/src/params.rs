@@ -8,14 +8,26 @@ use crate::error::{non_negative, positive, ForageError, ForageResult};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AntParams {
-    /// Maximum number of ants.
+    /// Workers in the colony.
     pub count: usize,
-    /// Ants leaving the nest per second until `count` is reached.
-    pub spawn_per_second: f32,
+    /// Share of the workers that forage, 0 to 1; the others never leave the nest.
+    pub forager_share: f32,
+    /// Scouting trips per hour of a forager waiting in the nest, without any
+    /// recruitment.
+    pub scout_rate: f32,
+    /// Foragers that leave because of one ant back with rich food, while all of them
+    /// wait in the nest; proportionally fewer when fewer wait.
+    pub recruits: f32,
+    /// Mean time before recruited foragers calm down, in seconds.
+    pub recruitment_time: f32,
+    /// Seconds spent drinking at a food source.
+    pub drink_time: f32,
+    /// Seconds spent in the nest giving the food to other workers.
+    pub unload_time: f32,
     /// Walking speed, in millimetres per second.
     pub speed: f32,
-    /// Turning when the trail is smelled on one side only, in degrees per second.
-    /// It is proportional to the relative difference between both sides.
+    /// Turning when a strong trail is smelled on one side only, in degrees per
+    /// second.
     pub turn_rate_deg: f32,
     /// Turning toward the remembered nest, or away from it to follow a trail to
     /// the food, in degrees per second.
@@ -55,6 +67,11 @@ impl AntParams {
         self.compass_rate_deg.to_radians()
     }
 
+    /// Number of foragers in the colony.
+    pub fn foragers(&self) -> usize {
+        (self.count as f32 * self.forager_share).round() as usize
+    }
+
     /// Sensor angle, in radians.
     pub fn sensor_angle(&self) -> f32 {
         self.sensor_angle_deg.to_radians()
@@ -62,7 +79,17 @@ impl AntParams {
 
     /// Checks every value.
     pub fn validate(&self) -> ForageResult<()> {
-        positive("ants.spawn_per_second", self.spawn_per_second)?;
+        if !(0.0..=1.0).contains(&self.forager_share) {
+            return Err(ForageError::param(
+                "ants.forager_share",
+                "must be in [0, 1]",
+            ));
+        }
+        non_negative("ants.scout_rate", self.scout_rate)?;
+        non_negative("ants.recruits", self.recruits)?;
+        positive("ants.recruitment_time", self.recruitment_time)?;
+        non_negative("ants.drink_time", self.drink_time)?;
+        non_negative("ants.unload_time", self.unload_time)?;
         positive("ants.speed", self.speed)?;
         non_negative("ants.turn_rate_deg", self.turn_rate_deg)?;
         non_negative("ants.compass_rate_deg", self.compass_rate_deg)?;
@@ -113,6 +140,10 @@ pub struct PheromoneParams {
     pub crowding: f32,
     /// Trail level below which ants hardly perceive it.
     pub threshold: f32,
+    /// Trail level added to both sides when an ant compares them.
+    pub choice_offset: f32,
+    /// How sharply ants favour the stronger side: 1 in proportion, 2 with its square.
+    pub choice_power: f32,
     /// Mean lifetime of a trail, in seconds: without new marks, `e^(−1)` (37 %)
     /// of it is left after this time.
     pub lifetime: f32,
@@ -174,6 +205,8 @@ impl PheromoneParams {
             ));
         }
         positive("pheromones.threshold", self.threshold)?;
+        positive("pheromones.choice_offset", self.choice_offset)?;
+        positive("pheromones.choice_power", self.choice_power)?;
         positive("pheromones.lifetime", self.lifetime)?;
         non_negative("pheromones.diffusion", self.diffusion)
     }

@@ -28,6 +28,15 @@ pub struct Stats {
     pub carrying: usize,
     /// Ants heading home empty-handed.
     pub homing: usize,
+    /// Workers in the nest.
+    pub resting: usize,
+}
+
+impl Stats {
+    /// Ants out of the nest.
+    pub fn outside(&self) -> usize {
+        self.searching + self.carrying + self.homing
+    }
 }
 
 /// A foraging colony on a map.
@@ -50,11 +59,13 @@ pub struct Simulation {
     in_undo_step: bool,
     world: World,
     walls_revision: u64,
+    /// The foragers.
     ants: Vec<Ant>,
     trail: PheromoneField,
     rng: SimRng,
     time: f64,
-    spawn_budget: f32,
+    /// Chance per second that recruitment makes a waiting forager leave.
+    recruitment: f32,
 }
 
 impl Simulation {
@@ -88,18 +99,18 @@ impl Simulation {
             walls_revision: 0,
             ants: Vec::new(),
             time: 0.0,
-            spawn_budget: 0.0,
+            recruitment: 0.0,
         })
     }
 
-    /// Restarts from the edited map: no ants, no pheromone, full food, same seed.
+    /// Restarts from the edited map: ants in the nest, no pheromone, full food, same seed.
     pub fn reset(&mut self) {
         self.world = self.base.clone();
         self.trail.clear();
         self.ants.clear();
         self.rng = SimRng::seed_from_u64(self.seed);
         self.time = 0.0;
-        self.spawn_budget = 0.0;
+        self.recruitment = 0.0;
     }
 
     /// Restarts like [`Simulation::reset`], with `seed` (drawn when `None`) from now on.
@@ -192,7 +203,7 @@ impl Simulation {
                         "the nest must be placed outside walls".into(),
                     ));
                 }
-                self.world.nest.position = position;
+                self.move_nest(position);
                 self.base.nest.position = position;
             }
             Edit::ErasePheromones { center, radius } => {
@@ -260,7 +271,7 @@ impl Simulation {
     /// Makes `target` the edited map and brings the running world in line with it.
     fn restore(&mut self, target: World) {
         self.in_undo_step = false;
-        self.world.nest.position = target.nest.position;
+        self.move_nest(target.nest.position);
 
         // Sources present before and after keep what ants left of them; a source
         // they emptied stays gone; a restored one comes back full.
@@ -282,6 +293,18 @@ impl Simulation {
             self.free_trapped_ants();
         }
         self.base = target;
+    }
+
+    /// Moves the nest and the ants in it.
+    fn move_nest(&mut self, position: Vec2) {
+        let moved = position - self.world.nest.position;
+        self.world.nest.position = position;
+        for ant in &mut self.ants {
+            if ant.state == AntState::Resting {
+                ant.position += moved;
+                ant.previous.0 = ant.position;
+            }
+        }
     }
 
     /// Moves ants standing in a wall to the centre of the nearest free cell.
@@ -352,33 +375,53 @@ impl Simulation {
     /// Applies new parameters. Extra ants are removed when the count drops.
     pub fn set_params(&mut self, params: ForageParams) -> ForageResult<()> {
         params.validate()?;
-        self.ants.truncate(params.ants.count);
+        self.ants.truncate(params.ants.foragers());
         self.params = params;
         Ok(())
     }
 
     /// Advances the simulation by `dt` seconds.
     pub fn step(&mut self, dt: f32) {
-        self.spawn(dt);
+        self.settle();
         let Self {
             params,
             world,
             ants,
             trail,
             rng,
+            recruitment,
             ..
         } = self;
+        *recruitment *= (-dt / params.ants.recruitment_time).exp();
+        let leaving = params.ants.scout_rate / 3600.0 + *recruitment;
+        let leaves = 1.0 - (-leaving * dt).exp();
         let pheromones = &params.pheromones;
         // Marks do not depend on the length of the step: they are for a whole cell.
         let crossed = params.ants.speed * dt / self.cell_size;
         for ant in ants.iter_mut() {
             ant.previous = (ant.position, ant.heading);
+            if ant.pause > 0.0 {
+                ant.pause -= dt;
+                if ant.pause <= 0.0 && ant.state == AntState::Resting {
+                    leave_unloaded(ant, params, recruitment);
+                }
+                continue;
+            }
+            if ant.state == AntState::Resting {
+                if rng.random::<f32>() < leaves {
+                    ant.start(AntState::Searching);
+                }
+                continue;
+            }
             steer(ant, trail, world, params, dt, rng);
             walk(ant, world, params, dt, rng);
             let laid = deposit(ant, trail.sample(ant.position), params);
             trail.add(ant.position, laid * crossed);
             ant.elapsed += dt;
             interact(ant, world, params, rng);
+            if ant.state == AntState::Resting && ant.pause <= 0.0 && ant.food.is_some() {
+                leave_unloaded(ant, params, recruitment);
+            }
         }
         trail.evaporate(pheromones.lifetime, dt);
         trail.diffuse(pheromones.diffusion, dt, world.walls());
@@ -386,16 +429,10 @@ impl Simulation {
         self.time += f64::from(dt);
     }
 
-    /// Releases ants from the nest at `spawn_per_second`, up to `count`.
-    fn spawn(&mut self, dt: f32) {
+    /// Adds the missing foragers, waiting in the nest.
+    fn settle(&mut self) {
         let ants = &self.params.ants;
-        self.spawn_budget += ants.spawn_per_second * dt;
-        while self.spawn_budget >= 1.0 {
-            if self.ants.len() >= ants.count {
-                self.spawn_budget = 0.0;
-                break;
-            }
-            self.spawn_budget -= 1.0;
+        while self.ants.len() < ants.foragers() {
             let nest = &self.world.nest;
             let angle = self.rng.random_range(0.0..std::f32::consts::TAU);
             let distance = nest.radius * self.rng.random::<f32>().sqrt();
@@ -404,6 +441,7 @@ impl Simulation {
                 position = nest.position;
             }
             let mut ant = Ant::new(position, angle, nest.position);
+            ant.state = AntState::Resting;
             ant.ignores_trail = self.rng.random::<f32>() < ants.ignore_trail;
             self.ants.push(ant);
         }
@@ -447,19 +485,31 @@ impl Simulation {
     /// Current counters.
     pub fn stats(&self) -> Stats {
         let count = |state| self.ants.iter().filter(|a| a.state == state).count();
+        let outside = self.ants.len() - count(AntState::Resting);
         Stats {
             delivered: self.world.nest.stored,
             remaining: self.world.food_remaining(),
             searching: count(AntState::Searching),
             carrying: count(AntState::Carrying),
             homing: count(AntState::Homing),
+            resting: self.params.ants.count.saturating_sub(outside),
         }
     }
+}
+
+/// An ant that has unloaded goes back to its food source, and recruits others.
+fn leave_unloaded(ant: &mut Ant, params: &ForageParams, recruitment: &mut f32) {
+    let Some(food) = ant.food else { return };
+    ant.start(AntState::Searching);
+    let ants = &params.ants;
+    let roused = ants.recruits * params.pheromones.sugar_factor(food.sugar);
+    *recruitment += roused / (ants.foragers().max(1) as f32 * ants.recruitment_time);
 }
 
 /// Picks up food, delivers it, or gives up, depending on the ant's state.
 fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut SimRng) {
     match ant.state {
+        AntState::Resting => {}
         AntState::Searching => {
             if let Some(index) = world.food_at(ant.position) {
                 let sugar = world.food[index].sugar;
@@ -470,6 +520,7 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
                     });
                     ant.silent = rng.random::<f32>() < params.pheromones.silent_share;
                     ant.turn_back_as(AntState::Carrying);
+                    ant.pause = params.ants.drink_time;
                 }
             } else if ant.elapsed > params.ants.give_up_time {
                 ant.food = None;
@@ -480,8 +531,9 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
             if world.nest.contains(ant.position) {
                 if ant.state == AntState::Carrying {
                     world.nest.stored += 1;
+                    ant.pause = params.ants.unload_time;
                 }
-                ant.turn_back_as(AntState::Searching);
+                ant.turn_back_as(AntState::Resting);
                 // The nest is a known place: past errors are forgotten.
                 ant.home = world.nest.position - ant.position;
                 ant.ignores_trail = rng.random::<f32>() < params.ants.ignore_trail;

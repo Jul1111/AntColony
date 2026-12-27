@@ -27,7 +27,14 @@ second = [30.0, 30.0]
 "#;
 
 fn params() -> ForageParams {
-    toml::from_str(include_str!("../../../config/default.toml")).unwrap()
+    let mut params: ForageParams =
+        toml::from_str(include_str!("../../../config/default.toml")).unwrap();
+    // Every worker forages at once and never stops.
+    params.ants.forager_share = 1.0;
+    params.ants.scout_rate = 1e6;
+    params.ants.drink_time = 0.0;
+    params.ants.unload_time = 0.0;
+    params
 }
 
 fn result(first: u32, second: u32) -> RunResult {
@@ -51,7 +58,7 @@ fn experiments_of_the_repository_load() {
         assert!(experiment.runs >= 12, "{}", experiment.name);
         count += 1;
     }
-    assert_eq!(count, 5);
+    assert_eq!(count, 6);
 }
 
 #[test]
@@ -147,6 +154,10 @@ fn verdicts_follow_the_publication() {
     // Half of the runs is not most of them; a run without events agrees with nothing.
     assert!(!first_side(Runs::Most).verdict(&runs[..2], 1.0).agrees);
     assert!(!one_side(Runs::All).verdict(&[result(0, 0)], 1.0).agrees);
+    // 90, 90 and 50 %: 77 % on average.
+    let leader = |min, max| check(Expectation::Leader { min, max });
+    assert!(leader(0.7, 0.8).verdict(&runs, 1.0).agrees);
+    assert!(!leader(0.5, 0.7).verdict(&runs, 1.0).agrees);
     let rate = check(Expectation::Rate {
         min: 40.0,
         max: 60.0,
