@@ -12,12 +12,14 @@ mod maps_page;
 mod menus;
 mod parameters;
 mod scale_bar;
+mod story;
 mod style;
 mod toasts;
 mod tool_bar;
 mod top_bar;
 
 pub use parameters::{changed_in, Setting, GROUPS, SETTINGS};
+pub use story::story;
 pub use toasts::{Toast, Toasts};
 
 use bevy::prelude::*;
@@ -63,6 +65,8 @@ pub struct HudState {
     pub drawer_open: bool,
     /// Page shown in the drawer.
     pub tab: DrawerTab,
+    /// Whether a line tells what the colony is doing.
+    pub story: bool,
     /// Name typed for "Save as".
     pub map_name: String,
     /// Name typed in the palette editor.
@@ -128,8 +132,9 @@ impl Plugin for UiPlugin {
         app.world_mut()
             .resource_mut::<EguiGlobalSettings>()
             .auto_create_primary_context = false;
+        let story = app.world().resource::<UiConfig>().story;
         app.add_observer(attach)
-            .init_resource::<HudState>()
+            .insert_resource(HudState { story, ..default() })
             .init_resource::<Toasts>()
             .init_resource::<maps_page::Previews>()
             .add_message::<Notification>()
@@ -194,6 +199,7 @@ fn draw_hud(
     let mut toasts_bottom = ctx.viewport_rect().bottom() - data.config.hud_margin;
     if playing {
         let top = top_bar::show(&ctx, &data, &mut out);
+        story::show(&ctx, top, &data, &out);
         ant_card::show(&ctx, top, magnifier, &data, &mut out);
         let tools = tool_bar::show(&ctx, &data, &mut out);
         drawer::show(&ctx, top, tools, &data, &mut out);

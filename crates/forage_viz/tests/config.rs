@@ -103,7 +103,7 @@ fn editor_values_must_fit_their_sliders() {
 
 #[test]
 fn unknown_editor_tool_is_rejected() {
-    let text = with("tool = \"walls\"", "tool = \"lasers\"");
+    let text = with("tool = \"follow\"", "tool = \"lasers\"");
     assert!(matches!(parse(&text), Err(ConfigError::Parse { .. })));
 }
 

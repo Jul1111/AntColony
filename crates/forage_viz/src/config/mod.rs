@@ -313,6 +313,7 @@ impl AppConfig {
         }
         let unit = [
             ("editor.preview_opacity", self.editor.preview_opacity),
+            ("ui.well_fed", self.ui.well_fed),
             ("ui.menu.veil_opacity", self.ui.menu.veil_opacity),
             ("ui.style.panel_opacity", style.panel_opacity),
             ("render.bloom_threshold", render.bloom_threshold),
