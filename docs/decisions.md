@@ -1108,6 +1108,8 @@ Format: `D-<number> — <title>` · date · status.
   write. The button "Files" of the Map page opens it. Without the feature nothing changes: paths
   are relative to the folder of the terminal.
 - **Nothing beside the program:** maps, fonts and the configuration were already inside it.
+- **Visual C++:** its library is linked into the Windows program (`.cargo/config.toml`), since a
+  new computer may not have it.
 - **Known limits:** the applications are not signed by a paid developer account, so macOS and
   Windows warn at the first start. Pull requests only build Windows: macOS minutes cost more.
 - **Alternatives:** `cargo-bundle` or an installer (one more tool, for one file to copy);

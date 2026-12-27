@@ -1,0 +1,4 @@
+# The Windows program holds the Visual C++ library: a new computer may not have it, and the
+# program would not start.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
