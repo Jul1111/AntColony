@@ -237,8 +237,8 @@ impl AppConfig {
             ("follow.zoom", self.follow.zoom),
             ("follow.path_step", self.follow.path_step),
             ("follow.line_width", self.follow.line_width),
-            ("follow.magnifier_density", self.follow.magnifier_density),
-            ("follow.magnifier_width", self.follow.magnifier_width),
+            ("follow.senses_size", self.follow.senses_size[0]),
+            ("follow.senses_size", self.follow.senses_size[1]),
             ("camera.pixels_per_line", self.camera.pixels_per_line),
             ("camera.smoothing", self.camera.smoothing),
         ];
@@ -294,13 +294,6 @@ impl AppConfig {
             if !(0.0..=1.0).contains(&opacity) {
                 return Err(format!("follow.{name} must be in [0, 1]"));
             }
-        }
-        let sides = self.follow.magnifier_size;
-        if !sides
-            .iter()
-            .all(|side| (16.0..=4096.0).contains(&(side * self.follow.magnifier_density)))
-        {
-            return Err("follow.magnifier_size must make an image of 16 to 4096 pixels".into());
         }
         if self.stats.history < 2 {
             return Err("stats.history must be at least 2".into());

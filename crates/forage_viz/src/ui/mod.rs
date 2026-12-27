@@ -12,6 +12,7 @@ mod maps_page;
 mod menus;
 mod parameters;
 mod scale_bar;
+mod senses;
 mod story;
 mod style;
 mod toasts;
@@ -19,13 +20,13 @@ mod tool_bar;
 mod top_bar;
 
 pub use parameters::{changed_in, Setting, GROUPS, SETTINGS};
+pub use senses::Senses;
 pub use story::story;
 pub use toasts::{Toast, Toasts};
 
 use bevy::prelude::*;
 use bevy_egui::{
-    egui, EguiContexts, EguiGlobalSettings, EguiPlugin, EguiPrimaryContextPass, EguiTextureHandle,
-    PrimaryEguiContext,
+    egui, EguiContexts, EguiGlobalSettings, EguiPlugin, EguiPrimaryContextPass, PrimaryEguiContext,
 };
 
 use crate::capture::{CaptureRequest, Capturing};
@@ -37,7 +38,7 @@ use crate::maps_plugin::{MapCatalog, MapRequest};
 use crate::menu::{Menu, MenuRequest, Page, Screen};
 use crate::notify::Notification;
 use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
-use crate::scene::{ActivePalette, Magnifier, MainCamera, ShowTrail};
+use crate::scene::{ActivePalette, MainCamera, ShowTrail};
 use crate::settings::ResetSettings;
 use crate::simulation::{PreviousRun, Sim, SimCommand};
 use crate::stats::{ExportStats, StatsHistory};
@@ -90,7 +91,6 @@ struct HudData<'w> {
     previous: Res<'w, PreviousRun>,
     menu: Res<'w, Menu>,
     capturing: Res<'w, Capturing>,
-    magnifier: Res<'w, Magnifier>,
     follow: Res<'w, FollowConfig>,
 }
 
@@ -172,7 +172,6 @@ fn draw_hud(
     camera: Query<&Projection, With<MainCamera>>,
 ) -> Result {
     let ctx = contexts.ctx_mut()?.clone();
-    let magnifier = contexts.add_image(EguiTextureHandle::Weak(data.magnifier.0.id()));
     if !style::fonts_ready(&ctx) || data.capturing.0 {
         return Ok(());
     }
@@ -200,7 +199,7 @@ fn draw_hud(
     if playing {
         let top = top_bar::show(&ctx, &data, &mut out);
         story::show(&ctx, top, &data, &out);
-        ant_card::show(&ctx, top, magnifier, &data, &mut out);
+        ant_card::show(&ctx, top, &data, &mut out);
         let tools = tool_bar::show(&ctx, &data, &mut out);
         drawer::show(&ctx, top, tools, &data, &mut out);
         toasts_bottom = toasts::bottom_beside(&data, tools).min(toasts_bottom);

@@ -6,29 +6,42 @@ use egui_phosphor::regular as icons;
 
 use forage_core::AntState;
 
-use super::style::{icon, panel_frame, strong};
+use super::senses::{self, Senses};
+use super::style::{icon, panel_frame, strong, to_egui};
 use super::{HudData, HudOutput};
+use crate::config::HexColor;
 use crate::follow::activity;
 use crate::units;
 
+/// Steps per second of the drawn ant.
+const STRIDES: f64 = 2.0;
+
 /// Draws the card under the bar that ends at `top`, if an ant is followed.
-pub fn show(
-    ctx: &egui::Context,
-    top: f32,
-    magnifier: egui::TextureId,
-    data: &HudData,
-    out: &mut HudOutput,
-) {
+pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &mut HudOutput) {
     let Some(ant) = out.followed.find(&data.sim) else {
         return;
     };
     let config = &data.config;
     let margin = config.hud_margin;
-    let home = ant.position.distance(data.sim.world().nest.position);
-    let mut rows = vec![
-        ("Now", activity(ant).to_owned()),
-        ("From the nest", units::length(home.round())),
-    ];
+    let senses = Senses::of(ant, &data.sim);
+    let smells = if ant.ignores_trail && !ant.is_inbound() {
+        "Ignores trails this time"
+    } else {
+        // The least that ants perceive, on the scale of the senses.
+        let marks = &data.sim.params().pheromones;
+        senses.trail(marks.threshold / (marks.threshold + marks.crowding))
+    };
+    let mut rows = vec![("Now", activity(ant).to_owned())];
+    if ant.state != AntState::Resting {
+        rows.push(("Smells", smells.to_owned()));
+    }
+    if let Some((_, distance)) = senses.nest {
+        rows.push((
+            "Believes nest",
+            format!("{} away", units::length(distance.round())),
+        ));
+        rows.push(("Mistaken by", units::length(senses.error.round())));
+    }
     let since = match ant.state {
         AntState::Resting => None,
         AntState::Carrying => Some("Left the food"),
@@ -41,18 +54,12 @@ pub fn show(
     if let Some(food) = ant.food {
         rows.push(("Its food", format!("{} mol/L", food.sugar)));
     }
-    let trail = if ant.ignores_trail {
-        "Ignores them"
-    } else {
-        "Follows them"
-    };
-    rows.push(("Trails", trail.to_owned()));
     let (mut close, mut center) = (false, false);
     egui::Area::new("ant_card".into())
         .fixed_pos(egui::pos2(margin, top + margin))
         .show(ctx, |ui| {
             panel_frame(ctx, &config.style).show(ui, |ui| {
-                let size = egui::Vec2::from(data.follow.magnifier_size);
+                let size = egui::Vec2::from(data.follow.senses_size);
                 ui.set_width(size.x);
                 ui.horizontal(|ui| {
                     ui.label(strong(format!("Ant {}", ant.id + 1), &config.style));
@@ -70,9 +77,20 @@ pub fn show(
                             .clicked();
                     });
                 });
-                ui.add(
-                    egui::Image::new((magnifier, size)).corner_radius(config.style.corner_radius),
-                );
+                let palette = &out.palette.palette;
+                let color = |color: HexColor| to_egui(color.into());
+                let colors = senses::Colors {
+                    body: color(palette.ants),
+                    trail: color(palette.accent),
+                    food: color(palette.food),
+                    faint: ui.visuals().widgets.noninteractive.bg_stroke.color,
+                };
+                // Its legs move when it does.
+                let still =
+                    data.time.is_paused() || ant.is_drinking() || ant.state == AntState::Resting;
+                let time = if still { 0.0 } else { ui.input(|i| i.time) };
+                let stride = (time * STRIDES * std::f64::consts::TAU) as f32;
+                senses::draw(ui, size, &senses, stride, &colors);
                 egui::Grid::new("ant").num_columns(2).show(ui, |ui| {
                     for (name, value) in rows {
                         ui.label(name);

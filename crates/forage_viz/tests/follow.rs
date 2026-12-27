@@ -115,12 +115,11 @@ fn the_follow_tool_does_not_change_the_map() {
 }
 
 #[test]
-fn the_close_view_must_be_drawable() {
+fn wrong_sizes_are_rejected() {
     use forage_viz::config::ConfigOrigin;
     for wrong in [
-        "magnifier_size = [0.0, 160.0]",
-        "magnifier_size = [9000.0, 160.0]",
-        "magnifier_width = 0.0",
+        "senses_size = [0.0, 160.0]",
+        "senses_size = [256.0, -1.0]",
         "others_opacity = 1.5",
         "line_width = 0.0",
     ] {

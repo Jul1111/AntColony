@@ -8,7 +8,6 @@ mod ants;
 mod camera;
 mod field;
 mod ground;
-mod magnifier;
 mod markers;
 mod night;
 mod palette;
@@ -20,7 +19,6 @@ pub use ant_atlas::{
 pub use camera::{bloom_intensity, fit_world, frame_view, MainCamera};
 pub use field::{trail_pixel, wall_distance, wall_pixel, ShowTrail};
 pub use ground::{card_wall_pixel, shade};
-pub use magnifier::Magnifier;
 pub use markers::{draw_drop, draw_food, draw_hole, draw_nest};
 pub use night::darkness;
 pub use palette::{background, ActivePalette};
@@ -65,7 +63,7 @@ impl Plugin for ScenePlugin {
             .add_systems(
                 Startup,
                 (
-                    (camera::spawn, magnifier::spawn).chain(),
+                    camera::spawn,
                     field::spawn,
                     markers::spawn,
                     ants::spawn,
@@ -88,7 +86,6 @@ impl Plugin for ScenePlugin {
                     markers::update,
                     palette::apply_background,
                     ants::update,
-                    magnifier::update,
                     ants::update_atlas,
                     night::update,
                 ),

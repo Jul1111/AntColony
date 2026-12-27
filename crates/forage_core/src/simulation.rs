@@ -586,6 +586,29 @@ impl Simulation {
         &self.trail
     }
 
+    /// Trail levels that `ant` takes into account at its left and right antennae; none in
+    /// the nest, nor on the trips during which it ignores trails.
+    pub fn smell(&self, ant: &Ant) -> (f32, f32) {
+        if ant.state == AntState::Resting {
+            return (0.0, 0.0);
+        }
+        crate::behavior::smell(ant, &self.trail, &self.world, &self.params.ants)
+    }
+
+    /// How full the crop of `ant` is, 0 to 1: it fills while the ant drinks, and is emptied
+    /// in the nest.
+    pub fn crop(&self, ant: &Ant) -> f32 {
+        if ant.state != AntState::Carrying {
+            return 0.0;
+        }
+        let whole = self.params.ants.drink_time;
+        if whole > 0.0 {
+            (1.0 - ant.pause / whole).clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+    }
+
     /// Current parameters.
     pub fn params(&self) -> &ForageParams {
         &self.params
