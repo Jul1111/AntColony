@@ -173,6 +173,7 @@ impl AppConfig {
             ("ui.slider_width", self.ui.slider_width),
             ("ui.animation_time", self.ui.animation_time),
             ("ui.toast_duration", self.ui.toast_duration as f32),
+            ("ui.action_duration", self.ui.action_duration as f32),
             ("ui.menu.title_size", self.ui.menu.title_size),
             ("ui.menu.button_width", self.ui.menu.button_width),
             ("ui.menu.button_height", self.ui.menu.button_height),

@@ -18,6 +18,7 @@ hud_margin = 12.0           # space between the HUD and the window edges, in log
 drawer_width = 340.0
 animation_time = 0.18       # drawer slide and notification fade, in seconds
 toast_duration = 4.0        # seconds a notification stays on screen
+action_duration = 8.0       # the same with a button, such as Undo after a restart
 speed_presets = [1.0, 10.0, 30.0, 60.0]
 scale_bar_width = 120.0     # at most, in logical pixels
 chart_height = 110.0        # height of each chart, in logical pixels

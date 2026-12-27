@@ -5,9 +5,10 @@ use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
 use super::style::{panel_frame, to_egui};
-use super::HudData;
+use super::{HudData, HudOutput};
 use crate::config::UiConfig;
-use crate::notify::{Level, Notification};
+use crate::notify::{Action, Level, Notification};
+use crate::simulation::{PreviousRun, SimCommand};
 
 /// A notification on screen.
 #[derive(Debug, Clone, PartialEq)]
@@ -55,10 +56,19 @@ pub(super) fn collect(
     config: Res<UiConfig>,
     mut notifications: MessageReader<Notification>,
     mut toasts: ResMut<Toasts>,
+    mut previous: ResMut<PreviousRun>,
 ) {
     toasts.advance(time.delta_secs_f64());
     for notification in notifications.read() {
-        toasts.push(notification.clone(), config.toast_duration);
+        let duration = match notification.action {
+            Some(_) => config.action_duration,
+            None => config.toast_duration,
+        };
+        toasts.push(notification.clone(), duration);
+    }
+    let offered = toasts.iter().any(|t| t.notification.action.is_some());
+    if previous.0.is_some() && !offered {
+        previous.0 = None;
     }
 }
 
@@ -75,16 +85,24 @@ pub(super) fn bottom_beside(data: &HudData, tools: egui::Rect) -> f32 {
 }
 
 /// Draws the toasts, the latest one ending at `bottom`.
-pub(super) fn show(ctx: &egui::Context, bottom: f32, data: &HudData) {
+pub(super) fn show(ctx: &egui::Context, bottom: f32, data: &HudData, out: &mut HudOutput) {
     let margin = data.config.hud_margin;
+    // A run cannot go on any more once the map has changed.
+    let can_resume = data.previous.0.is_some();
+    let shown = |toast: &&Toast| toast.notification.action.is_none() || can_resume;
+    let clickable = data
+        .toasts
+        .iter()
+        .filter(shown)
+        .any(|t| t.notification.action.is_some());
     egui::Area::new("toasts".into())
         .pivot(egui::Align2::LEFT_BOTTOM)
         .fixed_pos(egui::pos2(margin, bottom))
-        .interactable(false)
+        .interactable(clickable)
         // Above the menus and their veil.
         .order(egui::Order::Tooltip)
         .show(ctx, |ui| {
-            for toast in data.toasts.iter() {
+            for toast in data.toasts.iter().filter(shown) {
                 let fade = toast.remaining as f32 / data.config.animation_time;
                 let (glyph, color) = match toast.notification.level {
                     Level::Info => (icons::CHECK_CIRCLE, ui.visuals().selection.stroke.color),
@@ -98,6 +116,14 @@ pub(super) fn show(ctx: &egui::Context, bottom: f32, data: &HudData) {
                         ui.horizontal_top(|ui| {
                             ui.label(egui::RichText::new(glyph).color(color));
                             ui.add(egui::Label::new(&toast.notification.text).wrap());
+                            if toast.notification.action == Some(Action::ResumeRun)
+                                && ui
+                                    .button("Undo")
+                                    .on_hover_text("Go on with the run before the restart")
+                                    .clicked()
+                            {
+                                out.commands.write(SimCommand::ResumeRun);
+                            }
                         });
                     });
                 });

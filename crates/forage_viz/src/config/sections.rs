@@ -128,6 +128,8 @@ pub struct UiConfig {
     pub animation_time: f32,
     /// Seconds a notification stays on screen.
     pub toast_duration: f64,
+    /// Seconds a notification with a button stays on screen.
+    pub action_duration: f64,
     /// Speed multipliers offered in the top bar.
     pub speed_presets: Vec<f64>,
     /// Longest scale bar, in logical pixels.

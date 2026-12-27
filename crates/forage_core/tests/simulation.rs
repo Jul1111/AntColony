@@ -1088,3 +1088,22 @@ fn slow_digestion_is_not_lost_in_rounding() {
     let left = (-1.0f32 / 240.0).exp();
     assert!((sim.fullness() - left).abs() < 1e-4, "{}", sim.fullness());
 }
+
+#[test]
+fn a_run_set_aside_goes_on_as_if_nothing_happened() {
+    let new = || Simulation::new(corridor(), CELL, params(), Some(5)).unwrap();
+    let (mut kept, mut interrupted) = (new(), new());
+    run(&mut kept, 60.0);
+    run(&mut interrupted, 60.0);
+    let past = interrupted.set_aside();
+    assert_eq!(interrupted.time(), 0.0);
+    assert!(interrupted.ants().is_empty());
+    run(&mut interrupted, 10.0);
+    interrupted.resume(past);
+    assert_eq!(interrupted.time(), kept.time());
+    run(&mut kept, 30.0);
+    run(&mut interrupted, 30.0);
+    assert_eq!(interrupted.stats(), kept.stats());
+    let positions = |sim: &Simulation| sim.ants().iter().map(|a| a.position).collect::<Vec<_>>();
+    assert_eq!(positions(&interrupted), positions(&kept));
+}

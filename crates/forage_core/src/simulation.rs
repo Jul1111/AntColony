@@ -74,6 +74,19 @@ pub struct Simulation {
     contacts: Contacts,
 }
 
+/// A run put aside by [`Simulation::set_aside`].
+#[derive(Debug)]
+pub struct PastRun {
+    seed: u64,
+    world: World,
+    ants: Vec<Ant>,
+    trail: PheromoneField,
+    rng: SimRng,
+    time: f64,
+    recruitment: f32,
+    fullness: f64,
+}
+
 impl Simulation {
     /// Builds a simulation on `map`, with pheromone and wall cells of `cell_size`.
     ///
@@ -121,6 +134,39 @@ impl Simulation {
         self.time = 0.0;
         self.recruitment = 0.0;
         self.fullness = hunger::at_start(&self.params.ants);
+    }
+
+    /// Restarts like [`Simulation::reset`]; the run that ends can go on later, see
+    /// [`Simulation::resume`].
+    pub fn set_aside(&mut self) -> PastRun {
+        let trail = PheromoneField::new(self.world.size(), self.cell_size);
+        let run = PastRun {
+            seed: self.seed,
+            world: std::mem::replace(&mut self.world, self.base.clone()),
+            ants: std::mem::take(&mut self.ants),
+            trail: std::mem::replace(&mut self.trail, trail),
+            rng: std::mem::replace(&mut self.rng, SimRng::seed_from_u64(self.seed)),
+            time: self.time,
+            recruitment: self.recruitment,
+            fullness: self.fullness,
+        };
+        self.reset();
+        run
+    }
+
+    /// Goes on with a run set aside, in place of the current one, with the current
+    /// parameters. The map must not have been edited since then.
+    pub fn resume(&mut self, run: PastRun) {
+        self.seed = run.seed;
+        self.world = run.world;
+        self.ants = run.ants;
+        self.ants.truncate(self.params.ants.foragers());
+        self.trail = run.trail;
+        self.rng = run.rng;
+        self.time = run.time;
+        self.recruitment = run.recruitment;
+        self.fullness = run.fullness;
+        self.walls_revision += 1;
     }
 
     /// Restarts like [`Simulation::reset`], with `seed` (drawn when `None`) from now on.

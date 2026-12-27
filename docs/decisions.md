@@ -912,3 +912,20 @@ Format: `D-<number> — <title>` · date · status.
   drawer is open. Which groups are open is forgotten when the application closes.
 - **Alternatives:** a page per group (more clicks to compare settings); hiding advanced
   settings behind a switch (they would be harder to find).
+
+## D-45 — Going back after a restart, end of the food
+2026-12-27 · Accepted · Completes D-32
+
+- **Decision:**
+  - **Restart** (key, drawer, pause menu) and **new seed** still act at once, and show a
+    notification with an Undo button for 8 seconds (`ui.action_duration`). The run that ended
+    then goes on exactly where it was, with its charts.
+  - The run is forgotten when the notification leaves, and when the map changes: edit, undo,
+    other map. After two restarts in a row, the first run is the one that comes back.
+  - **Play**, on the home screen, starts without offering anything.
+  - **End of the food:** a notification gives the time when ants take the last of it.
+  - **Controls page:** one grid, so that columns line up between sections.
+- **Why:** one press on R lost a run of several hours; nothing told that the food was gone.
+- **Known limits:** settings changed after the restart stay as they are when the run goes on.
+- **Alternatives:** asking before each restart (in the way of a frequent action); keeping
+  several runs (more memory, and a list to manage).
