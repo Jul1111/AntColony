@@ -21,10 +21,13 @@ pub use parameters::{changed_in, Setting, GROUPS, SETTINGS};
 pub use toasts::{Toast, Toasts};
 
 use bevy::prelude::*;
-use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
+use bevy_egui::{
+    egui, EguiContexts, EguiGlobalSettings, EguiPlugin, EguiPrimaryContextPass, EguiTextureHandle,
+    PrimaryEguiContext,
+};
 
 use crate::capture::{CaptureRequest, Capturing};
-use crate::config::{DefaultParams, KeysConfig, Palette, Theme, UiConfig};
+use crate::config::{DefaultParams, FollowConfig, KeysConfig, Palette, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
 use crate::follow::Followed;
 use crate::input::KeyboardCaptured;
@@ -32,7 +35,7 @@ use crate::maps_plugin::{MapCatalog, MapRequest};
 use crate::menu::{Menu, MenuRequest, Page, Screen};
 use crate::notify::Notification;
 use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
-use crate::scene::{ActivePalette, ShowTrail};
+use crate::scene::{ActivePalette, Magnifier, MainCamera, ShowTrail};
 use crate::settings::ResetSettings;
 use crate::simulation::{PreviousRun, Sim, SimCommand};
 use crate::stats::{ExportStats, StatsHistory};
@@ -83,6 +86,8 @@ struct HudData<'w> {
     previous: Res<'w, PreviousRun>,
     menu: Res<'w, Menu>,
     capturing: Res<'w, Capturing>,
+    magnifier: Res<'w, Magnifier>,
+    follow: Res<'w, FollowConfig>,
 }
 
 /// Everything the HUD changes or sends.
@@ -108,12 +113,22 @@ struct HudOutput<'w> {
     capture: MessageWriter<'w, CaptureRequest>,
 }
 
+/// Shows the interface through the main camera.
+fn attach(camera: On<Add<MainCamera>>, mut commands: Commands) {
+    commands.entity(camera.entity).insert(PrimaryEguiContext);
+}
+
 /// Draws the HUD and reports when it uses the mouse or the keyboard.
 pub struct UiPlugin;
 
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(EguiPlugin::default())
+        app.add_plugins(EguiPlugin::default());
+        // The interface belongs to the main camera, not to the first one found.
+        app.world_mut()
+            .resource_mut::<EguiGlobalSettings>()
+            .auto_create_primary_context = false;
+        app.add_observer(attach)
             .init_resource::<HudState>()
             .init_resource::<Toasts>()
             .init_resource::<maps_page::Previews>()
@@ -149,9 +164,10 @@ fn draw_hud(
     mut contexts: EguiContexts,
     data: HudData,
     mut out: HudOutput,
-    camera: Query<&Projection, With<Camera2d>>,
+    camera: Query<&Projection, With<MainCamera>>,
 ) -> Result {
     let ctx = contexts.ctx_mut()?.clone();
+    let magnifier = contexts.add_image(EguiTextureHandle::Weak(data.magnifier.0.id()));
     if !style::fonts_ready(&ctx) || data.capturing.0 {
         return Ok(());
     }
@@ -178,7 +194,7 @@ fn draw_hud(
     let mut toasts_bottom = ctx.viewport_rect().bottom() - data.config.hud_margin;
     if playing {
         let top = top_bar::show(&ctx, &data, &mut out);
-        ant_card::show(&ctx, top, &data, &mut out);
+        ant_card::show(&ctx, top, magnifier, &data, &mut out);
         let tools = tool_bar::show(&ctx, &data, &mut out);
         drawer::show(&ctx, top, tools, &data, &mut out);
         toasts_bottom = toasts::bottom_beside(&data, tools).min(toasts_bottom);

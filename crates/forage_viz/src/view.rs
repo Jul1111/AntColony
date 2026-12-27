@@ -15,6 +15,7 @@ use bevy::window::PrimaryWindow;
 use crate::config::{CameraConfig, KeysConfig};
 use crate::editor::PointerCaptured;
 use crate::input::{wheel_lines, KeyboardCaptured};
+use crate::scene::MainCamera;
 use crate::simulation::{MapChanged, Sim};
 
 /// What the camera shows: `zoom` (1 frames the whole map) and `center`, the
@@ -157,7 +158,7 @@ fn zoom(
     mut wheel: MessageReader<MouseWheel>,
     mut pinch: MessageReader<PinchGesture>,
     window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform)>,
+    camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
     keys: Res<ButtonInput<KeyCode>>,
     settings: ViewSettings,
     mut view: ResMut<CameraView>,
@@ -185,7 +186,7 @@ fn zoom(
 
 fn pan(
     window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<&Projection, With<Camera2d>>,
+    camera: Single<&Projection, With<MainCamera>>,
     mouse: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     settings: ViewSettings,

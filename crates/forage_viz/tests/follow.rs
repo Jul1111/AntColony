@@ -113,3 +113,19 @@ fn the_follow_tool_does_not_change_the_map() {
         assert!(edits_for(&state, button, Vec2::splat(50.0), None).is_empty());
     }
 }
+
+#[test]
+fn the_close_view_must_be_drawable() {
+    use forage_viz::config::ConfigOrigin;
+    for wrong in [
+        "magnifier_size = [0.0, 160.0]",
+        "magnifier_size = [9000.0, 160.0]",
+        "magnifier_width = 0.0",
+        "others_opacity = 1.5",
+        "line_width = 0.0",
+    ] {
+        let text = format!("[follow]\n{wrong}\n");
+        let error = AppConfig::parse(&text, ConfigOrigin::Embedded).unwrap_err();
+        assert!(error.to_string().contains("follow."), "{wrong}: {error}");
+    }
+}
