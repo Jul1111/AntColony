@@ -860,3 +860,34 @@ Format: `D-<number> — <title>` · date · status.
   - The bridges use cells of 1 mm instead of 2, for the narrow branches.
 - **Alternatives:** a separate folder and command (easy to forget); keeping back some runs of
   the known experiments (it tests luck, not a new situation).
+
+## D-43 — Temperature, day and night
+2026-12-27 · Accepted
+
+- **Decision:** a `[climate]` section, and sliders at the top of the Parameters page.
+  - **Temperature:** 25 °C by default. This is the `reference`: every other parameter is
+    given at this temperature, so nothing changes until it is moved.
+  - **Speed:** × 1.8 for 10 °C more, up to 42 °C.
+  - **Trips:** most from 26 to 30 °C, none at 5 °C and below nor at 42 °C and above, in
+    proportion between. This applies to scouts, recruits, and ants about to go back to the
+    food. Ants already out come home.
+  - **Trails:** they vanish as much sooner as ants walk faster.
+  - **Day and night**, off by default: the temperature follows a 24-hour wave (± 6 °C, hottest
+    at 15:00, start at 8:00) and the scene darkens at night.
+- **Sources:**
+  - Speed: about twice as fast for 12 °C more in *Lasius flavus*, a related species
+    (https://www.biorxiv.org/content/10.1101/2025.03.24.645078v1.full).
+  - Trips: *Lasius niger* most active from 26 to 30 °C (Trigos-Peral et al. 2024,
+    https://pubmed.ncbi.nlm.nih.gov/38242447/).
+  - Only search summaries of both were read: the full texts were not.
+- **Results** (double bridge, loads in one hour, 4 runs): 148 to 168 at 10 °C, 568 to 615 at
+  15 °C, 2,034 to 2,199 at 25 °C, 2,217 to 2,419 at 28 °C, 361 to 451 at 38 °C, none at 5 and
+  42 °C. The bench gives exactly the same report as before.
+- **Known limits:**
+  - Assumed: 5 and 42 °C, the effect on trails, 25 °C for the measured values, and the
+    straight lines between the bounds.
+  - Drinking, unloading and digestion do not depend on the temperature.
+  - The night acts only through the temperature: sources disagree on activity at night.
+  - The temperature is the same everywhere. No rain and no wind.
+- **Alternatives:** a table of measured speeds for *Lasius niger* (none found); less activity at
+  night whatever the temperature (sources disagree).

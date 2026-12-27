@@ -15,7 +15,7 @@ pub use theme::{HexColor, Palette, Theme};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use forage_core::{AntParams, ForageParams, PheromoneParams};
+use forage_core::{AntParams, ClimateParams, ForageParams, PheromoneParams};
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -100,6 +100,8 @@ pub struct AppConfig {
     pub ants: AntParams,
     /// `[pheromones]`.
     pub pheromones: PheromoneParams,
+    /// `[climate]`.
+    pub climate: ClimateParams,
     /// `[render]`.
     pub render: RenderConfig,
     /// `[camera]`.
@@ -146,11 +148,13 @@ impl AppConfig {
         Ok(config)
     }
 
-    /// Behaviour parameters of the simulation (`[ants]` and `[pheromones]`).
+    /// Behaviour parameters of the simulation (`[ants]`, `[pheromones]` and
+    /// `[climate]`).
     pub fn forage_params(&self) -> ForageParams {
         ForageParams {
             ants: self.ants.clone(),
             pheromones: self.pheromones.clone(),
+            climate: self.climate.clone(),
         }
     }
 
@@ -209,6 +213,7 @@ impl AppConfig {
             ("render.food_crystal_size", render.food_crystal_size),
             ("render.nest_ring_period", render.nest_ring_period),
             ("render.vignette_radius", render.vignette_radius),
+            ("render.twilight", render.twilight),
             ("camera.min_zoom", self.camera.min_zoom),
             ("camera.zoom_step", self.camera.zoom_step),
             ("camera.pixels_per_line", self.camera.pixels_per_line),
@@ -284,6 +289,13 @@ impl AppConfig {
         }
         if !(0.0..=1.0).contains(&render.homing_opacity) {
             return Err("render.homing_opacity must be in [0, 1]".into());
+        }
+        if !(0.0..=1.0).contains(&render.night_opacity) {
+            return Err("render.night_opacity must be in [0, 1]".into());
+        }
+        let hours = [render.sunrise, render.sunset];
+        if !hours.iter().all(|h| (0.0..=24.0).contains(h)) || render.sunrise >= render.sunset {
+            return Err("render: 0 <= sunrise < sunset <= 24 is needed".into());
         }
         if !(0.0..=1.0).contains(&render.poor_food_opacity) {
             return Err("render.poor_food_opacity must be in [0, 1]".into());

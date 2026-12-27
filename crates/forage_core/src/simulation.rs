@@ -7,6 +7,7 @@ use rand::{RngExt, SeedableRng};
 
 use crate::ant::{Ant, AntState, KnownFood};
 use crate::behavior::{deposit, steer, walk};
+use crate::climate;
 use crate::contacts::{fade, marks_left, Contacts};
 use crate::edit::Edit;
 use crate::error::{positive, ForageError, ForageResult};
@@ -396,8 +397,9 @@ impl Simulation {
     /// Advances the simulation by `dt` seconds.
     pub fn step(&mut self, dt: f32) {
         self.settle();
+        let temperature = self.temperature();
+        let params = &climate::adapt(&self.params, temperature);
         let Self {
-            params,
             world,
             ants,
             trail,
@@ -410,7 +412,8 @@ impl Simulation {
         *recruitment *= (-dt / params.ants.recruitment_time).exp();
         let leaving = params.ants.scout_rate / 3600.0 + *recruitment;
         *fullness = hunger::digest(*fullness, &params.ants, dt);
-        let eager = eagerness(*fullness as f32, &params.ants);
+        let eager = eagerness(*fullness as f32, &params.ants)
+            * climate::activity(temperature, &params.climate);
         let leaves = 1.0 - (-leaving * eager * dt).exp();
         let pheromones = &params.pheromones;
         // Marks do not depend on the length of the step: they are for a whole cell.
@@ -513,6 +516,16 @@ impl Simulation {
     /// Simulated seconds since the last reset.
     pub fn time(&self) -> f64 {
         self.time
+    }
+
+    /// Current temperature, in °C.
+    pub fn temperature(&self) -> f32 {
+        climate::temperature(self.time, &self.params.climate)
+    }
+
+    /// Current hour of the day, 0 to 24.
+    pub fn hour(&self) -> f32 {
+        climate::hour(self.time, &self.params.climate)
     }
 
     /// How full the colony is, from 0 (starved) to 1.
