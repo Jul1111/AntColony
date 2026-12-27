@@ -1,5 +1,4 @@
-# One pull request a month for each kind of dependency. Bevy and its plugins only work in
-# matching versions, so they are updated together.
+# One pull request a month for each kind of dependency.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -9,6 +8,17 @@ updates:
     groups:
       rust:
         patterns: ["*"]
+    # These must have the versions that Bevy and egui use: they are updated by hand, together.
+    # Fixes within the same version still come.
+    ignore:
+      - dependency-name: "bevy*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "egui*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: glam
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: winit
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
