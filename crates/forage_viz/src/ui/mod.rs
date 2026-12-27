@@ -9,12 +9,14 @@ mod drawer;
 mod look;
 mod maps_page;
 mod menus;
+mod parameters;
 mod scale_bar;
 mod style;
 mod toasts;
 mod tool_bar;
 mod top_bar;
 
+pub use parameters::{changed_in, Setting, GROUPS, SETTINGS};
 pub use toasts::{Toast, Toasts};
 
 use bevy::prelude::*;
@@ -31,6 +33,7 @@ use crate::scene::{ActivePalette, ShowTrail};
 use crate::settings::ResetSettings;
 use crate::simulation::{Sim, SimCommand};
 use crate::stats::StatsHistory;
+use crate::view::CameraView;
 use crate::window::FullScreen;
 
 /// Page of the drawer.
@@ -82,6 +85,7 @@ struct HudData<'w> {
 struct HudOutput<'w> {
     hud: ResMut<'w, HudState>,
     trail: ResMut<'w, ShowTrail>,
+    view: ResMut<'w, CameraView>,
     palette: ResMut<'w, ActivePalette>,
     editor: ResMut<'w, EditorState>,
     keyboard: ResMut<'w, KeyboardCaptured>,
@@ -146,6 +150,16 @@ fn draw_hud(
     let toggled = playing && !out.keyboard.0 && data.pressed.just_pressed(data.keys.drawer);
     if toggled {
         out.hud.drawer_open = !out.hud.drawer_open;
+    }
+    // The map moves beside the drawer, and stays there under the pause menu.
+    let beside = out.hud.drawer_open && data.menu.screen != Screen::Home;
+    let covered = if beside {
+        data.config.drawer_width + data.config.hud_margin
+    } else {
+        0.0
+    };
+    if out.view.target_covered != covered {
+        out.view.target_covered = covered;
     }
     let mut toasts_bottom = ctx.viewport_rect().bottom() - data.config.hud_margin;
     if playing {

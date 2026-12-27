@@ -4,6 +4,8 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
+use super::parameters::Row;
+use super::style::checkbox;
 use super::{HudData, HudOutput};
 use crate::config::{HexColor, Palette};
 use crate::notify::Notification;
@@ -22,10 +24,32 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     ui.separator();
     ui.heading("Scene");
     // Bounds are the ones `[theme]` validates: grey 0..=100, glow 0..=1.
-    ui.add(egui::Slider::new(&mut next.grey, 0.0..=100.0).text("background grey"));
-    ui.add(egui::Slider::new(&mut next.glow, 0.0..=1.0).text("glow"));
-    ui.checkbox(&mut next.effects, "Effects (bloom, vignette)");
-    ui.checkbox(&mut out.trail.0, "Trail");
+    let mut percent = |name, hint, value: f32| {
+        let row = Row {
+            name,
+            hint,
+            value: f64::from(value),
+            range: 0.0..=100.0,
+            suffix: " %",
+            logarithmic: false,
+            whole: false,
+            default: None,
+        };
+        row.show(ui, &data.config).map(|value| value as f32)
+    };
+    if let Some(grey) = percent("Background", "From dark grey to mid grey.", next.grey) {
+        next.grey = grey;
+    }
+    if let Some(glow) = percent("Glow", "Light around trails and food.", 100.0 * next.glow) {
+        next.glow = (glow / 100.0).clamp(0.0, 1.0);
+    }
+    checkbox(
+        ui,
+        &data.config.style,
+        &mut next.effects,
+        "Effects (bloom, vignette)",
+    );
+    checkbox(ui, &data.config.style, &mut out.trail.0, "Trail");
     if next != *out.palette {
         *out.palette = next;
     }

@@ -891,3 +891,24 @@ Format: `D-<number> — <title>` · date · status.
   - The temperature is the same everywhere. No rain and no wind.
 - **Alternatives:** a table of measured speeds for *Lasius niger* (none found); less activity at
   night whatever the temperature (sources disagree).
+
+## D-44 — Settings drawer
+2026-12-27 · Accepted · Completes D-30
+
+- **Decision:**
+  - **Framing:** when the drawer is open, the map is framed beside it. The view keeps the
+    width covered by the drawer; zoom and drag work as before.
+  - **Settings** are a table (`ui/parameters.rs`): group, name, unit, bounds, explanation. Six
+    groups fold; Climate and Colony are open at first.
+  - **Names** are written before the slider, and units after the value. Shares are in percent.
+  - **Changed values:** the name takes the accent color, a button goes back to the default,
+    and the title of the group counts them, even when it is folded.
+  - **Check boxes** have an outline and square corners.
+  - **Statistics** are in three groups, and each chart gives its highest value.
+- **Why:** the drawer hid the food of the double bridge; 34 settings were in one list, with
+  names such as "marks if crowded"; nothing told which ones had been moved; an empty check
+  box had a contrast of 1.5 with the panel.
+- **Known limits:** in the smallest window (900 × 600) the map is about 45 % smaller while the
+  drawer is open. Which groups are open is forgotten when the application closes.
+- **Alternatives:** a page per group (more clicks to compare settings); hiding advanced
+  settings behind a switch (they would be harder to find).

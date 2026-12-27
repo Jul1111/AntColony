@@ -57,6 +57,7 @@ pub(super) fn update(
     let (center, scale) = frame_view(
         window.size(),
         render.margin,
+        view.covered,
         sim.world().size(),
         view.zoom,
         view.center,

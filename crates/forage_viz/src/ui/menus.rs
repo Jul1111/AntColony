@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
-use super::style::{panel_frame, title};
+use super::style::{checkbox, panel_frame, title};
 use super::{controls, look, maps_page, HudData, HudOutput};
 use crate::input::key_name;
 use crate::maps_plugin::MapRequest;
@@ -153,8 +153,7 @@ fn root(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
                 }
                 let hint = key_name(data.keys.fullscreen);
                 let mut fullscreen = out.fullscreen.0;
-                if ui
-                    .checkbox(&mut fullscreen, "Full screen")
+                if checkbox(ui, &data.config.style, &mut fullscreen, "Full screen")
                     .on_hover_text(hint)
                     .changed()
                 {

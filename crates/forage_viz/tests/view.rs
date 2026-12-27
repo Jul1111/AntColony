@@ -40,7 +40,7 @@ fn framing_a_zoomed_view_divides_the_scale() {
     let window = Vec2::new(1200.0, 800.0);
     let center = Vec2::new(100.0, 60.0);
     let (_, fit_scale) = fit_world(window, 20.0, WORLD);
-    let (translation, scale) = frame_view(window, 20.0, WORLD, 4.0, center);
+    let (translation, scale) = frame_view(window, 20.0, 0.0, WORLD, 4.0, center);
     assert!((scale - fit_scale / 4.0).abs() < 1e-6);
     assert_eq!(translation, center);
 }
@@ -50,4 +50,17 @@ fn fit_view_frames_the_whole_world() {
     let view = CameraView::fit(WORLD);
     assert_eq!((view.zoom, view.target_zoom), (1.0, 1.0));
     assert_eq!(view.center, WORLD / 2.0);
+}
+
+#[test]
+fn the_map_is_framed_beside_a_panel() {
+    let (window, margin, covered) = (Vec2::new(1600.0, 900.0), 64.0, 352.0);
+    let center = WORLD / 2.0;
+    let (camera, scale) = frame_view(window, margin, covered, WORLD, 1.0, center);
+    // Where a point of the world is on the screen, from the left.
+    let screen = |x: f32| (x - camera.x) / scale + window.x / 2.0;
+    assert!(screen(0.0) >= margin - 0.1);
+    assert!(screen(WORLD.x) <= window.x - covered - margin + 0.1);
+    let middle = (window.x - covered) / 2.0;
+    assert!((screen(center.x) - middle).abs() < 0.1);
 }
