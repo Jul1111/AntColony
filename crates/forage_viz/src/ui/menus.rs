@@ -4,9 +4,8 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
-use super::style::{checkbox, panel_frame, title, to_egui};
+use super::style::{icon, panel_frame, title, to_egui};
 use super::{controls, look, maps_page, HudData, HudOutput};
-use crate::input::key_name;
 use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest, Page, Screen};
 use crate::scene::ActivePalette;
@@ -92,88 +91,112 @@ fn header(ui: &mut egui::Ui, name: &str, out: &mut HudOutput) {
     ui.separator();
 }
 
-/// Buttons of the home screen or of the pause menu.
+/// The home screen, beside the scene, or the pause menu over it.
 fn root(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
-    let menu = &data.config.menu;
-    let maps = (icons::MAP_TRIFOLD, "Maps", MenuRequest::Show(Page::Maps));
-    let look = (icons::PALETTE, "Look", MenuRequest::Show(Page::Look));
-    let help = (
-        icons::KEYBOARD,
-        "Controls",
-        MenuRequest::Show(Page::Controls),
-    );
-    let quit = (icons::POWER, "Quit", MenuRequest::Leave(Leave::Quit));
-    let home = data.menu.screen == Screen::Home;
-    let entries = if home {
-        vec![
-            (icons::PLAY, "Play", MenuRequest::Play),
-            maps,
-            look,
-            help,
-            quit,
-        ]
-    } else {
-        vec![
-            (icons::PLAY, "Resume", MenuRequest::Resume),
-            (
-                icons::ARROW_COUNTER_CLOCKWISE,
-                "Restart",
-                MenuRequest::Restart,
-            ),
-            maps,
-            look,
-            help,
-            (
-                icons::HOUSE,
-                "Main menu",
-                MenuRequest::Leave(Leave::MainMenu),
-            ),
-            quit,
-        ]
-    };
-    let frame = if home {
-        egui::Frame::new()
-    } else {
-        panel_frame(ctx, &data.config.style)
-    };
-    // One id per screen: egui keeps the size of an area, and theirs differ.
-    let id = if home { "home" } else { "pause" };
-    egui::Modal::new(egui::Id::new(id))
-        .backdrop_color(veil(data, &out.palette))
-        .frame(frame)
-        .show(ctx, |ui| {
-            ui.vertical_centered(|ui| {
-                if home {
-                    let accent = ui.visuals().selection.stroke.color;
-                    ui.add(
-                        egui::Label::new(title("AntColony", menu.title_size).color(accent))
-                            .extend(),
-                    );
-                    ui.label(&data.sim.map().name);
-                    ui.add_space(menu.button_height);
-                } else {
-                    ui.heading("Paused");
-                    ui.separator();
-                }
-                let size = egui::vec2(menu.button_width, menu.button_height);
-                for (glyph, name, request) in entries {
-                    if ui
-                        .add_sized(size, egui::Button::new(format!("{glyph}  {name}")))
-                        .clicked()
-                    {
-                        out.menu.write(request);
-                    }
-                }
-                let hint = key_name(data.keys.fullscreen);
-                let mut fullscreen = out.fullscreen.0;
-                if checkbox(ui, &data.config.style, &mut fullscreen, "Full screen")
-                    .on_hover_text(hint)
-                    .changed()
-                {
-                    out.fullscreen.0 = fullscreen;
-                }
+    let config = &data.config;
+    if data.menu.screen == Screen::Home {
+        egui::Area::new("home".into())
+            .anchor(
+                egui::Align2::LEFT_CENTER,
+                egui::vec2(config.menu.home_margin, 0.0),
+            )
+            .show(ctx, |ui| {
+                let name = title("AntColony", config.menu.title_size);
+                ui.add(egui::Label::new(name).extend());
+                ui.label(format!("Map: {}", data.sim.map().name));
+                ui.add_space(config.menu.row_height);
+                entries(ui, data, out);
             });
-        });
+    } else {
+        egui::Modal::new(egui::Id::new("pause"))
+            .backdrop_color(veil(data, &out.palette))
+            .frame(panel_frame(ctx, &config.style))
+            .show(ctx, |ui| {
+                ui.heading("Paused");
+                ui.separator();
+                entries(ui, data, out);
+            });
+    }
+}
+
+/// The main button, the other lines, then those that leave.
+fn entries(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
+    let home = data.menu.screen == Screen::Home;
+    let (glyph, name, request) = if home {
+        (icons::PLAY, "Play", MenuRequest::Play)
+    } else {
+        (icons::PLAY, "Resume", MenuRequest::Resume)
+    };
+    if primary(ui, data, glyph, name) {
+        out.menu.write(request);
+    }
+    ui.add_space(ui.spacing().item_spacing.y);
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        if !home && row(ui, data, icons::ARROW_COUNTER_CLOCKWISE, "Restart") {
+            out.menu.write(MenuRequest::Restart);
+        }
+        for (glyph, name, page) in [
+            (icons::MAP_TRIFOLD, "Maps", Page::Maps),
+            (icons::PALETTE, "Look", Page::Look),
+            (icons::KEYBOARD, "Controls", Page::Controls),
+        ] {
+            if row(ui, data, glyph, name) {
+                out.menu.write(MenuRequest::Show(page));
+            }
+        }
+        let full = out.fullscreen.0;
+        let (glyph, name) = if full {
+            (icons::CORNERS_IN, "Leave full screen")
+        } else {
+            (icons::CORNERS_OUT, "Full screen")
+        };
+        if row(ui, data, glyph, name) {
+            out.fullscreen.0 = !full;
+        }
+        ui.add_space(data.config.menu.row_height / 2.0);
+        if !home && row(ui, data, icons::HOUSE, "Main menu") {
+            out.menu.write(MenuRequest::Leave(Leave::MainMenu));
+        }
+        if row(ui, data, icons::POWER, "Quit") {
+            out.menu.write(MenuRequest::Leave(Leave::Quit));
+        }
+    });
+}
+
+/// The main button of a menu, the only one filled with the accent.
+fn primary(ui: &mut egui::Ui, data: &HudData, glyph: &str, name: &str) -> bool {
+    let menu = &data.config.menu;
+    let visuals = ui.visuals();
+    let (fill, text) = (visuals.selection.bg_fill, visuals.selection.stroke.color);
+    let button = egui::Button::new((
+        icon(glyph, &data.config.style).color(text),
+        title(name, menu.primary_size).color(text),
+    ))
+    // Pushes the text to the left.
+    .right_text("")
+    .fill(fill)
+    .min_size(egui::vec2(menu.button_width, menu.button_height));
+    ui.scope(|ui| {
+        ui.spacing_mut().button_padding.x = menu.entry_padding;
+        ui.spacing_mut().icon_spacing = ui.spacing().item_spacing.x;
+        ui.add(button).clicked()
+    })
+    .inner
+}
+
+/// Another line of a menu: a frame shows under the cursor only.
+fn row(ui: &mut egui::Ui, data: &HudData, glyph: &str, name: &str) -> bool {
+    let menu = &data.config.menu;
+    let button = egui::Button::selectable(false, (icon(glyph, &data.config.style), name))
+        .right_text("")
+        .min_size(egui::vec2(menu.button_width, menu.row_height));
+    ui.scope(|ui| {
+        ui.spacing_mut().button_padding.x = menu.entry_padding;
+        ui.spacing_mut().icon_spacing = ui.spacing().item_spacing.x;
+        ui.add(button).clicked()
+    })
+    .inner
 }
 
 /// The look settings, on the side and without veil: the scene shows the changes.

@@ -89,7 +89,7 @@ fn sections(ui: &mut egui::Ui, keys: &KeysConfig) {
 fn section<const N: usize>(ui: &mut egui::Ui, title: &str, rows: [(String, &str); N]) {
     ui.heading(title);
     ui.end_row();
-    let accent = ui.visuals().selection.stroke.color;
+    let accent = ui.visuals().hyperlink_color;
     for (control, action) in rows {
         ui.label(egui::RichText::new(control).color(accent));
         ui.label(action);

@@ -102,9 +102,19 @@ pub struct MenuConfig {
     pub show_home: bool,
     /// Size of the title on the home screen, in logical pixels.
     pub title_size: f32,
+    /// Space on the left of the home menu.
+    pub home_margin: f32,
+    /// Width taken from the scene by the home menu, its margin included.
+    pub home_width: f32,
+    /// Height of the other lines of the menus.
+    pub row_height: f32,
+    /// Space on the left of the icons of the menus.
+    pub entry_padding: f32,
+    /// Text size of the main button.
+    pub primary_size: f32,
     /// Width of the menu buttons, in logical pixels.
     pub button_width: f32,
-    /// Height of the menu buttons.
+    /// Height of the main button.
     pub button_height: f32,
     /// Width of the map selection page.
     pub maps_width: f32,

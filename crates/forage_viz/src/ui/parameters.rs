@@ -405,7 +405,7 @@ impl Row<'_> {
         ui.horizontal(|ui| {
             let mut name = egui::RichText::new(self.name);
             if self.default.is_some() {
-                name = name.color(ui.visuals().selection.stroke.color);
+                name = name.color(ui.visuals().hyperlink_color);
             }
             let size = egui::vec2(config.name_width, ui.spacing().interact_size.y);
             let layout = egui::Layout::left_to_right(egui::Align::Center);

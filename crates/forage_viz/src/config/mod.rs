@@ -175,6 +175,11 @@ impl AppConfig {
             ("ui.toast_duration", self.ui.toast_duration as f32),
             ("ui.action_duration", self.ui.action_duration as f32),
             ("ui.menu.title_size", self.ui.menu.title_size),
+            ("ui.menu.home_margin", self.ui.menu.home_margin),
+            ("ui.menu.home_width", self.ui.menu.home_width),
+            ("ui.menu.entry_padding", self.ui.menu.entry_padding),
+            ("ui.menu.row_height", self.ui.menu.row_height),
+            ("ui.menu.primary_size", self.ui.menu.primary_size),
             ("ui.menu.button_width", self.ui.menu.button_width),
             ("ui.menu.button_height", self.ui.menu.button_height),
             ("ui.menu.maps_width", self.ui.menu.maps_width),
@@ -314,6 +319,16 @@ impl AppConfig {
                 "theme.palette `{}` is not one of theme.palettes",
                 theme.palette
             ));
+        }
+        for palette in &theme.palettes {
+            if let Some(pair) = &palette.pair {
+                if theme.find_palette(pair).is_none() {
+                    return Err(format!(
+                        "theme.palettes: `{pair}`, the pair of `{}`, does not exist",
+                        palette.name
+                    ));
+                }
+            }
         }
         if !(0.0..=100.0).contains(&theme.background_grey) || !(0.0..=1.0).contains(&theme.glow) {
             return Err(

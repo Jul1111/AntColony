@@ -6,9 +6,9 @@ use egui::{FontFamily, FontId, TextStyle};
 
 use crate::config::{Palette, Theme, UiStyle};
 
-const REGULAR: &[u8] = include_bytes!("../../../../assets/fonts/Inter-Regular.ttf");
-const SEMI_BOLD: &[u8] = include_bytes!("../../../../assets/fonts/Inter-SemiBold.ttf");
-const SEMI_BOLD_FAMILY: &str = "semi_bold";
+const REGULAR: &[u8] = include_bytes!("../../../../assets/fonts/InstrumentSans-Regular.ttf");
+const BOLD: &[u8] = include_bytes!("../../../../assets/fonts/InstrumentSans-Bold.ttf");
+const BOLD_FAMILY: &str = "bold";
 
 /// Converts a Bevy color to egui's sRGB representation.
 pub fn to_egui(color: Color) -> egui::Color32 {
@@ -16,29 +16,50 @@ pub fn to_egui(color: Color) -> egui::Color32 {
     egui::Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
-/// Inter for text and Phosphor for icons; egui's own fonts stay as fallbacks.
+/// Instrument Sans for text and Phosphor for icons; egui's own fonts stay as fallbacks.
 pub fn install_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
-    for (name, bytes) in [("inter", REGULAR), (SEMI_BOLD_FAMILY, SEMI_BOLD)] {
+    for (name, bytes) in [("instrument_sans", REGULAR), (BOLD_FAMILY, BOLD)] {
         let data = egui::FontData::from_static(bytes);
         fonts.font_data.insert(name.into(), data.into());
     }
     let proportional = fonts.families.entry(FontFamily::Proportional).or_default();
-    let mut semi_bold = proportional.clone();
-    proportional.insert(0, "inter".into());
+    let mut bold = proportional.clone();
+    proportional.insert(0, "instrument_sans".into());
     egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
-    semi_bold.insert(0, SEMI_BOLD_FAMILY.into());
+    bold.insert(0, BOLD_FAMILY.into());
     fonts
         .families
-        .insert(FontFamily::Name(SEMI_BOLD_FAMILY.into()), semi_bold);
+        .insert(FontFamily::Name(BOLD_FAMILY.into()), bold);
     ctx.set_fonts(fonts);
 }
 
 /// Whether the fonts of [`install_fonts`] can be used: egui loads them at the
 /// start of the next frame, and panics on a font family it does not know.
 pub fn fonts_ready(ctx: &egui::Context) -> bool {
-    let family = FontFamily::Name(SEMI_BOLD_FAMILY.into());
+    let family = FontFamily::Name(BOLD_FAMILY.into());
     ctx.fonts(|fonts| fonts.definitions().families.contains_key(&family))
+}
+
+/// Black or white, whichever reads better on `fill`.
+pub fn text_on(fill: egui::Color32) -> egui::Color32 {
+    let luminance = {
+        let c = egui::Rgba::from(fill);
+        0.2126 * c.r() + 0.7152 * c.g() + 0.0722 * c.b()
+    };
+    // Contrast ratios of WCAG 2.
+    if 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05 {
+        egui::Color32::WHITE
+    } else {
+        egui::Color32::BLACK
+    }
+}
+
+/// The accent, softened to stay behind text.
+pub fn soft_accent(visuals: &egui::Visuals) -> egui::Color32 {
+    visuals
+        .panel_fill
+        .lerp_to_gamma(visuals.hyperlink_color, 0.25)
 }
 
 /// Applies the colors and sizes to an egui context. Panels are light or dark as in the
@@ -48,8 +69,7 @@ pub fn apply(ctx: &egui::Context, theme: &Theme, palette: &Palette, style: &UiSt
     let text = to_egui(palette.text.unwrap_or(theme.text).0);
     let accent = to_egui(palette.accent.0);
     let light = panel.intensity() > text.intensity();
-    // Text stays readable on a softened accent, whatever the palette.
-    let soft_accent = accent.gamma_multiply(if light { 0.25 } else { 0.35 });
+    let raised = |amount: f32| panel.lerp_to_gamma(text, amount);
     let radius = corner(style.corner_radius);
 
     let mut visuals = if light {
@@ -64,11 +84,13 @@ pub fn apply(ctx: &egui::Context, theme: &Theme, palette: &Palette, style: &UiSt
     // Background of text fields and charts.
     visuals.extreme_bg_color =
         panel.lerp_to_gamma(egui::Color32::BLACK, if light { 0.06 } else { 0.35 });
-    visuals.override_text_color = Some(text);
     visuals.error_fg_color = to_egui(palette.error.unwrap_or(theme.error).0);
     visuals.hyperlink_color = accent;
-    visuals.selection.bg_fill = soft_accent;
-    visuals.selection.stroke.color = accent;
+    // What is selected is filled with the accent.
+    visuals.selection.bg_fill = accent;
+    visuals.selection.stroke.color = text_on(accent);
+    // Edge of the panels.
+    visuals.window_stroke = egui::Stroke::new(1.0, raised(0.12));
     visuals.slider_trailing_fill = true;
     for widget in [
         &mut visuals.widgets.noninteractive,
@@ -78,11 +100,22 @@ pub fn apply(ctx: &egui::Context, theme: &Theme, palette: &Palette, style: &UiSt
         &mut visuals.widgets.open,
     ] {
         widget.corner_radius = radius;
+        widget.fg_stroke.color = text;
     }
-    visuals.widgets.active.bg_fill = soft_accent;
+    // Buttons take the tint of the panel.
+    let widgets = &mut visuals.widgets;
+    for (widget, amount) in [
+        (&mut widgets.inactive, 0.1),
+        (&mut widgets.hovered, 0.18),
+        (&mut widgets.active, 0.26),
+        (&mut widgets.open, 0.18),
+    ] {
+        widget.bg_fill = raised(amount);
+        widget.weak_bg_fill = raised(amount);
+    }
     visuals.widgets.hovered.bg_stroke.color = accent;
 
-    let semi_bold = FontFamily::Name(SEMI_BOLD_FAMILY.into());
+    let bold = FontFamily::Name(BOLD_FAMILY.into());
     ctx.all_styles_mut(|s| {
         s.visuals = visuals.clone();
         s.spacing.item_spacing = egui::vec2(style.item_spacing, style.item_spacing);
@@ -93,7 +126,7 @@ pub fn apply(ctx: &egui::Context, theme: &Theme, palette: &Palette, style: &UiSt
             (TextStyle::Monospace, FontId::monospace(style.text_size)),
             (
                 TextStyle::Heading,
-                FontId::new(style.heading_size, semi_bold.clone()),
+                FontId::new(style.heading_size, bold.clone()),
             ),
         ]
         .into();
@@ -109,7 +142,7 @@ pub fn panel_frame(ctx: &egui::Context, style: &UiStyle) -> egui::Frame {
     let visuals = &ctx.global_style().visuals;
     egui::Frame::new()
         .fill(visuals.panel_fill.gamma_multiply(style.panel_opacity))
-        .stroke(egui::Stroke::new(1.0, visuals.selection.bg_fill))
+        .stroke(visuals.window_stroke)
         .corner_radius(corner(style.panel_radius))
         .inner_margin(egui::Margin::same(
             style.item_spacing.round().clamp(0.0, 127.0) as i8,
@@ -121,16 +154,16 @@ pub fn icon(glyph: &str, style: &UiStyle) -> egui::RichText {
     egui::RichText::new(glyph).size(style.icon_size)
 }
 
-/// Text in the semi-bold font, at `size`.
+/// Text in the bold font, at `size`.
 pub fn title(text: &str, size: f32) -> egui::RichText {
-    egui::RichText::new(text).font(FontId::new(size, FontFamily::Name(SEMI_BOLD_FAMILY.into())))
+    egui::RichText::new(text).font(FontId::new(size, FontFamily::Name(BOLD_FAMILY.into())))
 }
 
-/// Text in the semi-bold font.
+/// Text in the bold font.
 pub fn strong(text: impl Into<String>, style: &UiStyle) -> egui::RichText {
     egui::RichText::new(text).font(FontId::new(
         style.text_size,
-        FontFamily::Name(SEMI_BOLD_FAMILY.into()),
+        FontFamily::Name(BOLD_FAMILY.into()),
     ))
 }
 

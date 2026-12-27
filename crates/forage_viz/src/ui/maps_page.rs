@@ -5,6 +5,7 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
+use super::style::soft_accent;
 use super::{HudData, HudOutput};
 use crate::maps::MapEntry;
 use crate::maps_plugin::MapRequest;
@@ -156,13 +157,17 @@ fn draw_tile(
     if !ui.is_rect_visible(rect) {
         return response;
     }
-    let widget = ui.style().interact_selectable(&response, selected);
-    let accent = ui.visuals().selection.stroke.color;
+    let widget = ui.style().interact(&response);
+    let accent = ui.visuals().hyperlink_color;
     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
     painter.rect(
         rect,
         widget.corner_radius,
-        widget.bg_fill,
+        if selected {
+            soft_accent(ui.visuals())
+        } else {
+            widget.bg_fill
+        },
         egui::Stroke::new(
             1.0,
             if response.hovered() || selected {

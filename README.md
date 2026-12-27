@@ -64,7 +64,7 @@ Experiments with `exam = true` are scored apart: they must never be used to choo
 
 ## Credits
 
-[Inter](https://rsms.me/inter/) font (OFL, see `assets/fonts/OFL.txt`) and
+[Instrument Sans](https://github.com/Instrument/instrument-sans) font (OFL, see `assets/fonts/OFL.txt`) and
 [Phosphor](https://phosphoricons.com) icons (MIT).
 
 ## Status

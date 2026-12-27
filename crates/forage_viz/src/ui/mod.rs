@@ -26,7 +26,7 @@ use crate::config::{DefaultParams, KeysConfig, Palette, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
 use crate::input::KeyboardCaptured;
 use crate::maps_plugin::{MapCatalog, MapRequest};
-use crate::menu::{Menu, MenuRequest, Screen};
+use crate::menu::{Menu, MenuRequest, Page, Screen};
 use crate::notify::Notification;
 use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
 use crate::scene::{ActivePalette, ShowTrail};
@@ -152,9 +152,13 @@ fn draw_hud(
         out.hud.drawer_open = !out.hud.drawer_open;
     }
     // The map moves beside the drawer, and stays there under the pause menu.
-    let beside = out.hud.drawer_open && data.menu.screen != Screen::Home;
-    let covered = if beside {
+    // It is also beside the home menu, and beside the Look page of the menus.
+    let home = data.menu.screen == Screen::Home;
+    let look = !playing && data.menu.page == Page::Look;
+    let covered = if look || (out.hud.drawer_open && !home) {
         data.config.drawer_width + data.config.hud_margin
+    } else if home {
+        -data.config.menu.home_width
     } else {
         0.0
     };

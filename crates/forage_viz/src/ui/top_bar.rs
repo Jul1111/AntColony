@@ -74,6 +74,20 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                     {
                         out.menu.write(MenuRequest::Open);
                     }
+                    if let Some(pair) = data.library.pair(&out.palette.palette) {
+                        let glyph = if ui.visuals().dark_mode {
+                            icons::SUN
+                        } else {
+                            icons::MOON
+                        };
+                        if ui
+                            .selectable_label(false, icon(glyph, &data.config.style))
+                            .on_hover_text(format!("Switch to {}", pair.name))
+                            .clicked()
+                        {
+                            out.palette.palette = pair.clone();
+                        }
+                    }
                     let gear = icon(icons::GEAR, &data.config.style);
                     if ui
                         .selectable_label(out.hud.drawer_open, gear)
@@ -168,7 +182,7 @@ fn chip(
     value: String,
 ) {
     let style = &data.config.style;
-    let accent = ui.visuals().selection.stroke.color;
+    let accent = ui.visuals().hyperlink_color;
     panel_frame(ui.ctx(), style)
         .show(ui, |ui| {
             ui.set_min_height(icon_row_height(ui, style.icon_size));
@@ -182,10 +196,10 @@ fn chip(
         .on_hover_text(hint);
 }
 
-/// A number whose width depends only on its number of digits: Inter's digits
+/// A number whose width depends only on its number of digits: the digits of the font
 /// have different widths, and the bar would otherwise jitter as they change.
 fn steady_value(ui: &mut egui::Ui, value: &str, style: &UiStyle) {
-    let color = ui.visuals().selection.stroke.color;
+    let color = ui.visuals().text_color();
     let layout = |text: String| {
         egui::WidgetText::from(strong(text, style)).into_galley(
             ui,

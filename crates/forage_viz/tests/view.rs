@@ -64,3 +64,18 @@ fn the_map_is_framed_beside_a_panel() {
     let middle = (window.x - covered) / 2.0;
     assert!((screen(center.x) - middle).abs() < 0.1);
 }
+
+#[test]
+fn the_map_is_framed_beside_a_menu_on_the_left() {
+    let (window, margin, covered) = (Vec2::new(1600.0, 900.0), 64.0, 380.0);
+    let center = WORLD / 2.0;
+    let (camera, scale) = frame_view(window, margin, -covered, WORLD, 1.0, center);
+    let screen = |x: f32| (x - camera.x) / scale + window.x / 2.0;
+    assert!(screen(0.0) >= covered + margin - 0.1);
+    assert!(screen(WORLD.x) <= window.x - margin + 0.1);
+}
+
+#[test]
+fn the_window_icon_can_be_read() {
+    assert!(forage_viz::window::icon().is_some());
+}
