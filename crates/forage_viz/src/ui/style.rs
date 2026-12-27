@@ -4,7 +4,7 @@ use bevy::color::{Color, ColorToPacked};
 use bevy_egui::egui;
 use egui::{FontFamily, FontId, TextStyle};
 
-use crate::config::{Theme, UiStyle};
+use crate::config::{Palette, Theme, UiStyle};
 
 const REGULAR: &[u8] = include_bytes!("../../../../assets/fonts/Inter-Regular.ttf");
 const SEMI_BOLD: &[u8] = include_bytes!("../../../../assets/fonts/Inter-SemiBold.ttf");
@@ -41,23 +41,31 @@ pub fn fonts_ready(ctx: &egui::Context) -> bool {
     ctx.fonts(|fonts| fonts.definitions().families.contains_key(&family))
 }
 
-/// Applies the colors and sizes to an egui context.
-pub fn apply(ctx: &egui::Context, theme: &Theme, accent: Color, style: &UiStyle) {
-    let panel = to_egui(theme.panel.0);
-    let text = to_egui(theme.text.0);
-    let accent = to_egui(accent);
+/// Applies the colors and sizes to an egui context. Panels are light or dark as in the
+/// palette, or else in the theme.
+pub fn apply(ctx: &egui::Context, theme: &Theme, palette: &Palette, style: &UiStyle) {
+    let panel = to_egui(palette.panel.unwrap_or(theme.panel).0);
+    let text = to_egui(palette.text.unwrap_or(theme.text).0);
+    let accent = to_egui(palette.accent.0);
+    let light = panel.intensity() > text.intensity();
     // Text stays readable on a softened accent, whatever the palette.
-    let soft_accent = accent.gamma_multiply(0.35);
+    let soft_accent = accent.gamma_multiply(if light { 0.25 } else { 0.35 });
     let radius = corner(style.corner_radius);
 
-    let mut visuals = egui::Visuals::dark();
+    let mut visuals = if light {
+        egui::Visuals::light()
+    } else {
+        egui::Visuals::dark()
+    };
     visuals.panel_fill = panel;
     visuals.window_fill = panel;
     visuals.window_corner_radius = radius;
     visuals.menu_corner_radius = radius;
     // Background of text fields and charts.
-    visuals.extreme_bg_color = panel.lerp_to_gamma(egui::Color32::BLACK, 0.35);
+    visuals.extreme_bg_color =
+        panel.lerp_to_gamma(egui::Color32::BLACK, if light { 0.06 } else { 0.35 });
     visuals.override_text_color = Some(text);
+    visuals.error_fg_color = to_egui(palette.error.unwrap_or(theme.error).0);
     visuals.hyperlink_color = accent;
     visuals.selection.bg_fill = soft_accent;
     visuals.selection.stroke.color = accent;

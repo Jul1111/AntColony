@@ -31,8 +31,26 @@ impl From<HexColor> for Color {
     }
 }
 
+/// What the scene looks made of.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ground {
+    /// Light on a dark grey background, whose lightness is `background_grey`.
+    #[default]
+    Glow,
+    /// Card cut out above a bench: walls are the places without card.
+    Card,
+}
+
+impl Ground {
+    /// Whether this is the default, left out of palette files.
+    pub fn is_glow(&self) -> bool {
+        *self == Self::Glow
+    }
+}
+
 /// A set of scene colors. The background takes its hue from `tint` and its
-/// lightness from `[theme] background_grey`. Unknown colors are ignored: palettes
+/// lightness from `[theme] background_grey`; on card it is `tint` itself. Unknown colors are ignored: palettes
 /// saved by earlier versions also have a `home` one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Palette {
@@ -48,8 +66,33 @@ pub struct Palette {
     pub ants: HexColor,
     /// Accent of the interface.
     pub accent: HexColor,
-    /// Hue of the background.
+    /// Hue of the background, or its color on card.
     pub tint: HexColor,
+    /// What the scene looks made of.
+    #[serde(default, skip_serializing_if = "Ground::is_glow")]
+    pub ground: Ground,
+    /// Where ants walk, on card. The background color if missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub floor: Option<HexColor>,
+    /// Trails, when they are not in the color of the food.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trail: Option<HexColor>,
+    /// Replaces `[theme] panel`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panel: Option<HexColor>,
+    /// Replaces `[theme] text`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<HexColor>,
+    /// Replaces `[theme] error`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<HexColor>,
+}
+
+impl Palette {
+    /// Color of the trails.
+    pub fn trail_color(&self) -> Color {
+        self.trail.unwrap_or(self.food).into()
+    }
 }
 
 /// `[theme]`: interface colors, scene palettes and the look of the scene.

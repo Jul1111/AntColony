@@ -22,7 +22,7 @@ pub use toasts::{Toast, Toasts};
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 
-use crate::config::{DefaultParams, HexColor, KeysConfig, Theme, UiConfig};
+use crate::config::{DefaultParams, KeysConfig, Palette, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
 use crate::input::KeyboardCaptured;
 use crate::maps_plugin::{MapCatalog, MapRequest};
@@ -122,16 +122,15 @@ fn apply_style(
     theme: Res<Theme>,
     palette: Res<ActivePalette>,
     config: Res<UiConfig>,
-    mut applied: Local<Option<HexColor>>,
+    mut applied: Local<Option<Palette>>,
 ) -> Result {
-    let accent = palette.palette.accent;
-    if *applied != Some(accent) {
+    if applied.as_ref() != Some(&palette.palette) {
         let ctx = contexts.ctx_mut()?;
         if applied.is_none() {
             style::install_fonts(ctx);
         }
-        style::apply(ctx, &theme, accent.0, &config.style);
-        *applied = Some(accent);
+        style::apply(ctx, &theme, &palette.palette, &config.style);
+        *applied = Some(palette.palette.clone());
     }
     Ok(())
 }

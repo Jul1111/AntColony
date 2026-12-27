@@ -3,6 +3,8 @@
 //! - Food: a honeycomb of pulsing crystals on a soft halo. Outer crystals vanish
 //!   first as the source empties; a ring shows the amount left.
 //! - Nest: rings expanding outward, a rotating dashed circle and a hexagonal core.
+//!
+//! On card: a drop that shrinks, and a hole.
 
 use std::f32::consts::{FRAC_PI_2, TAU};
 
@@ -14,7 +16,7 @@ use forage_core::{FoodSource, Nest};
 
 use super::layer;
 use super::palette::ActivePalette;
-use super::shapes::{hexagon, honeycomb, Shapes};
+use super::shapes::{circle, hexagon, honeycomb, Shapes, CIRCLE_SEGMENTS};
 use crate::config::RenderConfig;
 use crate::simulation::Sim;
 
@@ -67,17 +69,19 @@ pub(super) fn update(
         let richness = sim.params().pheromones.richness(source.sugar);
         let opacity = render.poor_food_opacity.lerp(1.0, richness);
         let food = food.with_alpha(food.alpha * opacity);
-        draw_food(&mut shapes, source, food, &render, palette.baked_glow(), t);
+        if palette.glows() {
+            draw_food(&mut shapes, source, food, &render, palette.baked_glow(), t);
+        } else {
+            draw_drop(&mut shapes, source, food);
+        }
     }
     let nest = LinearRgba::from(Color::from(palette.palette.nest));
-    draw_nest(
-        &mut shapes,
-        &sim.world().nest,
-        nest,
-        &render,
-        palette.baked_glow(),
-        t,
-    );
+    let hole = &sim.world().nest;
+    if palette.glows() {
+        draw_nest(&mut shapes, hole, nest, &render, palette.baked_glow(), t);
+    } else {
+        draw_hole(&mut shapes, hole, nest);
+    }
     if shapes.triangles() == 0 {
         shapes.positions = vec![[0.0; 3]; 3];
         shapes.colors = vec![[0.0; 4]; 3];
@@ -119,6 +123,22 @@ pub fn draw_food(
     let ring = source.radius + size * 1.4;
     shapes.ring(center, ring, size * 0.45, faded(color, 0.2));
     shapes.arc(center, ring, FRAC_PI_2, -ratio * TAU, size * 0.55, color);
+}
+
+/// Appends a food source as a drop: its area is the amount left, in a thin circle of
+/// its first size.
+pub fn draw_drop(shapes: &mut Shapes, source: &FoodSource, color: LinearRgba) {
+    let (center, radius) = (source.position, source.radius);
+    let left = radius * source.fill_ratio().max(0.0).sqrt();
+    shapes.polygon(&circle(center, left, CIRCLE_SEGMENTS), faded(color, 0.9));
+    shapes.ring(center, radius, radius * 0.06, faded(color, 0.45));
+}
+
+/// Appends the nest as the hole where ants come out.
+pub fn draw_hole(shapes: &mut Shapes, nest: &Nest, color: LinearRgba) {
+    let (center, radius) = (nest.position, nest.radius);
+    shapes.polygon(&circle(center, radius * 0.55, CIRCLE_SEGMENTS), color);
+    shapes.ring(center, radius * 0.96, radius * 0.08, color);
 }
 
 /// Appends the nest.

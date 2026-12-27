@@ -251,3 +251,42 @@ fn it_is_dark_only_at_night() {
         assert!((dark(hour) - 0.5).abs() < 1e-3, "{hour}");
     }
 }
+
+mod grounds {
+    use bevy::color::Srgba;
+    use forage_viz::config::{AppConfig, Ground};
+    use forage_viz::scene::{bloom_intensity, card_wall_pixel, shade, ActivePalette};
+
+    #[test]
+    fn only_glowing_palettes_have_light() {
+        let config = AppConfig::embedded().unwrap();
+        for palette in config.theme.palettes.clone() {
+            let mut active = ActivePalette::from_config(&config.theme, &config.render);
+            active.palette = palette;
+            active.effects = true;
+            let glows = active.palette.ground == Ground::Glow;
+            assert_eq!(active.glows(), glows);
+            assert_eq!(active.baked_glow() > 0.0, glows);
+            assert_eq!(bloom_intensity(&config.render, &active) > 0.0, glows);
+            assert_eq!(active.floor() == active.background(), glows);
+        }
+    }
+
+    #[test]
+    fn card_is_cut_above_a_shaded_bench() {
+        let render = AppConfig::embedded().unwrap().render;
+        let bench = Srgba::rgb(0.6, 0.6, 0.6);
+        let pixel = |d, shadow| card_wall_pixel(d, shadow, bench, &render);
+        assert_eq!(pixel(-2.0, -2.0)[3], 0, "card");
+        assert_eq!(pixel(2.0, 9.0), [153, 153, 153, 255], "bench in the light");
+        let shaded = pixel(2.0, -9.0);
+        assert!(shaded[0] < 153 && shaded[3] == 255, "{shaded:?}");
+    }
+
+    #[test]
+    fn the_shadow_has_a_soft_edge() {
+        let render = AppConfig::embedded().unwrap().render;
+        assert_eq!(shade(-render.shadow_blur, &render), 0.0);
+        assert_eq!(shade(render.shadow_blur, &render), render.shadow_opacity);
+    }
+}

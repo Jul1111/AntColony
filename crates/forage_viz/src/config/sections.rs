@@ -427,6 +427,12 @@ pub struct RenderConfig {
     pub wall_glow_width: f32,
     /// Spacing of the topographic lines inside walls, in cells.
     pub wall_contour_spacing: f32,
+    /// How far the shadow of the card falls, in cells.
+    pub shadow_offset: f32,
+    /// Half width of the soft edge of this shadow, in cells.
+    pub shadow_blur: f32,
+    /// Darkness of this shadow, 0 to 1.
+    pub shadow_opacity: f32,
     /// Radius of a food crystal, in millimetres.
     pub food_crystal_size: f32,
     /// Pulse speed of food crystals, in radians per second.

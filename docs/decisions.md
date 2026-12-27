@@ -929,3 +929,25 @@ Format: `D-<number> — <title>` · date · status.
 - **Known limits:** settings changed after the restart stay as they are when the run goes on.
 - **Alternatives:** asking before each restart (in the way of a frequent action); keeping
   several runs (more memory, and a list to manage).
+
+## D-46 — Card bridge, by day and by night
+2026-12-27 · Accepted · Completes D-27, replaces its startup palette
+
+- **Decision:** a palette has a `ground`, chosen with it in Look:
+  - **card**: ants walk on card cut out above a bench. Walls are the places without card, in
+    the shadow of its edges. Two palettes: "Card · Night", at startup (light ants on dark
+    card), and "Card · Day" (dark ants on white card).
+  - **glow**, the default of the key: the ten palettes that existed, unchanged.
+  - Card has no glow, bloom, vignette nor grid. The nest is a hole, and food a drop whose area
+    is the amount left. Trails may have their own color.
+  - A palette may replace the colors of panels, text and errors. Panels can be light.
+  - The scale bar has a panel, to be readable on any ground, day and night.
+- **Why:** the owner wants the simulation close to real life. In published experiments, *Lasius
+  niger* walk on a card bridge and white paper, while most similar simulators glow on black.
+  White is tiring in a dark room, so the same scene also exists in dark.
+- **Known limits:** these palettes do not follow the simulated time of day, which lays its own
+  veil on any palette. Colors of panels and text are changed in the file, not in the editor.
+  Home screen, buttons, font and icon come in the next pull request.
+- **Alternatives:** soil with raised walls, and the dark look before in plain colors (both
+  built, then dropped by the owner for the two cards); a separate "style" setting beside the
+  palette (most palettes would be unreadable on white).

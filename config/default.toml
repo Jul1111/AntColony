@@ -113,13 +113,44 @@ undo = "z"           # typed with Cmd or Ctrl; add Shift to redo (a character, n
 panel = "#1C1E23"
 text = "#D8DBE2"
 error = "#FF6B6B"
-palette = "Graphite · Amber"   # one of the palettes below
+palette = "Card · Night"       # one of the palettes below
 background_grey = 45.0         # 0 = dark grey .. 100 = mid grey
 glow = 0.6                     # 0 = none .. 1 = strong
 user_palettes = "palettes.toml" # palettes saved from the palette editor
 
 # Built-in palettes: pheromone trails, food, walls, nest, ants, UI accent, and the
 # background hue (its lightness comes from background_grey).
+# With ground = "card", tint is the background itself, floor is where ants
+# walk, there is no glow, and trail, panel, text and error replace the common colors.
+
+[[theme.palettes]]
+name = "Card · Night"
+ground = "card"
+food = "#FF7A4D"
+walls = "#151B1A"            # not used: walls show the background
+nest = "#EDE9E1"
+ants = "#F1EEE7"
+accent = "#FF8459"
+tint = "#151B1A"
+floor = "#333C3A"
+trail = "#F0693C"
+panel = "#222928"
+text = "#E8ECE9"
+
+[[theme.palettes]]
+name = "Card · Day"
+ground = "card"
+food = "#C93F1D"
+walls = "#9AABA7"            # not used: walls show the background
+nest = "#231A16"
+ants = "#231A16"
+accent = "#C93F1D"
+tint = "#9AABA7"
+floor = "#FBFBF8"
+trail = "#DF5A30"
+panel = "#FBFBF8"
+text = "#231C18"
+error = "#A3123A"
 
 [[theme.palettes]]
 name = "Graphite · Amber"
@@ -344,6 +375,10 @@ wall_pixels_per_cell = 4    # resolution of the wall texture
 wall_rim_width = 0.35       # glowing outline
 wall_glow_width = 2.0       # soft halo outside the outline
 wall_contour_spacing = 2.5  # topographic lines inside walls
+# Shadow of the card on the bench (distances in cells).
+shadow_offset = 1.0
+shadow_blur = 1.6
+shadow_opacity = 0.5
 food_crystal_size = 2.6     # radius of a food crystal, in millimetres
 pulse_speed = 2.2           # food crystals pulse, radians per second
 nest_ring_period = 1.6      # seconds for a nest ring to expand

@@ -1,5 +1,5 @@
-//! Grid textures: the pheromone trail, and the walls
-//! drawn from a distance field (glowing rim, halo, topographic lines).
+//! Grid textures: the floor, the pheromone trail, and the walls drawn from a
+//! distance field (glowing rim, halo and topographic lines, or card).
 
 use bevy::asset::RenderAssetUsages;
 use bevy::color::ColorToPacked;
@@ -7,9 +7,10 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use forage_core::Grid;
 
+use super::ground::{card_wall_pixel, pixel as srgb_pixel, shade, smooth};
 use super::palette::ActivePalette;
 use super::{layer, MapScoped};
-use crate::config::RenderConfig;
+use crate::config::{Ground, RenderConfig};
 use crate::simulation::Sim;
 
 /// Whether the trail is drawn.
@@ -104,10 +105,6 @@ fn relax(field: &mut [f32], i: usize, neighbours: impl Iterator<Item = (usize, f
 
 /// Look of the walls at signed distance `d` (cells): straight sRGBA.
 pub fn wall_pixel(d: f32, color: LinearRgba, render: &RenderConfig, glow: f32) -> [u8; 4] {
-    let smooth = |e0: f32, e1: f32, x: f32| {
-        let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    };
     let rim = 1.0 - smooth(render.wall_rim_width * 0.5, render.wall_rim_width, d.abs());
     let (rgb, mut alpha) = if d > 0.0 {
         // Inside: dark body, lighter toward the rim, with contour lines.
@@ -131,10 +128,12 @@ pub fn wall_pixel(d: f32, color: LinearRgba, render: &RenderConfig, glow: f32) -
 #[derive(Resource)]
 pub(super) struct PheromoneImage(Handle<Image>);
 
-/// The walls image and what it shows.
+/// The images that depend on the walls, and what they show.
 #[derive(Resource)]
 pub(super) struct WallsImage {
     handle: Handle<Image>,
+    floor: Handle<Image>,
+    shadow: Handle<Image>,
     revision: u64,
 }
 
@@ -154,15 +153,19 @@ pub(super) fn spawn(
     commands.insert_resource(PheromoneImage(pheromones));
 
     let walls = sim.world().walls();
-    let k = render.wall_pixels_per_cell as usize;
-    let floor = images.add(floor_image(walls, &render));
-    commands.spawn((MapScoped, grid_sprite(walls, floor, layer::FLOOR)));
-    let mut image = blank_image(walls.width() * k, walls.height() * k);
-    fill_walls(&mut image, walls, &render, &palette);
-    let handle = images.add(image);
+    let shadow = images.add(shadow_image(walls, &render, &palette));
+    let around = 2.0 * shadow_reach(&render) as f32 * walls.cell_size();
+    let mut under = grid_sprite(walls, shadow.clone(), layer::SHADOW);
+    under.0.custom_size = under.0.custom_size.map(|size| size + around);
+    commands.spawn((MapScoped, under));
+    let floor = images.add(floor_image(walls, &render, &palette));
+    commands.spawn((MapScoped, grid_sprite(walls, floor.clone(), layer::FLOOR)));
+    let handle = images.add(walls_image(walls, &render, &palette));
     commands.spawn((MapScoped, grid_sprite(walls, handle.clone(), layer::WALLS)));
     commands.insert_resource(WallsImage {
         handle,
+        floor,
+        shadow,
         revision: sim.walls_revision(),
     });
 }
@@ -179,29 +182,39 @@ pub(super) fn update_walls(
         return;
     }
     walls.revision = sim.walls_revision();
+    let grid = sim.world().walls();
     if let Some(mut image) = images.get_mut(&walls.handle) {
-        fill_walls(&mut image, sim.world().walls(), &render, &palette);
+        *image = walls_image(grid, &render, &palette);
+    }
+    if let Some(mut image) = images.get_mut(&walls.shadow) {
+        *image = shadow_image(grid, &render, &palette);
+    }
+    if palette.is_changed() {
+        if let Some(mut image) = images.get_mut(&walls.floor) {
+            *image = floor_image(grid, &render, &palette);
+        }
     }
 }
 
-fn fill_walls(
-    image: &mut Image,
-    walls: &Grid<bool>,
-    render: &RenderConfig,
-    palette: &ActivePalette,
-) {
-    let (w, h) = (walls.width(), walls.height());
-    let k = render.wall_pixels_per_cell as usize;
-    let Some(data) = image.data.as_mut() else {
-        return;
-    };
-    if data.len() != w * k * h * k * 4 {
-        return;
+/// The distance to the walls of a grid, at any point.
+struct Distance {
+    cells: Vec<f32>,
+    width: usize,
+    height: usize,
+}
+
+impl Distance {
+    fn new(walls: &Grid<bool>) -> Self {
+        Self {
+            cells: wall_distance(walls),
+            width: walls.width(),
+            height: walls.height(),
+        }
     }
-    let distance = wall_distance(walls);
-    let color = LinearRgba::from(Color::from(palette.palette.walls));
-    // Bilinear sample of the distance at a point in cell coordinates (centres at +0.5).
-    let sample = |x: f32, y: f32| {
+
+    /// Bilinear sample at a point in cell coordinates (centres at +0.5).
+    fn at(&self, x: f32, y: f32) -> f32 {
+        let (w, h) = (self.width, self.height);
         let (fx, fy) = (
             (x - 0.5).clamp(0.0, (w - 1) as f32),
             (y - 0.5).clamp(0.0, (h - 1) as f32),
@@ -209,43 +222,97 @@ fn fill_walls(
         let (x0, y0) = (fx.floor() as usize, fy.floor() as usize);
         let (x1, y1) = ((x0 + 1).min(w - 1), (y0 + 1).min(h - 1));
         let (tx, ty) = (fx - x0 as f32, fy - y0 as f32);
-        let d = |x: usize, y: usize| distance[y * w + x];
+        let d = |x: usize, y: usize| self.cells[y * w + x];
         let top = d(x0, y0) + (d(x1, y0) - d(x0, y0)) * tx;
         let bottom = d(x0, y1) + (d(x1, y1) - d(x0, y1)) * tx;
         top + (bottom - top) * ty
-    };
-    let (pw, ph) = (w * k, h * k);
-    for row in 0..ph {
-        // Image rows go top to bottom, grid rows bottom to top.
-        let y = (ph - 1 - row) as f32 / k as f32 + 0.5 / k as f32;
-        for px in 0..pw {
-            let x = px as f32 / k as f32 + 0.5 / k as f32;
-            let pixel = wall_pixel(sample(x, y), color, render, palette.baked_glow());
-            let at = (row * pw + px) * 4;
-            data[at..at + 4].copy_from_slice(&pixel);
-        }
+    }
+
+    /// The same where the outside of the grid counts as walls.
+    fn enclosed(&self, x: f32, y: f32) -> f32 {
+        let beyond = |v: f32, size: usize| (-v).max(v - size as f32);
+        self.at(x, y)
+            .max(beyond(x, self.width))
+            .max(beyond(y, self.height))
     }
 }
 
-/// Faint grid lines, one pixel wide, every `render.grid_spacing` world units.
-fn floor_image(walls: &Grid<bool>, render: &RenderConfig) -> Image {
-    let k = render.wall_pixels_per_cell as usize;
-    let (pw, ph) = (walls.width() * k, walls.height() * k);
+/// An image of `width` x `height` cells, `k` pixels per cell. `pixel` gets the column
+/// and line of each pixel, from the bottom left, and its centre in cells.
+fn cell_image(
+    width: usize,
+    height: usize,
+    k: usize,
+    pixel: impl Fn(usize, usize, Vec2) -> [u8; 4],
+) -> Image {
+    let (pw, ph) = (width * k, height * k);
     let mut image = blank_image(pw, ph);
-    let pixel = walls.cell_size() / k as f32;
-    let on_line = |p: usize| (p as f32 * pixel) % render.grid_spacing < pixel;
-    let line = [255, 255, 255, 12];
     if let Some(data) = image.data.as_mut() {
-        for row in 0..ph {
-            for px in 0..pw {
-                if on_line(px) || on_line(ph - 1 - row) {
-                    let at = (row * pw + px) * 4;
-                    data[at..at + 4].copy_from_slice(&line);
-                }
-            }
+        // Image rows go top to bottom, grid rows bottom to top.
+        for (i, out) in data.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let (px, py) = (i % pw, ph - 1 - i / pw);
+            let centre = (Vec2::new(px as f32, py as f32) + 0.5) / k as f32;
+            *out = pixel(px, py, centre);
         }
     }
     image
+}
+
+fn walls_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalette) -> Image {
+    let distance = Distance::new(walls);
+    let color = palette.walls();
+    let (linear, srgb) = (LinearRgba::from(color), color.to_srgba());
+    let k = render.wall_pixels_per_cell as usize;
+    cell_image(walls.width(), walls.height(), k, |_, _, p| {
+        let d = distance.at(p.x, p.y);
+        // The light comes from the top of the map.
+        let shadow = distance.at(p.x, p.y + render.shadow_offset);
+        match palette.palette.ground {
+            Ground::Glow => wall_pixel(d, linear, render, palette.baked_glow()),
+            Ground::Card => card_wall_pixel(d, shadow, srgb, render),
+        }
+    })
+}
+
+/// How far around the map the shadow of the card is drawn, in cells.
+fn shadow_reach(render: &RenderConfig) -> usize {
+    (render.shadow_offset + render.shadow_blur).ceil() as usize
+}
+
+/// The shadow of the card on the bench, around the map.
+fn shadow_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalette) -> Image {
+    let reach = shadow_reach(render);
+    let (width, height) = (walls.width() + 2 * reach, walls.height() + 2 * reach);
+    let k = render.wall_pixels_per_cell as usize;
+    if palette.palette.ground != Ground::Card {
+        // Same size: a sprite keeps showing its old image when the size changes.
+        return blank_image(width * k, height * k);
+    }
+    let distance = Distance::new(walls);
+    cell_image(width, height, k, |_, _, p| {
+        let p = p - reach as f32;
+        let depth = -distance.enclosed(p.x, p.y + render.shadow_offset);
+        srgb_pixel(Srgba::BLACK, shade(depth, render))
+    })
+}
+
+/// Card; else faint grid lines, one pixel wide, every `render.grid_spacing`
+/// world units.
+fn floor_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalette) -> Image {
+    let k = render.wall_pixels_per_cell as usize;
+    let floor = palette.floor().to_srgba();
+    let pixel = walls.cell_size() / k as f32;
+    let on_line = |p: usize| (p as f32 * pixel) % render.grid_spacing < pixel;
+    cell_image(
+        walls.width(),
+        walls.height(),
+        k,
+        |px, py, _| match palette.palette.ground {
+            Ground::Glow if on_line(px) || on_line(py) => [255, 255, 255, 12],
+            Ground::Glow => [0; 4],
+            Ground::Card => srgb_pixel(floor, 1.0),
+        },
+    )
 }
 
 pub(super) fn update_pheromones(
@@ -259,7 +326,7 @@ pub(super) fn update_pheromones(
     let Some(mut image) = images.get_mut(&handle.0) else {
         return;
     };
-    let color = LinearRgba::from(Color::from(palette.palette.food));
+    let color = LinearRgba::from(palette.palette.trail_color());
     let trail = sim.trail().grid();
     let (width, height) = (trail.width(), trail.height());
     let Some(data) = image.data.as_mut() else {
@@ -295,7 +362,7 @@ fn blank_image(width: usize, height: usize) -> Image {
 }
 
 /// A sprite covering the grid, its lower-left corner at the world origin.
-fn grid_sprite<T>(grid: &Grid<T>, image: Handle<Image>, z: f32) -> impl Bundle {
+fn grid_sprite<T>(grid: &Grid<T>, image: Handle<Image>, z: f32) -> (Sprite, Transform) {
     let size = Vec2::new(grid.width() as f32, grid.height() as f32) * grid.cell_size();
     (
         Sprite {
