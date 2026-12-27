@@ -6,9 +6,9 @@ mod theme;
 
 pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
-    Bounds, CameraConfig, EditTool, EditorConfig, EmptyMapConfig, FollowConfig, KeysConfig,
-    MapsConfig, MenuConfig, RenderConfig, SettingsConfig, SimulationConfig, Sliders, Span,
-    StatsConfig, UiConfig, UiStyle, WindowConfig, WorldConfig,
+    Bounds, CameraConfig, CaptureConfig, EditTool, EditorConfig, EmptyMapConfig, FollowConfig,
+    KeysConfig, MapsConfig, MenuConfig, RenderConfig, SettingsConfig, SimulationConfig, Sliders,
+    Span, StatsConfig, UiConfig, UiStyle, WindowConfig, WorldConfig,
 };
 pub use theme::{Ground, HexColor, Palette, Theme};
 
@@ -86,6 +86,8 @@ pub struct AppConfig {
     pub theme: Theme,
     /// `[simulation]`.
     pub simulation: SimulationConfig,
+    /// `[capture]`.
+    pub capture: CaptureConfig,
     /// `[follow]`.
     pub follow: FollowConfig,
     /// `[stats]`.

@@ -1,8 +1,9 @@
 //! Sampling of the chart history.
 
 use forage_core::Stats;
+use forage_viz::capture::free_path;
 use forage_viz::config::StatsConfig;
-use forage_viz::stats::{free_path, StatsHistory};
+use forage_viz::stats::StatsHistory;
 
 fn config() -> StatsConfig {
     StatsConfig {

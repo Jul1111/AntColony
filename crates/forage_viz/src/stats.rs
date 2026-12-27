@@ -2,11 +2,11 @@
 
 use std::collections::VecDeque;
 use std::fmt::Write;
-use std::path::{Path, PathBuf};
 
 use bevy::prelude::*;
 use forage_core::Stats;
 
+use crate::capture::free_path;
 use crate::config::StatsConfig;
 use crate::notify::Notification;
 use crate::simulation::{PreviousRun, RunResumed, Sim};
@@ -160,16 +160,6 @@ impl StatsHistory {
 /// Asks to write the samples to a CSV file.
 #[derive(Message, Debug, Default, Clone, Copy)]
 pub struct ExportStats;
-
-/// Path of a new file named `name` with `extension` in `directory`: an existing file is
-/// never replaced.
-pub fn free_path(directory: &Path, name: &str, extension: &str) -> PathBuf {
-    let first = directory.join(format!("{name}.{extension}"));
-    std::iter::once(first)
-        .chain((2..).map(|n| directory.join(format!("{name}-{n}.{extension}"))))
-        .find(|path| !path.exists())
-        .expect("there is always a next number")
-}
 
 /// Fills [`StatsHistory`] from [`Sim`], and writes it when asked with [`ExportStats`].
 pub struct StatsPlugin;

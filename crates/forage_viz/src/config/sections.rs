@@ -339,6 +339,8 @@ pub struct KeysConfig {
     pub help: KeyCode,
     /// Switch full screen on or off.
     pub fullscreen: KeyCode,
+    /// Save a picture of the scene.
+    pub screenshot: KeyCode,
     /// Select the wall tool.
     pub tool_walls: KeyCode,
     /// Select the food tool.
@@ -370,6 +372,14 @@ pub struct CameraConfig {
     pub pixels_per_line: f32,
     /// How fast the view eases toward its target, per second.
     pub smoothing: f32,
+}
+
+/// `[capture]`: pictures of the scene.
+#[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct CaptureConfig {
+    /// Directory of the pictures.
+    pub directory: PathBuf,
 }
 
 /// `[follow]`: following one ant.

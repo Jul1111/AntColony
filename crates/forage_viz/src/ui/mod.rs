@@ -23,6 +23,7 @@ pub use toasts::{Toast, Toasts};
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 
+use crate::capture::{CaptureRequest, Capturing};
 use crate::config::{DefaultParams, KeysConfig, Palette, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
 use crate::follow::Followed;
@@ -81,6 +82,7 @@ struct HudData<'w> {
     toasts: Res<'w, Toasts>,
     previous: Res<'w, PreviousRun>,
     menu: Res<'w, Menu>,
+    capturing: Res<'w, Capturing>,
 }
 
 /// Everything the HUD changes or sends.
@@ -103,6 +105,7 @@ struct HudOutput<'w> {
     palettes: MessageWriter<'w, PaletteRequest>,
     notifications: MessageWriter<'w, Notification>,
     export: MessageWriter<'w, ExportStats>,
+    capture: MessageWriter<'w, CaptureRequest>,
 }
 
 /// Draws the HUD and reports when it uses the mouse or the keyboard.
@@ -116,6 +119,8 @@ impl Plugin for UiPlugin {
             .init_resource::<maps_page::Previews>()
             .add_message::<Notification>()
             .add_message::<ExportStats>()
+            .add_message::<CaptureRequest>()
+            .init_resource::<Capturing>()
             .add_systems(Update, toasts::collect)
             .add_systems(EguiPrimaryContextPass, (apply_style, draw_hud).chain());
     }
@@ -147,7 +152,7 @@ fn draw_hud(
     camera: Query<&Projection, With<Camera2d>>,
 ) -> Result {
     let ctx = contexts.ctx_mut()?.clone();
-    if !style::fonts_ready(&ctx) {
+    if !style::fonts_ready(&ctx) || data.capturing.0 {
         return Ok(());
     }
     // The drawer key must stay usable in text fields, where Tab moves the focus.
