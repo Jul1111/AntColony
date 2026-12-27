@@ -21,7 +21,8 @@
 //! "#).unwrap();
 //! let params = ForageParams {
 //!     ants: AntParams {
-//!         count: 50, spawn_per_second: 50.0, speed: 25.0, turn_rate_deg: 340.0,
+//!         count: 50, forager_share: 0.2, scout_rate: 60.0, recruits: 0.4,
+//!         recruitment_time: 60.0, drink_time: 60.0, unload_time: 60.0, speed: 25.0, turn_rate_deg: 340.0,
 //!         compass_rate_deg: 100.0, wander_deg: 30.0, sensor_angle_deg: 45.0,
 //!         sensor_distance: 10.0, path_error: 10.0, ignore_trail: 0.13, u_turn_rate: 0.5,
 //!         u_turn_time: 1.5, give_up_time: 60.0,
@@ -29,14 +30,14 @@
 //!     pheromones: PheromoneParams {
 //!         deposit: 3.0, sugar_effect: 0.43, poor_sugar: 0.1, rich_sugar: 1.0,
 //!         start_ratio: 22.0, far_ratio: 4.0, near: 200.0, far: 1000.0, outbound: 0.41,
-//!         silent_share: 0.3, crowding: 30.0, threshold: 0.5, lifetime: 2820.0, diffusion: 0.0,
+//!         silent_share: 0.3, crowding: 30.0, threshold: 0.5, choice_offset: 1.0, choice_power: 2.0, lifetime: 2820.0, diffusion: 0.0,
 //!     },
 //! };
 //! let mut sim = Simulation::new(map, 4.0, params, Some(7)).unwrap();
 //! for _ in 0..60 {
 //!     sim.step(1.0 / 60.0);
 //! }
-//! assert_eq!(sim.ants().len(), 50);
+//! assert_eq!(sim.ants().len(), 10);
 //! ```
 
 pub mod ant;

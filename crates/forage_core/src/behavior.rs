@@ -6,7 +6,7 @@ use glam::Vec2;
 use rand::RngExt;
 
 use crate::ant::{Ant, AntState, Detour, Search};
-use crate::params::ForageParams;
+use crate::params::{ForageParams, PheromoneParams};
 use crate::pheromone::PheromoneField;
 use crate::world::World;
 use crate::SimRng;
@@ -25,6 +25,7 @@ fn perceived_target(ant: &Ant, world: &World, reach: f32) -> Option<Vec2> {
             let nest = &world.nest;
             within(nest.position, nest.radius).then_some(nest.position)
         }
+        AntState::Resting => None,
         AntState::Searching => world
             .food
             .iter()
@@ -49,11 +50,14 @@ pub(crate) fn wrap_angle(angle: f32) -> f32 {
 }
 
 /// Response to the trail on the `left` and on the `right`, from −1 (turn right) to
-/// 1 (turn left): their difference relative to their sum (Weber's law), so a faint
-/// trail is followed as well as a strong one. Levels well below `threshold` are
-/// not perceived.
-pub fn trail_response(left: f32, right: f32, threshold: f32) -> f32 {
-    (left - right) / (left + right + threshold)
+/// 1 (turn left). It is the difference between the chances of taking each side in
+/// the choice function measured on *Lasius niger*, `(offset + level)^power`: ants
+/// hardly tell levels far below `offset`, and favour the stronger side more than in
+/// proportion.
+pub fn trail_response(left: f32, right: f32, trail: &PheromoneParams) -> f32 {
+    let weight = |level: f32| (trail.choice_offset + level).powf(trail.choice_power);
+    let (left, right) = (weight(left), weight(right));
+    (left - right) / (left + right)
 }
 
 /// Pull toward the direction `error` radians away: full beyond a right angle.
@@ -141,7 +145,7 @@ pub(crate) fn steer(
     if ant.turned_back > 0.0 {
         // The ant has just turned back: it only follows the trail.
         ant.turned_back -= dt;
-        let turn = trail_response(left, right, threshold) * ants.turn_rate();
+        let turn = trail_response(left, right, &params.pheromones) * ants.turn_rate();
         ant.heading += turn * dt + wander;
         return;
     }
@@ -154,7 +158,7 @@ pub(crate) fn steer(
             return;
         }
     }
-    let trail_turn = trail_response(left, right, threshold) * ants.turn_rate() * attention;
+    let trail_turn = trail_response(left, right, &params.pheromones) * ants.turn_rate() * attention;
     ant.heading += (trail_turn + compass_turn) * dt + wander;
 }
 
@@ -184,7 +188,7 @@ pub(crate) fn deposit(ant: &Ant, level: f32, params: &ForageParams) -> f32 {
         // Only on the way to the food: exploring ants mark nothing.
         AntState::Searching if !ant.ignores_trail && level > trail.threshold => trail.outbound,
         AntState::Searching => return 0.0,
-        AntState::Homing => return 0.0,
+        AntState::Homing | AntState::Resting => return 0.0,
     };
     // A lost ant would only mislead the others.
     let Some(food) = ant.food.filter(|_| !ant.silent && !ant.is_lost()) else {

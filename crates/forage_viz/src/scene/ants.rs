@@ -109,7 +109,7 @@ pub(super) fn update(
     let fraction = clocks.steps.overstep_fraction();
     let (handle, mut visibility) = view.into_inner();
     let ants = sim.ants();
-    if ants.is_empty() {
+    if ants.iter().all(|a| a.state == AntState::Resting) {
         // Keep the last mesh (never empty) and hide it.
         visibility.set_if_neq(Visibility::Hidden);
         return;
@@ -124,7 +124,12 @@ pub(super) fn update(
     let mut colors = Vec::with_capacity(ants.len() * 4);
     let mut indices = Vec::with_capacity(ants.len() * 6);
     for (index, ant) in ants.iter().enumerate() {
-        let frame = walk_frame(*gait, index);
+        if ant.state == AntState::Resting {
+            continue;
+        }
+        // Drinking ants stand still.
+        let gait = if ant.is_drinking() { 0.0 } else { *gait };
+        let frame = walk_frame(gait, index);
         let row = usize::from(ant.state == AntState::Carrying);
         let (min, max) = frame_uv(frame, row);
         let opacity = if ant.state == AntState::Homing {

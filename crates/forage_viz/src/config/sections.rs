@@ -146,8 +146,18 @@ pub struct Sliders {
     pub speed_multiplier: Bounds<f64>,
     /// `ants.count`.
     pub count: Bounds<usize>,
-    /// `ants.spawn_per_second`.
-    pub spawn_per_second: Bounds<f32>,
+    /// `ants.forager_share`.
+    pub forager_share: Bounds<f32>,
+    /// `ants.scout_rate`.
+    pub scout_rate: Bounds<f32>,
+    /// `ants.recruits`.
+    pub recruits: Bounds<f32>,
+    /// `ants.drink_time`.
+    pub drink_time: Bounds<f32>,
+    /// `ants.unload_time`.
+    pub unload_time: Bounds<f32>,
+    /// `pheromones.choice_power`.
+    pub choice_power: Bounds<f32>,
     /// `ants.speed`.
     pub speed: Bounds<f32>,
     /// `ants.turn_rate_deg`.
@@ -196,7 +206,12 @@ impl Sliders {
     /// Name of the first slider whose bounds are not `min < max`.
     pub fn first_invalid(&self) -> Option<&'static str> {
         let f32_bounds = [
-            ("spawn_per_second", self.spawn_per_second),
+            ("forager_share", self.forager_share),
+            ("scout_rate", self.scout_rate),
+            ("recruits", self.recruits),
+            ("drink_time", self.drink_time),
+            ("unload_time", self.unload_time),
+            ("choice_power", self.choice_power),
             ("speed", self.speed),
             ("turn_rate_deg", self.turn_rate_deg),
             ("compass_rate_deg", self.compass_rate_deg),

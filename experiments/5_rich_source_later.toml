@@ -1,6 +1,6 @@
 # Beckers et al. 1990, reported by Deneubourg et al. 1994: a rich source added later.
 name = "Poor source first, rich one later"
-assumptions = "places in the 0.8 m² arena, 500 ants, and 'concentrate' taken as over 2/3 of the loads during the last 20 minutes. The rich source comes after 20 minutes."
+assumptions = "a passage 1 cm wide between the nest and the arena, which the text read does not describe (without it, no source is chosen); places in the 0.8 m² arena, 500 ants, and 'concentrate' taken as over 2/3 of the loads during the last 20 minutes. The rich source comes after 20 minutes."
 runs = 12
 ants = 500
 minutes = 60.0
@@ -11,7 +11,13 @@ cell_size = 4.0
 [arena]
 width = 1000.0
 height = 800.0
-nest = { position = [500.0, 150.0], radius = 25.0 }
+nest = { position = [500.0, 50.0], radius = 25.0 }
+# A narrow passage from the nest to the arena.
+open = [
+    { kind = "circle", center = [500.0, 50.0], radius = 40.0 },
+    { kind = "segment", from = [500.0, 50.0], to = [500.0, 160.0], width = 10.0 },
+    { kind = "rect", min = [0.0, 150.0], max = [1000.0, 800.0] },
+]
 food = [
     { position = [250.0, 600.0], radius = 15.0, amount = 1000000, sugar = 0.1 },
 ]

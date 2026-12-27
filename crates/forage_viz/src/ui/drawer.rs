@@ -142,14 +142,42 @@ fn parameters(
     let ants = &mut params.ants;
     changed |= ui
         .add(egui::Slider::new(&mut ants.count, sliders.count.range()).text("count"))
-        .on_hover_text("Ants living in the colony. More ants keep trails stronger.")
+        .on_hover_text("Workers in the colony. Only some of them forage.")
         .changed();
     changed |= slider(
         ui,
-        &mut ants.spawn_per_second,
-        sliders.spawn_per_second,
-        "spawn / s",
-        "Ants leaving the nest each second, until all are out.",
+        &mut ants.forager_share,
+        sliders.forager_share,
+        "foragers",
+        "Share of the workers that bring food; the others stay in the nest. About 0.2 in black garden ants.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.scout_rate,
+        sliders.scout_rate,
+        "scouting /h",
+        "Trips per hour of a forager that nobody recruits.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.recruits,
+        sliders.recruits,
+        "recruits",
+        "Foragers that leave because of one ant back with rich food, while all wait in the nest.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.drink_time,
+        sliders.drink_time,
+        "drinking s",
+        "Time spent drinking at the food.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.unload_time,
+        sliders.unload_time,
+        "unloading s",
+        "Time spent giving the food to other workers in the nest.",
     );
     changed |= slider(
         ui,
@@ -258,6 +286,13 @@ fn parameters(
         "threshold",
         "Trails fainter than this are hardly perceived.",
     );
+    changed |= slider(
+        ui,
+        &mut pheromones.choice_power,
+        sliders.choice_power,
+        "choice power",
+        "How sharply ants favour the stronger side of a trail. Measured: 2.",
+    );
     let mut minutes = pheromones.lifetime / 60.0;
     let bounds = sliders.lifetime;
     let lifetime = egui::Slider::new(&mut minutes, bounds.min / 60.0..=bounds.max / 60.0)
@@ -312,6 +347,7 @@ fn statistics(ui: &mut egui::Ui, sim: &Sim, history: &StatsHistory) {
         row("Food delivered", stats.delivered.to_string());
         row("Food left", stats.remaining.to_string());
         row("Delivery rate", format!("{:.0} / min", rate * 60.0));
+        row("Ants in the nest", stats.resting.to_string());
         row("Ants searching", stats.searching.to_string());
         row("Ants carrying", stats.carrying.to_string());
         row("Ants homing", stats.homing.to_string());

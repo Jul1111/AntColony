@@ -116,6 +116,13 @@ pub enum Expectation {
         /// How many runs must do so.
         runs: Runs,
     },
+    /// Share of the events on the busier side, on average over the runs.
+    Leader {
+        /// Least.
+        min: f32,
+        /// Most.
+        max: f32,
+    },
     /// Events per minute on both sides, on average over the runs.
     Rate {
         /// Least.
@@ -195,7 +202,7 @@ impl Experiment {
                         return Err("expect.share must be in [0.5, 1)".into());
                     }
                 }
-                Expectation::Rate { min, max } => {
+                Expectation::Rate { min, max } | Expectation::Leader { min, max } => {
                     if !(min >= 0.0 && max >= min) {
                         return Err("expect.max must be >= expect.min >= 0".into());
                     }
@@ -259,6 +266,18 @@ impl Check {
                 sided(&|first| first.max(1.0 - first) > share, runs)
             }
             Expectation::FirstSide { share, runs } => sided(&|first| first > share, runs),
+            Expectation::Leader { min, max } => {
+                let shares: Vec<f32> = results
+                    .iter()
+                    .filter_map(RunResult::first_share)
+                    .map(|first| first.max(1.0 - first))
+                    .collect();
+                let mean = shares.iter().sum::<f32>() / shares.len().max(1) as f32;
+                Verdict {
+                    agrees: (min..=max).contains(&mean),
+                    simulated: format!("{:.0} %", 100.0 * mean),
+                }
+            }
             Expectation::Rate { min, max } => {
                 let events: u32 = results.iter().map(|r| r.first + r.second).sum();
                 let rate = events as f32 / (results.len().max(1) as f32 * minutes);
