@@ -4,7 +4,9 @@ use glam::Vec2;
 
 use crate::ant::{Ant, AntState};
 use crate::params::AntParams;
+use crate::push::push;
 use crate::world::World;
+use crate::SimRng;
 
 /// Distance over which an ant remembers its contacts, in millimetres.
 const MEMORY: f32 = 200.0;
@@ -26,7 +28,16 @@ pub(crate) struct Contacts {
 
 impl Contacts {
     /// Stops the ants that have just met head-on, each with one other at most.
-    pub fn update(&mut self, ants: &mut [Ant], world: &World, params: &AntParams, dt: f32) {
+    ///
+    /// One of them may be pushed to another branch.
+    pub fn update(
+        &mut self,
+        ants: &mut [Ant],
+        world: &World,
+        params: &AntParams,
+        dt: f32,
+        rng: &mut SimRng,
+    ) {
         let reach = params.contact_distance;
         let columns = (world.size().x / reach) as usize + 1;
         let rows = (world.size().y / reach) as usize + 1;
@@ -56,6 +67,9 @@ impl Contacts {
                         ant.contact_rest = params.contact_time + passing;
                         ant.contacts += 1.0;
                     }
+                    // Only an ant that has just entered a branch can be pushed.
+                    let _ = push(&mut ants[index], world, params, rng)
+                        || push(&mut ants[other], world, params, rng);
                 }
                 None => {
                     let cell = row * columns + column;
@@ -97,7 +111,10 @@ impl Contacts {
 
 /// Whether the ant is walking, and past its last contact.
 fn can_meet(ant: &Ant) -> bool {
-    ant.state != AntState::Resting && ant.pause <= 0.0 && ant.contact_rest <= 0.0
+    ant.state != AntState::Resting
+        && ant.pause <= 0.0
+        && ant.contact_rest <= 0.0
+        && ant.push.is_none()
 }
 
 /// Whether two ants walk toward each other, within `reach`.

@@ -1,7 +1,7 @@
 //! Integration tests for the foraging simulation.
 
 use forage_core::{
-    eagerness, recall_chance, trail_response, unload_time, AntState, ForageParams, Map,
+    eagerness, recall_chance, trail_response, unload_time, AntState, ForageParams, Grid, Map,
     PheromoneField, Shape, Simulation, Vec2,
 };
 
@@ -960,11 +960,13 @@ fn room_depends_on_the_size_of_the_source() {
 
 #[test]
 fn crowding_settings_are_checked() {
-    let wrong: [fn(&mut ForageParams); 5] = [
+    let wrong: [fn(&mut ForageParams); 7] = [
         |p| p.ants.contact_time = -1.0,
         |p| p.ants.contact_distance = 0.0,
         |p| p.ants.contact_distance = f32::NAN,
         |p| p.ants.crowded_marks = 1.5,
+        |p| p.ants.push_chance = 1.5,
+        |p| p.ants.push_width = -1.0,
         |p| p.ants.drinking_space = -1.0,
     ];
     for (index, edit) in wrong.iter().enumerate() {
@@ -1106,4 +1108,96 @@ fn a_run_set_aside_goes_on_as_if_nothing_happened() {
     assert_eq!(interrupted.stats(), kept.stats());
     let positions = |sim: &Simulation| sim.ants().iter().map(|a| a.position).collect::<Vec<_>>();
     assert_eq!(positions(&interrupted), positions(&kept));
+}
+
+/// Branches of `width` millimetres, on `sides` of the axis, between the nest and the food, in cells of 1 mm.
+fn fork(width: f32, sides: &[f32]) -> Simulation {
+    let mut map = map(r#"
+        name = "Fork"
+        width = 240.0
+        height = 120.0
+        nest = { position = [25.0, 60.0], radius = 12.0 }
+        food = [{ position = [215.0, 60.0], radius = 12.0, amount = 100000 }]
+    "#);
+    let points = [
+        [25.0, 60.0],
+        [70.0, 60.0],
+        [120.0, 89.0],
+        [170.0, 60.0],
+        [215.0, 60.0],
+    ];
+    let mut open = vec![];
+    for &side in sides {
+        let points = points.map(|[x, y]: [f32; 2]| Vec2::new(x, 60.0 + side * (y - 60.0)));
+        open.extend(points.windows(2).map(|ends| Shape::Segment {
+            from: ends[0],
+            to: ends[1],
+            width,
+        }));
+    }
+    for x in [25.0, 215.0] {
+        let center = Vec2::new(x, 60.0);
+        open.push(Shape::Circle {
+            center,
+            radius: 20.0,
+        });
+    }
+    let mut walls = Grid::covering(Vec2::new(240.0, 120.0), 1.0, false);
+    for (x, y) in (0..240).flat_map(|x| (0..120).map(move |y| (x, y))) {
+        let center = Vec2::new(x as f32 + 0.5, y as f32 + 0.5);
+        *walls.get_mut(x, y) = !open.iter().any(|shape| shape.contains(center));
+    }
+    map.walls = vec![Shape::from_walls(&walls)];
+    let mut p = params();
+    p.ants.push_chance = 1.0;
+    Simulation::new(map, 1.0, p, Some(SEED)).unwrap()
+}
+
+/// Steps `sim`, and tells where ants were when pushed, and where they were let go.
+fn pushes(sim: &mut Simulation) -> Vec<(Vec2, Vec2)> {
+    let mut starts = vec![None; 10_000];
+    let mut pushes = vec![];
+    for _ in 0..(200.0 / DT) as usize {
+        sim.step(DT);
+        for (start, ant) in starts.iter_mut().zip(sim.ants()) {
+            assert!(!sim.world().is_blocked(ant.position));
+            match (*start, ant.is_pushed()) {
+                (None, true) => *start = Some(ant.position),
+                (Some(from), false) => {
+                    pushes.push((from, ant.position));
+                    *start = None;
+                }
+                _ => {}
+            }
+        }
+    }
+    pushes
+}
+
+#[test]
+fn ants_are_pushed_from_a_narrow_branch_to_the_other() {
+    let sides = [1.0, -1.0];
+    let mut narrow = pushes(&mut fork(5.0, &sides));
+    // Some are still at the fork, on neither side.
+    narrow.retain(|(from, _)| (from.y - 60.0).abs() > 2.5);
+    let crossed = narrow
+        .iter()
+        .filter(|(from, to)| (from.y - 60.0) * (to.y - 60.0) < 0.0)
+        .count();
+    assert!(narrow.len() > 100, "{}", narrow.len());
+    assert!(
+        crossed * 10 > narrow.len() * 9,
+        "{crossed} of {}",
+        narrow.len()
+    );
+    // There is room to pass in wide ones.
+    let wide = pushes(&mut fork(10.0, &sides)).len();
+    assert!(wide * 50 < narrow.len(), "{wide} {}", narrow.len());
+}
+
+#[test]
+fn nobody_is_pushed_without_another_branch() {
+    let mut sim = fork(5.0, &[1.0]);
+    assert!(pushes(&mut sim).is_empty());
+    assert!(sim.stats().delivered > 0);
 }

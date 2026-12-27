@@ -1,6 +1,5 @@
-# Dussutour et al., Nature 2004: the diamond-shaped bridge, 6 mm wide.
-name = "Equal branches, 6 mm wide"
-exam = true
+# Dussutour et al., Nature 2004: the diamond-shaped bridge, 3 mm wide.
+name = "Equal branches, 3 mm wide"
 assumptions = "branches of 21 cm at 30° from the axis, and the size of both ends (the text read gives no lengths)."
 runs = 12
 ants = 500
@@ -17,12 +16,12 @@ food = [{ position = [460.0, 200.0], radius = 15.0, amount = 1000000, sugar = 1.
 open = [
     { kind = "circle", center = [60.0, 200.0], radius = 35.0 },
     { kind = "circle", center = [460.0, 200.0], radius = 30.0 },
-    { kind = "segment", from = [60.0, 200.0], to = [170.0, 200.0], width = 6.0 },
-    { kind = "segment", from = [350.0, 200.0], to = [460.0, 200.0], width = 6.0 },
-    { kind = "segment", from = [170.0, 200.0], to = [260.0, 252.0], width = 6.0 },
-    { kind = "segment", from = [260.0, 252.0], to = [350.0, 200.0], width = 6.0 },
-    { kind = "segment", from = [170.0, 200.0], to = [260.0, 148.0], width = 6.0 },
-    { kind = "segment", from = [260.0, 148.0], to = [350.0, 200.0], width = 6.0 },
+    { kind = "segment", from = [60.0, 200.0], to = [170.0, 200.0], width = 3.0 },
+    { kind = "segment", from = [350.0, 200.0], to = [460.0, 200.0], width = 3.0 },
+    { kind = "segment", from = [170.0, 200.0], to = [260.0, 252.0], width = 3.0 },
+    { kind = "segment", from = [260.0, 252.0], to = [350.0, 200.0], width = 3.0 },
+    { kind = "segment", from = [170.0, 200.0], to = [260.0, 148.0], width = 3.0 },
+    { kind = "segment", from = [260.0, 148.0], to = [350.0, 200.0], width = 3.0 },
 ]
 
 [count]

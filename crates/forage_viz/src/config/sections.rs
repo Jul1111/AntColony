@@ -208,6 +208,8 @@ pub struct Sliders {
     pub contact_time: Bounds<f32>,
     /// `ants.crowded_marks`.
     pub crowded_marks: Bounds<f32>,
+    /// `ants.push_chance`.
+    pub push_chance: Bounds<f32>,
     /// `ants.drinking_space`.
     pub drinking_space: Bounds<f32>,
     /// `ants.give_up_time`.
@@ -267,6 +269,7 @@ impl Sliders {
             ("recall_third", self.recall_third),
             ("contact_time", self.contact_time),
             ("crowded_marks", self.crowded_marks),
+            ("push_chance", self.push_chance),
             ("drinking_space", self.drinking_space),
             ("give_up_time", self.give_up_time),
             ("deposit", self.deposit),

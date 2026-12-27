@@ -466,7 +466,7 @@ impl Simulation {
         let crossed = params.ants.speed * dt / self.cell_size;
         count_drinkers(world, ants);
         if params.ants.contact_time > 0.0 {
-            contacts.update(ants, world, &params.ants, dt);
+            contacts.update(ants, world, &params.ants, dt, rng);
         }
         for ant in ants.iter_mut() {
             ant.previous = (ant.position, ant.heading);
@@ -491,6 +491,7 @@ impl Simulation {
             }
             steer(ant, trail, world, params, dt, rng);
             walk(ant, world, params, dt, rng);
+            crate::push::follow(ant);
             if ant.state == AntState::Searching {
                 ant.memory.record(ant.position, world, &params.ants);
             }

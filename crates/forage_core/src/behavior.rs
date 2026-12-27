@@ -101,6 +101,9 @@ pub(crate) fn steer(
     dt: f32,
     rng: &mut SimRng,
 ) {
+    if crate::push::steer(ant, params, dt) {
+        return;
+    }
     let ants = &params.ants;
     let wander = noise(rng) * ants.wander() * dt.sqrt();
     if let Some(target) = perceived_target(ant, world, ants) {
@@ -165,6 +168,7 @@ pub(crate) fn steer(
         let rate = u_turn_rate(error, (left + right) / 2.0, params);
         if rng.random::<f32>() < 1.0 - (-rate * dt).exp() && !is_along_wall(ant, world) {
             ant.heading += PI;
+            ant.behind = ant.position;
             ant.turned_back = ants.u_turn_time;
             return;
         }
