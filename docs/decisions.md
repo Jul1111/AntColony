@@ -800,3 +800,41 @@ Format: `D-<number> — <title>` · date · status.
   - Fullness is the same for the whole colony; what each ant holds is not simulated.
 - **Alternatives:** 1 load per worker (in a draft, 13 crossings per minute); hunger off by
   default (the colony would never stop).
+
+## D-41 — Settings chosen by hand, fitted to the published results
+2026-12-27 · Accepted · Changes values of D-35 and D-37, corrects D-40
+
+- **Decision:** new values for the settings that no source gives. Measured values do not
+  change.
+
+  | Setting | Before | Now |
+  |---|---|---|
+  | `scout_rate` | 1 | 2 |
+  | `recruitment_time` | 60 | 20 |
+  | `u_turn_rate` | 0.5 | 1.1 |
+  | `deposit` | 3 | 2.3 |
+  | `crowding` | 30 | 140 |
+  | `choice_offset` | 1 | 0.5 |
+
+  `recruits` was part of the search too, and stays at 0.4.
+- **How:** 28 random combinations, 40 runs each, compared with five experiments of the
+  bench (two identical sources, rich and poor, rich one later, T-maze with 9 and 27 holes).
+  The best four were run again with 40 other seeds, and the rounded values of the best of
+  them with 40 more.
+- **Results:**
+  - 7 of 10 published results are reproduced, instead of 4: see `docs/validation.md`.
+  - On runs that were not used for the search, ants always stay on the poor source, and 62
+    and 65 % of them are at the leading feeder with 9 and 27 holes (published: 62 and 63 %).
+- **Correction:** D-40 says that 21 crossings per minute on the bridge is too few. The
+  published 100 is the top of the axis of a figure, not a mean. 500 workers that get full
+  with 1,000 loads cannot average more than 33 crossings per minute over an hour.
+- **Known limits:**
+  - The bench was used to choose these values: a good score now proves less. An experiment
+    that was never used would be a real test.
+  - The rich source still does not always win, and 3 holes give 52 % (published: 59 %). No
+    combination corrects them: a behaviour is missing.
+  - Other combinations did almost as well: these values are not the only possible ones.
+  - In the maze with 2,000 ants out at once, a few more of those bringing food take over ten
+    minutes to get home (7 to 36, instead of 2 to 21).
+- **Alternatives:** changing one setting at a time (none is enough); fitting measured values
+  too (they would no longer be measured).

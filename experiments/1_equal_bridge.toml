@@ -1,6 +1,6 @@
 # Dussutour et al., Nature 2004: a diamond-shaped bridge, 10 mm wide.
 name = "Bridge with two equal branches"
-assumptions = "branches of 21 cm at 30° from the axis, and the size of both ends (the text read gives no lengths). The rate is the top of the axis of a figure: 50 ants per minute on each branch."
+assumptions = "branches of 21 cm at 30° from the axis, and the size of both ends (the text read gives no lengths). The rate is the top of the axis of a figure: 50 ants per minute on each branch. It is a peak, not the mean counted here: 500 workers that get full with 1,000 loads cannot average more than 33 crossings per minute over an hour."
 runs = 12
 ants = 500
 minutes = 60.0
