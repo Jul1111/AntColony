@@ -146,6 +146,8 @@ pub struct UiConfig {
     pub scale_bar_width: f32,
     /// Height of each chart, in logical pixels.
     pub chart_height: f32,
+    /// Width kept for the labels at the left of a chart.
+    pub chart_axis_width: f32,
     /// Width of the names of the settings and statistics, in logical pixels.
     pub name_width: f32,
     /// Width of the sliders of the settings, in logical pixels.
@@ -387,15 +389,17 @@ pub struct FollowConfig {
 }
 
 /// `[stats]`: chart sampling.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Resource)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
 #[serde(deny_unknown_fields)]
 pub struct StatsConfig {
     /// Simulated seconds between two chart points.
     pub sample_interval: f64,
-    /// Chart points kept.
+    /// Most chart points: past it, they are spaced out to cover the whole run.
     pub history: usize,
     /// Seconds over which the delivery rate is averaged.
     pub rate_window: f64,
+    /// Directory of the CSV files.
+    pub exports: PathBuf,
 }
 
 /// `[simulation]`: what to simulate and how fast.

@@ -1038,3 +1038,19 @@ Format: `D-<number> — <title>` · date · status.
   high speeds, the way is drawn with one point per image, so its corners are cut.
 - **Alternatives:** picking an ant with any tool (a click also paints walls); several ants at
   once (their ways hide each other).
+
+## D-51 — Charts of the whole run, and CSV export
+2026-12-27 · Accepted · Completes D-49 and D-50
+
+- **Decision:**
+  - The history covers the whole run. When it holds more points than `[stats] history`, every
+    other one is dropped and the next ones are twice as far apart.
+  - Four charts: food per minute, ants outside and carrying, workers, and how full the colony
+    is. Their time is in hours after three hours.
+  - A button writes the points to a CSV file of `[stats] exports`. A file is never replaced.
+- **Why:** only the last hour was kept, while the colony fills in hours and grows in days. The
+  numbers could not leave the application.
+- **Known limits:** long runs lose detail: after a day, points are 160 seconds apart, and the
+  delivery rate shown is renewed as rarely.
+- **Alternatives:** every point (memory grows without end, and charts slow down); a fine history
+  of the last hour beside a coarse one of the run (two sets of charts to explain).

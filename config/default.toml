@@ -22,6 +22,7 @@ action_duration = 8.0       # the same with a button, such as Undo after a resta
 speed_presets = [1.0, 10.0, 30.0, 60.0]
 scale_bar_width = 120.0     # at most, in logical pixels
 chart_height = 110.0        # height of each chart, in logical pixels
+chart_axis_width = 40.0      # kept for the labels at the left of a chart
 name_width = 132.0          # names of the settings and statistics in the drawer
 slider_width = 80.0
 
@@ -292,8 +293,9 @@ hover_opacity = 0.5         # ring around the ant that a click would pick
 
 [stats]
 sample_interval = 5.0       # simulated seconds between two chart points
-history = 720               # chart points kept
+history = 720               # most chart points: past it, they are spaced out to cover the whole run
 rate_window = 60.0          # seconds over which the delivery rate is averaged
+exports = "exports"         # directory of the CSV files
 
 [maps]
 directory = "maps"          # .toml maps listed in the drawer; "Save as" writes here
