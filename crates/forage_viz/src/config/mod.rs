@@ -6,9 +6,9 @@ mod theme;
 
 pub use plugin::{ConfigPlugin, DefaultParams};
 pub use sections::{
-    Bounds, CameraConfig, EditTool, EditorConfig, EmptyMapConfig, KeysConfig, MapsConfig,
-    MenuConfig, RenderConfig, SettingsConfig, SimulationConfig, Sliders, Span, StatsConfig,
-    UiConfig, UiStyle, WindowConfig, WorldConfig,
+    Bounds, CameraConfig, EditTool, EditorConfig, EmptyMapConfig, FollowConfig, KeysConfig,
+    MapsConfig, MenuConfig, RenderConfig, SettingsConfig, SimulationConfig, Sliders, Span,
+    StatsConfig, UiConfig, UiStyle, WindowConfig, WorldConfig,
 };
 pub use theme::{Ground, HexColor, Palette, Theme};
 
@@ -86,6 +86,8 @@ pub struct AppConfig {
     pub theme: Theme,
     /// `[simulation]`.
     pub simulation: SimulationConfig,
+    /// `[follow]`.
+    pub follow: FollowConfig,
     /// `[stats]`.
     pub stats: StatsConfig,
     /// `[editor]`.
@@ -228,6 +230,9 @@ impl AppConfig {
             ("render.twilight", render.twilight),
             ("camera.min_zoom", self.camera.min_zoom),
             ("camera.zoom_step", self.camera.zoom_step),
+            ("follow.reach", self.follow.reach),
+            ("follow.zoom", self.follow.zoom),
+            ("follow.path_step", self.follow.path_step),
             ("camera.pixels_per_line", self.camera.pixels_per_line),
             ("camera.smoothing", self.camera.smoothing),
         ];
@@ -272,6 +277,12 @@ impl AppConfig {
             || !sliders.food_sugar.range().contains(&editor.food_sugar)
         {
             return Err("editor values must be within their ui.sliders bounds".into());
+        }
+        if self.follow.path_points == 0 {
+            return Err("follow.path_points must be at least 1".into());
+        }
+        if !(0.0..=1.0).contains(&self.follow.hover_opacity) {
+            return Err("follow.hover_opacity must be in [0, 1]".into());
         }
         if self.stats.history < 2 {
             return Err("stats.history must be at least 2".into());

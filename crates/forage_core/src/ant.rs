@@ -66,6 +66,8 @@ pub(crate) struct Push {
 /// An ant walking in the world.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ant {
+    /// Tells this ant from the others of its simulation, dead ones included.
+    pub id: u32,
     /// Position, in millimetres.
     pub position: Vec2,
     /// Heading, in radians (0 = +x, counter-clockwise).
@@ -112,6 +114,7 @@ impl Ant {
     /// A searching ant at `position`, facing `heading`, that knows where `nest` is.
     pub fn new(position: Vec2, heading: f32, nest: Vec2) -> Self {
         Self {
+            id: 0,
             position,
             heading,
             state: AntState::Searching,

@@ -79,6 +79,8 @@ pub struct Simulation {
     /// How full the colony is, 0 to 1.
     fullness: f64,
     demography: Demography,
+    /// Id of the next ant.
+    next_id: u32,
     contacts: Contacts,
 }
 
@@ -93,6 +95,7 @@ pub struct PastRun {
     time: f64,
     recruitment: f32,
     fullness: f64,
+    next_id: u32,
     demography: Demography,
 }
 
@@ -132,6 +135,7 @@ impl Simulation {
             recruitment: 0.0,
             fullness,
             demography,
+            next_id: 0,
             contacts: Contacts::default(),
         })
     }
@@ -146,6 +150,7 @@ impl Simulation {
         self.recruitment = 0.0;
         self.fullness = hunger::at_start(&self.params.ants);
         self.demography = Demography::new(&self.params, self.seed);
+        self.next_id = 0;
     }
 
     /// Restarts like [`Simulation::reset`]; the run that ends can go on later, see
@@ -161,6 +166,7 @@ impl Simulation {
             time: self.time,
             recruitment: self.recruitment,
             fullness: self.fullness,
+            next_id: self.next_id,
             demography: std::mem::replace(
                 &mut self.demography,
                 Demography::new(&self.params, self.seed),
@@ -177,6 +183,7 @@ impl Simulation {
         self.world = run.world;
         self.ants = run.ants;
         self.demography = run.demography;
+        self.next_id = run.next_id;
         self.ants.truncate(self.foragers());
         self.trail = run.trail;
         self.rng = run.rng;
@@ -556,6 +563,8 @@ impl Simulation {
                 position = nest.position;
             }
             let mut ant = Ant::new(position, angle, nest.position);
+            ant.id = self.next_id;
+            self.next_id += 1;
             ant.state = AntState::Resting;
             ant.ignores_trail = self.rng.random::<f32>() < ants.ignore_trail;
             self.ants.push(ant);

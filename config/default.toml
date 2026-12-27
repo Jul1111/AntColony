@@ -115,6 +115,7 @@ tool_walls = "Digit1"
 tool_food = "Digit2"
 tool_nest = "Digit3"
 tool_pheromones = "Digit4"
+tool_follow = "Digit5"
 brush_size = "ShiftLeft" # hold + wheel to resize the brush
 undo = "z"           # typed with Cmd or Ctrl; add Shift to redo (a character, not a KeyCode)
 
@@ -267,7 +268,7 @@ start_paused = false
 # Mouse editor. Walls: left paint / right erase. Food: left add / right remove.
 # Nest: left moves it. Pheromones: either button erases.
 [editor]
-tool = "walls"              # walls | food | nest | pheromones
+tool = "walls"              # walls | food | nest | pheromones | follow
 brush_radius = 12.0         # walls and pheromone eraser, in millimetres
 food_radius = 20.0          # new food sources, in millimetres
 food_amount = 1000          # units in a new food source
@@ -281,6 +282,13 @@ undo_steps = 100            # map edits that can be undone
 [settings]
 file = "settings.toml"
 save_interval = 2.0         # seconds between two checks for changes to write
+
+[follow]
+reach = 24.0                # farthest ant that a click picks, in pixels
+zoom = 3.0                  # when an ant is picked, unless the view is already closer
+path_step = 3.0             # millimetres between two points of the way drawn behind it
+path_points = 2000          # points kept
+hover_opacity = 0.5         # ring around the ant that a click would pick
 
 [stats]
 sample_interval = 5.0       # simulated seconds between two chart points

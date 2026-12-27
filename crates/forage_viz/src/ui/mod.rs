@@ -4,6 +4,7 @@
 //! It reads the simulation and the settings, and sends messages (`SimCommand`,
 //! `MapRequest`, `PaletteRequest`); it never changes the simulation directly.
 
+mod ant_card;
 mod controls;
 mod drawer;
 mod look;
@@ -24,6 +25,7 @@ use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 
 use crate::config::{DefaultParams, KeysConfig, Palette, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
+use crate::follow::Followed;
 use crate::input::KeyboardCaptured;
 use crate::maps_plugin::{MapCatalog, MapRequest};
 use crate::menu::{Menu, MenuRequest, Page, Screen};
@@ -89,6 +91,7 @@ struct HudOutput<'w> {
     view: ResMut<'w, CameraView>,
     palette: ResMut<'w, ActivePalette>,
     editor: ResMut<'w, EditorState>,
+    followed: ResMut<'w, Followed>,
     keyboard: ResMut<'w, KeyboardCaptured>,
     pointer: ResMut<'w, PointerCaptured>,
     commands: MessageWriter<'w, SimCommand>,
@@ -168,6 +171,7 @@ fn draw_hud(
     let mut toasts_bottom = ctx.viewport_rect().bottom() - data.config.hud_margin;
     if playing {
         let top = top_bar::show(&ctx, &data, &mut out);
+        ant_card::show(&ctx, top, &data, &mut out);
         let tools = tool_bar::show(&ctx, &data, &mut out);
         drawer::show(&ctx, top, tools, &data, &mut out);
         toasts_bottom = toasts::bottom_beside(&data, tools).min(toasts_bottom);

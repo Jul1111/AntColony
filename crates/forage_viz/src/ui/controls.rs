@@ -34,6 +34,7 @@ fn sections(ui: &mut egui::Ui, keys: &KeysConfig) {
         keys.tool_food,
         keys.tool_nest,
         keys.tool_pheromones,
+        keys.tool_follow,
     ]
     .map(name)
     .join(" ");
@@ -67,7 +68,7 @@ fn sections(ui: &mut egui::Ui, keys: &KeysConfig) {
         ui,
         "Map",
         [
-            (tools, "Walls, food, nest, pheromone eraser"),
+            (tools, "Walls, food, nest, pheromone eraser, follow an ant"),
             (undo_keys(keys, false), "Undo"),
             (undo_keys(keys, true), "Redo"),
         ],
