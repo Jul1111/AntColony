@@ -1095,3 +1095,20 @@ Format: `D-<number> — <title>` · date · status.
 - **Known limits:** the line describes the whole colony, not each source. The box is not
   remembered from one session to the next, like the one of the trail.
 - **Alternatives:** a guided tour at the first start (to be clicked away before seeing an ant).
+
+## D-55 — Desktop applications for macOS and Windows
+2026-12-27 · Accepted · Completes D-47
+
+- **Decision:** `packaging/macos.sh` makes `AntColony.app`, `packaging/windows.ps1` makes a
+  folder with `AntColony.exe`; both are zipped. The workflow `apps.yml` builds them on GitHub: by
+  hand, or for a tag `v*`, which prepares a draft release. The owner publishes it.
+- **Files of the user:** built with the feature `desktop`, the program works from the folder of
+  the application for this user (`~/Library/Application Support/AntColony`,
+  `%APPDATA%\AntColony`), because a desktop application is started from a folder where it cannot
+  write. The button "Files" of the Map page opens it. Without the feature nothing changes: paths
+  are relative to the folder of the terminal.
+- **Nothing beside the program:** maps, fonts and the configuration were already inside it.
+- **Known limits:** the applications are not signed by a paid developer account, so macOS and
+  Windows warn at the first start. Pull requests only build Windows: macOS minutes cost more.
+- **Alternatives:** `cargo-bundle` or an installer (one more tool, for one file to copy);
+  building for Windows from a Mac (another compiler to install, never tried on real Windows).

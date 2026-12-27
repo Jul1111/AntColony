@@ -1,0 +1,68 @@
+# Builds the Mac and Windows applications.
+#
+# - by hand, from the Actions page: the applications are attached to the run;
+# - for a tag such as v0.1.0: they are attached to a draft release, to be published by hand;
+# - for a pull request that changes the packaging: Windows only, macOS minutes cost ten times more.
+name: Apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/apps.yml"
+      - "packaging/**"
+      - "crates/forage_viz/build.rs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./packaging/windows.ps1
+      - run: cargo test --release --locked -p forage_viz --features desktop
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AntColony-windows
+          path: dist/AntColony-windows.zip
+          if-no-files-found: error
+
+  macos:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: ./packaging/macos.sh aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AntColony-macos
+          path: dist/AntColony-macos.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$TAG" --repo "$REPO" --draft --title "AntColony $TAG" dist/*.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
