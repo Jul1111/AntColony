@@ -16,6 +16,12 @@ pub fn size(width: f32, height: f32) -> String {
     format!("{} × {} cm", rounded(width / 10.0), rounded(height / 10.0))
 }
 
+/// Time of day, from hours since midnight: `14:30`.
+pub fn hour(hours: f32) -> String {
+    let minutes = (hours * 60.0) as u32 % (24 * 60);
+    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+}
+
 /// `value` with at most one decimal.
 fn rounded(value: f32) -> f32 {
     (value * 10.0).round() / 10.0

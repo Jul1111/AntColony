@@ -234,3 +234,20 @@ mod sprites {
         assert!(min.x > 0.8 && min.y == 0.5);
     }
 }
+
+#[test]
+fn it_is_dark_only_at_night() {
+    let render = forage_viz::config::AppConfig::embedded().unwrap().render;
+    let dark = |hour| forage_viz::scene::darkness(hour, &render);
+    for hour in [render.sunrise, 12.0, render.sunset] {
+        assert_eq!(dark(hour), 0.0, "{hour}");
+    }
+    assert_eq!(dark(0.0), 1.0);
+    assert_eq!(dark(23.9), 1.0);
+    for hour in [
+        render.sunset + render.twilight / 2.0,
+        render.sunrise - render.twilight / 2.0,
+    ] {
+        assert!((dark(hour) - 0.5).abs() < 1e-3, "{hour}");
+    }
+}

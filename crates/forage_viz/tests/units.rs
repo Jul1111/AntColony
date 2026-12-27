@@ -25,3 +25,11 @@ fn scale_length_is_round_and_fits() {
         assert!((found - expected).abs() < 1e-3, "{longest}: {found}");
     }
 }
+
+#[test]
+fn hours_read_as_a_clock() {
+    let hour = forage_viz::units::hour;
+    assert_eq!(hour(0.0), "00:00");
+    assert_eq!(hour(14.5), "14:30");
+    assert_eq!(hour(24.0), "00:00");
+}

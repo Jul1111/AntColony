@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use bevy::prelude::{KeyCode, Resource};
 use serde::{Deserialize, Serialize};
 
+use super::theme::HexColor;
+
 /// `[window]`: main window.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -216,6 +218,10 @@ pub struct Sliders {
     pub silent_share: Bounds<f32>,
     /// `pheromones.crowding`.
     pub crowding: Bounds<f32>,
+    /// `climate.temperature`.
+    pub temperature: Bounds<f32>,
+    /// `climate.swing`.
+    pub swing: Bounds<f32>,
 }
 
 impl Sliders {
@@ -252,6 +258,8 @@ impl Sliders {
             ("sugar_effect", self.sugar_effect),
             ("silent_share", self.silent_share),
             ("crowding", self.crowding),
+            ("temperature", self.temperature),
+            ("swing", self.swing),
             ("lifetime", self.lifetime),
             ("diffusion", self.diffusion),
             ("brush_radius", self.brush_radius),
@@ -417,6 +425,16 @@ pub struct RenderConfig {
     pub pulse_speed: f32,
     /// Seconds for a nest ring to expand.
     pub nest_ring_period: f32,
+    /// Color laid over the scene at night.
+    pub night_color: HexColor,
+    /// Its opacity in the middle of the night, 0 to 1.
+    pub night_opacity: f32,
+    /// Hour of the day when it is fully light.
+    pub sunrise: f32,
+    /// Hour of the day when the light starts to go.
+    pub sunset: f32,
+    /// Hours that the light takes to come or go.
+    pub twilight: f32,
 }
 
 /// Mouse editing tool.

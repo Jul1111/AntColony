@@ -10,7 +10,7 @@ use crate::config::UiStyle;
 use crate::input::key_name;
 use crate::menu::MenuRequest;
 use crate::simulation::SimCommand;
-use crate::units::clock;
+use crate::units::{clock, hour};
 
 /// Draws the bar; returns the vertical position of its bottom edge.
 pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
@@ -51,6 +51,14 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                     (!compact).then_some("Time"),
                     clock(data.sim.time()),
                 );
+                chip(
+                    ui,
+                    data,
+                    icons::THERMOMETER,
+                    &temperature_hint(data),
+                    None,
+                    format!("{:.0} °C", data.sim.temperature()),
+                );
             });
         });
     let buttons = egui::Area::new("drawer_button".into())
@@ -85,6 +93,15 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
         ctx.data_mut(|d| d.insert_temp(full_width_id, width));
     }
     bar.response.rect.bottom()
+}
+
+/// Explains the temperature, with the hour when it changes with it.
+fn temperature_hint(data: &HudData) -> String {
+    if data.sim.params().climate.day_night {
+        format!("Temperature at {}", hour(data.sim.hour()))
+    } else {
+        "Temperature".into()
+    }
 }
 
 fn controls(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {

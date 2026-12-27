@@ -1,4 +1,5 @@
-//! Simulation parameters, loaded from the `[ants]` and `[pheromones]` config sections.
+//! Simulation parameters, loaded from the `[ants]`, `[pheromones]` and `[climate]` config
+//! sections.
 
 use serde::{Deserialize, Serialize};
 
@@ -271,6 +272,70 @@ impl PheromoneParams {
     }
 }
 
+/// `[climate]`: temperature, in °C, and time of day.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClimateParams {
+    /// Temperature, or its mean over a day with `day_night`.
+    pub temperature: f32,
+    /// Temperature at which `[ants]` and `[pheromones]` are given.
+    pub reference: f32,
+    /// How many times faster ants walk and trails vanish when it is 10 °C warmer.
+    pub quickening: f32,
+    /// No ant leaves the nest at this temperature or below.
+    pub coldest: f32,
+    /// Most ants leave the nest from this temperature...
+    pub best_from: f32,
+    /// ... to this one.
+    pub best_to: f32,
+    /// No ant leaves the nest at this temperature or above.
+    pub hottest: f32,
+    /// Whether the temperature follows the time of day.
+    pub day_night: bool,
+    /// Most difference with the mean temperature over a day.
+    pub swing: f32,
+    /// Hottest hour of the day, 0 to 24.
+    pub hottest_hour: f32,
+    /// Hour of the day when a simulation starts, 0 to 24.
+    pub start_hour: f32,
+}
+
+impl ClimateParams {
+    /// Checks every value.
+    pub fn validate(&self) -> ForageResult<()> {
+        if !self.temperature.is_finite() {
+            return Err(ForageError::param("climate.temperature", "must be finite"));
+        }
+        positive("climate.quickening", self.quickening)?;
+        non_negative("climate.swing", self.swing)?;
+        let bounds = [self.coldest, self.best_from, self.best_to, self.hottest];
+        let ordered = self.coldest < self.best_from
+            && self.best_from <= self.best_to
+            && self.best_to < self.hottest;
+        if !(bounds.iter().all(|b| b.is_finite()) && ordered) {
+            return Err(ForageError::param(
+                "climate.coldest",
+                "coldest < best_from <= best_to < hottest is needed",
+            ));
+        }
+        if !(self.reference > self.coldest && self.reference < self.hottest) {
+            return Err(ForageError::param(
+                "climate.reference",
+                "must be between coldest and hottest",
+            ));
+        }
+        for (name, value) in [
+            ("climate.hottest_hour", self.hottest_hour),
+            ("climate.start_hour", self.start_hour),
+        ] {
+            if !(0.0..=24.0).contains(&value) {
+                return Err(ForageError::param(name, "must be in [0, 24]"));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// All behaviour parameters of a simulation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ForageParams {
@@ -278,12 +343,15 @@ pub struct ForageParams {
     pub ants: AntParams,
     /// Pheromone behaviour.
     pub pheromones: PheromoneParams,
+    /// Temperature and time of day.
+    pub climate: ClimateParams,
 }
 
 impl ForageParams {
     /// Checks every value.
     pub fn validate(&self) -> ForageResult<()> {
         self.ants.validate()?;
-        self.pheromones.validate()
+        self.pheromones.validate()?;
+        self.climate.validate()
     }
 }

@@ -10,7 +10,7 @@
 //! The crate has no GUI dependency and is deterministic for a given seed.
 //!
 //! ```
-//! use forage_core::{AntParams, ForageParams, Map, PheromoneParams, Simulation};
+//! use forage_core::{AntParams, ClimateParams, ForageParams, Map, PheromoneParams, Simulation};
 //!
 //! let map: Map = toml::from_str(r#"
 //!     name = "Tiny"
@@ -35,6 +35,11 @@
 //!         start_ratio: 22.0, far_ratio: 4.0, near: 200.0, far: 1000.0, outbound: 0.41,
 //!         silent_share: 0.3, crowding: 30.0, threshold: 0.5, choice_offset: 1.0, choice_power: 2.0, lifetime: 2820.0, diffusion: 0.0,
 //!     },
+//!     climate: ClimateParams {
+//!         temperature: 25.0, reference: 25.0, quickening: 1.8, coldest: 5.0, best_from: 26.0,
+//!         best_to: 30.0, hottest: 42.0, day_night: false, swing: 6.0, hottest_hour: 15.0,
+//!         start_hour: 8.0,
+//!     },
 //! };
 //! let mut sim = Simulation::new(map, 4.0, params, Some(7)).unwrap();
 //! for _ in 0..60 {
@@ -45,6 +50,7 @@
 
 pub mod ant;
 pub mod behavior;
+pub mod climate;
 mod contacts;
 pub mod edit;
 pub mod error;
@@ -66,7 +72,7 @@ pub use grid::Grid;
 pub use hunger::{eagerness, unload_time};
 pub use map::{FoodSpec, Map, NestSpec, Shape};
 pub use memory::recall_chance;
-pub use params::{AntParams, ForageParams, PheromoneParams};
+pub use params::{AntParams, ClimateParams, ForageParams, PheromoneParams};
 pub use pheromone::PheromoneField;
 pub use simulation::{Simulation, Stats};
 pub use world::{FoodSource, Nest, World};

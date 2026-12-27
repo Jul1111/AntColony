@@ -8,6 +8,7 @@ mod ants;
 mod camera;
 mod field;
 mod markers;
+mod night;
 mod palette;
 mod shapes;
 
@@ -17,6 +18,7 @@ pub use ant_atlas::{
 pub use camera::{bloom_intensity, fit_world, frame_view};
 pub use field::{trail_pixel, wall_distance, wall_pixel, ShowTrail};
 pub use markers::{draw_food, draw_nest};
+pub use night::darkness;
 pub use palette::{background, ActivePalette};
 pub use shapes::{hexagon, honeycomb, Shapes};
 
@@ -35,6 +37,7 @@ mod layer {
     pub const WALLS: f32 = 1.0;
     pub const MARKERS: f32 = 2.0;
     pub const ANTS: f32 = 3.0;
+    pub const NIGHT: f32 = 4.0;
 }
 
 /// Renders the [`crate::simulation::Sim`] resource.
@@ -54,7 +57,13 @@ impl Plugin for ScenePlugin {
             .init_resource::<ShowTrail>()
             .add_systems(
                 Startup,
-                (camera::spawn, field::spawn, markers::spawn, ants::spawn),
+                (
+                    camera::spawn,
+                    field::spawn,
+                    markers::spawn,
+                    ants::spawn,
+                    night::spawn,
+                ),
             )
             .add_systems(
                 Update,
@@ -73,6 +82,7 @@ impl Plugin for ScenePlugin {
                     palette::apply_background,
                     ants::update,
                     ants::update_atlas,
+                    night::update,
                 ),
             );
     }

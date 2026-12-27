@@ -83,6 +83,8 @@ u_turn_rate = [0.0, 5.0]
 sugar_effect = [0.0, 10.0]
 silent_share = [0.0, 1.0]
 crowding = [1.0, 200.0]
+temperature = [0.0, 45.0]
+swing = [0.0, 15.0]
 
 # Keyboard shortcuts, as Bevy KeyCode names (Space, ArrowRight, KeyR, Digit1, ...).
 [keys]
@@ -303,6 +305,20 @@ choice_power = 2.0          # measured: ants favour the stronger side with its s
 lifetime = 2820.0           # 47 min; 37 % of an unused trail is left after this time
 diffusion = 0.0             # per second, 0 disables it
 
+# Temperatures in °C.
+[climate]
+temperature = 25.0          # mean over a day when day_night is on
+reference = 25.0            # assumed: temperature at which [ants] and [pheromones] are given
+quickening = 1.8            # walking speed at +10 °C, from a related species; trails: assumed to vanish as much sooner
+coldest = 5.0               # assumed: no ant leaves the nest at this temperature or below
+best_from = 26.0            # observed: most active from 26 to 30 °C
+best_to = 30.0
+hottest = 42.0              # assumed: no ant leaves the nest at this temperature or above
+day_night = false           # the temperature follows the time of day, and the scene darkens at night
+swing = 6.0                 # most difference with the mean over a day
+hottest_hour = 15.0
+start_hour = 8.0
+
 [render]
 margin = 64.0               # space around the world, in logical pixels (room for the HUD bars)
 ant_length = 5.0            # body length, in millimetres
@@ -327,6 +343,11 @@ wall_contour_spacing = 2.5  # topographic lines inside walls
 food_crystal_size = 2.6     # radius of a food crystal, in millimetres
 pulse_speed = 2.2           # food crystals pulse, radians per second
 nest_ring_period = 1.6      # seconds for a nest ring to expand
+night_color = "#050A1E"     # laid over the scene at night, with [climate] day_night
+night_opacity = 0.5         # in the middle of the night
+sunrise = 6.0               # hours
+sunset = 20.0
+twilight = 1.5              # hours for the light to come before sunrise, and to go after sunset
 
 # Zoom with the wheel or a trackpad pinch (toward the cursor); move the view
 # with a middle drag or [keys] pan + left drag; [keys] fit_view frames the map.

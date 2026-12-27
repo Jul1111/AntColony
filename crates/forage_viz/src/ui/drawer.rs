@@ -138,6 +138,28 @@ fn parameters(
 ) {
     let mut params = sim.params().clone();
     let mut changed = false;
+    ui.heading("Climate");
+    let climate = &mut params.climate;
+    changed |= slider(
+        ui,
+        &mut climate.temperature,
+        sliders.temperature,
+        "temperature °C",
+        "Ants walk faster and trails vanish sooner when it is warm. Most ants go out from 26 to 30 °C.",
+    );
+    changed |= ui
+        .checkbox(&mut climate.day_night, "Day and night")
+        .on_hover_text("The temperature changes over 24 hours, and the scene darkens at night.")
+        .changed();
+    ui.add_enabled_ui(climate.day_night, |ui| {
+        changed |= slider(
+            ui,
+            &mut climate.swing,
+            sliders.swing,
+            "day / night ± °C",
+            "Most difference with the temperature above, which is then the mean over a day.",
+        );
+    });
     ui.heading("Ants");
     let ants = &mut params.ants;
     changed |= ui
@@ -399,6 +421,10 @@ fn statistics(ui: &mut egui::Ui, sim: &Sim, history: &StatsHistory) {
             ui.end_row();
         };
         row("Time", units::clock(sim.time()));
+        if sim.params().climate.day_night {
+            row("Hour", units::hour(sim.hour()));
+        }
+        row("Temperature", format!("{:.1} °C", sim.temperature()));
         row("Seed", sim.seed().to_string());
         row("Food delivered", stats.delivered.to_string());
         row("Food left", stats.remaining.to_string());
