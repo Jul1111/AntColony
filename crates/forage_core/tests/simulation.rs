@@ -678,6 +678,7 @@ fn foragers_back_with_food_recruit_others() {
             radius: food.radius,
             amount: 100_000,
             sugar,
+            places: None,
         })
         .unwrap();
         run(&mut sim, 1200.0);

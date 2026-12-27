@@ -60,6 +60,8 @@ The bench replays published experiments on *Lasius niger* and tells which result
 reproduces: see [`docs/validation.md`](docs/validation.md). Each experiment is a TOML file in
 `experiments/`, with its source. `--config my.toml` tries other parameters.
 
+Experiments with `exam = true` are scored apart: they must never be used to choose parameters.
+
 ## Credits
 
 [Inter](https://rsms.me/inter/) font (OFL, see `assets/fonts/OFL.txt`) and

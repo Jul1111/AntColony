@@ -14,6 +14,10 @@ use crate::run::RunResult;
 pub struct Experiment {
     /// Title.
     pub name: String,
+    /// Whether it is part of the exam: experiments that must never be used to choose
+    /// the parameters.
+    #[serde(default)]
+    pub exam: bool,
     /// What was assumed to replay it, because the publication does not tell it.
     pub assumptions: String,
     /// Number of runs, each with its own seed.
@@ -62,6 +66,9 @@ pub struct Arena {
 pub struct LateFood {
     /// When, in minutes.
     pub minute: f32,
+    /// Whether `minute` counts from the first drink instead of from the start.
+    #[serde(default)]
+    pub after_first_drink: bool,
     /// The source.
     pub food: FoodSpec,
 }
@@ -79,6 +86,13 @@ pub enum Count {
     },
     /// Loads of food taken nearest to one of two places.
     Loads {
+        /// First source.
+        first: Vec2,
+        /// Second source.
+        second: Vec2,
+    },
+    /// Ants drinking nearest to one of two places, every 5 minutes.
+    DrinkingAt {
         /// First source.
         first: Vec2,
         /// Second source.
@@ -113,6 +127,13 @@ pub struct Check {
 pub enum Expectation {
     /// More than `share` of the events on the same side, whichever it is.
     OneSide {
+        /// Share of the events, 0.5 to 1.
+        share: f32,
+        /// How many runs must do so.
+        runs: Runs,
+    },
+    /// No side with more than `share` of the events.
+    BothSides {
         /// Share of the events, 0.5 to 1.
         share: f32,
         /// How many runs must do so.
@@ -204,13 +225,12 @@ impl Experiment {
             if !(0.0..self.minutes).contains(&food.minute) {
                 return Err("late_food.minute must be in [0, minutes)".into());
             }
-            if food.food.places.is_some() {
-                return Err("late_food does not support places".into());
-            }
         }
         for check in &self.checks {
             match check.expect {
-                Expectation::OneSide { share, .. } | Expectation::FirstSide { share, .. } => {
+                Expectation::OneSide { share, .. }
+                | Expectation::BothSides { share, .. }
+                | Expectation::FirstSide { share, .. } => {
                     if !(0.5..1.0).contains(&share) {
                         return Err("expect.share must be in [0.5, 1)".into());
                     }
@@ -277,6 +297,9 @@ impl Check {
         match self.expect {
             Expectation::OneSide { share, runs } => {
                 sided(&|first| first.max(1.0 - first) > share, runs)
+            }
+            Expectation::BothSides { share, runs } => {
+                sided(&|first| first.max(1.0 - first) <= share, runs)
             }
             Expectation::FirstSide { share, runs } => sided(&|first| first > share, runs),
             Expectation::Leader { min, max } => {

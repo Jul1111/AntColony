@@ -74,6 +74,7 @@ fn edited_map_round_trips_through_toml() {
         radius: 10.0,
         amount: 77,
         sugar: 1.0,
+        places: None,
     })
     .unwrap();
     sim.apply(Edit::MoveNest {

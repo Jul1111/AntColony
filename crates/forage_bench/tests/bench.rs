@@ -61,7 +61,7 @@ fn experiments_of_the_repository_load() {
         assert!(experiment.runs >= 12, "{}", experiment.name);
         count += 1;
     }
-    assert_eq!(count, 9);
+    assert_eq!(count, 13);
 }
 
 #[test]
@@ -154,6 +154,11 @@ fn verdicts_follow_the_publication() {
     let verdict = first_side(Runs::Most).verdict(&runs, 1.0);
     assert!(!verdict.agrees);
     assert_eq!(verdict.simulated, "1 of 3 runs");
+    let both_sides = check(Expectation::BothSides {
+        share: 0.667,
+        runs: Runs::Most,
+    });
+    assert_eq!(both_sides.verdict(&runs, 1.0).simulated, "1 of 3 runs");
     // Half of the runs is not most of them; a run without events agrees with nothing.
     assert!(!first_side(Runs::Most).verdict(&runs[..2], 1.0).agrees);
     assert!(!one_side(Runs::All).verdict(&[result(0, 0)], 1.0).agrees);
@@ -178,7 +183,24 @@ fn the_report_shows_failures() {
     }));
     let results = vec![vec![result(10, 90), result(0, 0)]];
     let page = report::markdown(&[experiment.clone()], &results);
-    assert_eq!(report::score(&[experiment], &results), (1, 2));
+    assert_eq!(
+        report::score(&[experiment.clone()], &results, false),
+        (1, 2)
+    );
+    assert_eq!(report::score(&[experiment.clone()], &results, true), (0, 0));
+    assert!(!page.contains("## Exam"), "{page}");
+    let mut exam = experiment.clone();
+    exam.exam = true;
+    let both = [experiment, exam];
+    let page = report::markdown(&both, &[results[0].clone(), results[0].clone()]);
+    assert!(
+        page.contains("1 of 2 published results are reproduced"),
+        "{page}"
+    );
+    assert!(
+        page.contains("1 of 2 published results are predicted"),
+        "{page}"
+    );
     assert!(page.contains("1 of 2 published results"), "{page}");
     assert!(page.contains("| 0 of 2 runs | **no** |"), "{page}");
     assert!(page.contains("run by run: 10, none"), "{page}");
@@ -199,4 +221,32 @@ fn drinking_ants_are_counted_at_the_leading_source() {
     // Every ant drinks near the same place: it leads, whichever side it is on.
     assert_eq!(share(ends.0, ends.1), Some(1.0));
     assert_eq!(share(ends.1, ends.0), Some(1.0));
+}
+
+#[test]
+fn late_food_can_wait_for_the_first_drink() {
+    let mut experiment = Experiment::parse(SMALL).unwrap();
+    experiment.minutes = 12.0;
+    experiment.count_from = 0.0;
+    let (near, far) = (Vec2::new(170.0, 30.0), Vec2::new(110.0, 30.0));
+    experiment.count = forage_bench::Count::DrinkingAt {
+        first: far,
+        second: near,
+    };
+    let mut food = experiment.arena.food[0].clone();
+    food.position = far;
+    food.places = Some(2);
+    experiment.late_food = vec![forage_bench::LateFood {
+        minute: 1.0,
+        after_first_drink: true,
+        food,
+    }];
+    let mut params = params();
+    params.ants.drink_time = 30.0;
+    let share = |experiment: &Experiment| run_once(experiment, &params, 1).unwrap().first_share();
+    assert!(share(&experiment).unwrap() > 0.0);
+    // Nobody ever drinks: it never comes.
+    experiment.late_food[0].food.position = near;
+    experiment.arena.food.clear();
+    assert_eq!(share(&experiment), None);
 }

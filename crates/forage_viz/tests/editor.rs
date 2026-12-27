@@ -66,6 +66,7 @@ fn food_and_nest_act_once_per_press() {
             radius: 20.0,
             amount: 500,
             sugar: 1.0,
+            places: None,
         }]
     );
     assert!(edits_for(&state(EditTool::Food), Button::Primary, p, Some(Vec2::ZERO)).is_empty());

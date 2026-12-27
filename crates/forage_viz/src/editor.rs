@@ -103,6 +103,7 @@ pub fn edits_for(
             radius: state.food_radius,
             amount: state.food_amount,
             sugar: state.food_sugar,
+            places: None,
         }),
         (EditTool::Food, Button::Secondary) => once(Edit::RemoveFood { position: point }),
         (EditTool::Nest, Button::Primary) => once(Edit::MoveNest { position: point }),

@@ -838,3 +838,25 @@ Format: `D-<number> — <title>` · date · status.
     minutes to get home (7 to 36, instead of 2 to 21).
 - **Alternatives:** changing one setting at a time (none is enough); fitting measured values
   too (they would no longer be measured).
+
+## D-42 — An exam for the simulation
+2026-12-27 · Accepted · Completes D-36 and D-41
+
+- **Decision:** the bench gets experiments marked `exam = true`, reported apart with their
+  own score. **They must never be used to choose parameters.** If one ever is, it leaves the
+  exam and another one must be found.
+- **Why:** the parameters of D-41 were chosen with the other experiments. Only results that
+  were not used can tell whether the simulation predicts.
+- **Experiments:**
+  - Equal branches 6 and 3 mm wide (Dussutour et al. 2004): most runs use both branches.
+  - A feeder with three times more holes, added 15 minutes after the first is found (Grüter
+    et al. 2012): most ants move from 1 to 3 holes, and stay with 9 then 27.
+- **Results:** 3 of 4 are predicted. With 6 mm, only 4 runs of 12 use both branches.
+- **Known limits:**
+  - 3 mm is right for a wrong reason: real ants push each other to the other branch. The
+    simulation gives the same result without any contact between ants.
+  - 1 then 3 holes says little: both feeders are full, and ants split like the places do.
+  - 9 then 27 holes uses the same maze as experiments used for D-41, in a new situation.
+  - The bridges use cells of 1 mm instead of 2, for the narrow branches.
+- **Alternatives:** a separate folder and command (easy to forget); keeping back some runs of
+  the known experiments (it tests luck, not a new situation).
