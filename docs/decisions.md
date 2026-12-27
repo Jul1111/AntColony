@@ -684,3 +684,39 @@ Format: `D-<number> — <title>` · date · status.
   - Hunger is not simulated.
 - **Alternatives:** raising `sugar_effect` until the rich source wins (contradicts the
   measurements); drawing every worker in the nest (nothing to see, slower).
+
+## D-38 — Ants remember the way to their food
+2026-12-27 · Accepted · Completes D-34 and D-37
+
+- **Decision:**
+  - **Learning.** An ant notes the places it passes on its way out, every 15 mm, without
+    loops. When it finds food, this becomes its route; a shorter way to the same source
+    replaces it.
+  - **Way out.** It follows its route on 74.6 % of the trips after one visit and 95.3 %
+    after three, whatever the trail. Otherwise it follows the trail as before.
+  - **Way home.** Straight to the nest, as before. If a wall stands in the way, it joins its
+    route and retraces it, and does so from the start on the next trips.
+  - **Forgetting.** An ant that gives up searching forgets its source. One that is stuck for
+    15 s gives up its route for the trip.
+- **Why:**
+  - 74.6 % and 95.3 % are measured on *Lasius niger*, whose memory mostly wins over the trail
+    when they disagree
+    ([Grüter et al., 2011](https://link.springer.com/article/10.1007/s00265-010-1020-2)).
+  - Its foragers soon rely on what they remember rather than on the trail
+    ([Aron et al., 1993](https://link.springer.com/article/10.1007/BF01253900)).
+  - Both studies are known from search summaries only; the full texts were not read.
+- **Results:**
+  - 5 of 7 published results are reproduced, instead of 4: see `docs/validation.md`.
+  - Maze: 7 runs of 8 bring back all the food within 4 hours. Without memory, 375 to 585
+    units of 2,000.
+- **Known limits:**
+  - "Always" is checked on 12 runs. Over 40, ants stay on the poor source 38 times (33
+    without memory), and choose one of two identical sources 36 times (39 without).
+  - The rich source wins 24 times out of 40, and the T-maze is still too decisive (78 %).
+  - Ants that give up without food have no route: in the maze, some take over 15 minutes
+    to find the nest.
+  - Real ants remember what they see. Here they know exactly where each place is.
+  - The way home, and the 15 mm, 150 mm and 15 s, are assumptions.
+  - Experienced ants also walk faster on a trail; this is not simulated.
+- **Alternatives:** always retracing the route home (in a draft, about 20 % slower on the
+  double bridge); straight home only, without the route (no gain in the maze).

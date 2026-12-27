@@ -174,6 +174,10 @@ pub struct Sliders {
     pub path_error: Bounds<f32>,
     /// `ants.ignore_trail`.
     pub ignore_trail: Bounds<f32>,
+    /// `ants.recall_first`.
+    pub recall_first: Bounds<f32>,
+    /// `ants.recall_third`.
+    pub recall_third: Bounds<f32>,
     /// `ants.give_up_time`.
     pub give_up_time: Bounds<f32>,
     /// `pheromones.deposit`.
@@ -220,6 +224,8 @@ impl Sliders {
             ("sensor_distance", self.sensor_distance),
             ("path_error", self.path_error),
             ("ignore_trail", self.ignore_trail),
+            ("recall_first", self.recall_first),
+            ("recall_third", self.recall_third),
             ("give_up_time", self.give_up_time),
             ("deposit", self.deposit),
             ("threshold", self.threshold),

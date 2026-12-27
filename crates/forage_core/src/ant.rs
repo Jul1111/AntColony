@@ -3,6 +3,7 @@
 use glam::Vec2;
 
 use crate::behavior::wrap_angle;
+use crate::memory::RouteMemory;
 
 /// What an ant is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -77,6 +78,8 @@ pub struct Ant {
     pub(crate) turned_back: f32,
     pub(crate) detour: Option<Detour>,
     pub(crate) search: Option<Search>,
+    /// The way to its food source.
+    pub(crate) memory: RouteMemory,
     /// Position and heading before the last step.
     pub(crate) previous: (Vec2, f32),
 }
@@ -97,6 +100,7 @@ impl Ant {
             turned_back: 0.0,
             detour: None,
             search: None,
+            memory: RouteMemory::default(),
             previous: (position, heading),
         }
     }
@@ -132,6 +136,16 @@ impl Ant {
         self.state == AntState::Carrying && self.pause > 0.0
     }
 
+    /// The remembered way from the nest to its food source, empty if it knows none.
+    pub fn route(&self) -> &[Vec2] {
+        self.memory.route()
+    }
+
+    /// Whether the ant is following its remembered way.
+    pub fn is_following_route(&self) -> bool {
+        self.memory.is_following()
+    }
+
     /// Records a move, as the ant feels it.
     pub(crate) fn integrate(&mut self, felt: Vec2) {
         self.home -= felt;
@@ -150,6 +164,7 @@ impl Ant {
         self.turned_back = 0.0;
         self.detour = None;
         self.search = None;
+        self.memory.stop();
     }
 
     /// Like [`Ant::start`], after turning around.

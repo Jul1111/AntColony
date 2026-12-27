@@ -403,24 +403,28 @@ impl Simulation {
             if ant.pause > 0.0 {
                 ant.pause -= dt;
                 if ant.pause <= 0.0 && ant.state == AntState::Resting {
-                    leave_unloaded(ant, params, recruitment);
+                    leave_unloaded(ant, params, recruitment, rng);
                 }
                 continue;
             }
             if ant.state == AntState::Resting {
                 if rng.random::<f32>() < leaves {
                     ant.start(AntState::Searching);
+                    ant.memory.recall(false, &params.ants, rng.random());
                 }
                 continue;
             }
             steer(ant, trail, world, params, dt, rng);
             walk(ant, world, params, dt, rng);
+            if ant.state == AntState::Searching {
+                ant.memory.record(ant.position, world, &params.ants);
+            }
             let laid = deposit(ant, trail.sample(ant.position), params);
             trail.add(ant.position, laid * crossed);
             ant.elapsed += dt;
             interact(ant, world, params, rng);
             if ant.state == AntState::Resting && ant.pause <= 0.0 && ant.food.is_some() {
-                leave_unloaded(ant, params, recruitment);
+                leave_unloaded(ant, params, recruitment, rng);
             }
         }
         trail.evaporate(pheromones.lifetime, dt);
@@ -498,9 +502,10 @@ impl Simulation {
 }
 
 /// An ant that has unloaded goes back to its food source, and recruits others.
-fn leave_unloaded(ant: &mut Ant, params: &ForageParams, recruitment: &mut f32) {
+fn leave_unloaded(ant: &mut Ant, params: &ForageParams, recruitment: &mut f32, rng: &mut SimRng) {
     let Some(food) = ant.food else { return };
     ant.start(AntState::Searching);
+    ant.memory.recall(false, &params.ants, rng.random());
     let ants = &params.ants;
     let roused = ants.recruits * params.pheromones.sugar_factor(food.sugar);
     *recruitment += roused / (ants.foragers().max(1) as f32 * ants.recruitment_time);
@@ -512,18 +517,27 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
         AntState::Resting => {}
         AntState::Searching => {
             if let Some(index) = world.food_at(ant.position) {
-                let sugar = world.food[index].sugar;
+                let FoodSource {
+                    position,
+                    radius,
+                    sugar,
+                    ..
+                } = world.food[index];
                 if world.take_food(index) {
                     ant.food = Some(KnownFood {
                         sugar,
                         distance: ant.home.length(),
                     });
                     ant.silent = rng.random::<f32>() < params.pheromones.silent_share;
+                    ant.memory
+                        .learn(ant.position, position, radius, &params.ants);
                     ant.turn_back_as(AntState::Carrying);
+                    ant.memory.recall(true, &params.ants, rng.random());
                     ant.pause = params.ants.drink_time;
                 }
             } else if ant.elapsed > params.ants.give_up_time {
                 ant.food = None;
+                ant.memory.forget();
                 ant.start(AntState::Homing);
             }
         }

@@ -43,6 +43,18 @@ pub struct AntParams {
     pub path_error: f32,
     /// Share of the trips on which an ant explores instead of following trails, 0 to 1.
     pub ignore_trail: f32,
+    /// Chance that an ant remembers the way to its food source after one visit, 0 to 1.
+    pub recall_first: f32,
+    /// Same after three visits or more.
+    pub recall_third: f32,
+    /// Distance between two remembered places, in millimetres.
+    pub route_step: f32,
+    /// How far an ant stopped by a wall on its way home recognises its route, in
+    /// millimetres.
+    pub route_sight: f32,
+    /// Seconds without reaching the next remembered place before an ant gives up its
+    /// route.
+    pub route_patience: f32,
     /// U-turns per second of an ant on a faint trail that leads the wrong way.
     pub u_turn_rate: f32,
     /// Seconds during which an ant keeps to its new way after a U-turn.
@@ -105,6 +117,17 @@ impl AntParams {
         if !(0.0..=1.0).contains(&self.ignore_trail) {
             return Err(ForageError::param("ants.ignore_trail", "must be in [0, 1]"));
         }
+        for (name, chance) in [
+            ("ants.recall_first", self.recall_first),
+            ("ants.recall_third", self.recall_third),
+        ] {
+            if !(0.0..=1.0).contains(&chance) {
+                return Err(ForageError::param(name, "must be in [0, 1]"));
+            }
+        }
+        positive("ants.route_step", self.route_step)?;
+        positive("ants.route_sight", self.route_sight)?;
+        positive("ants.route_patience", self.route_patience)?;
         non_negative("ants.u_turn_rate", self.u_turn_rate)?;
         non_negative("ants.u_turn_time", self.u_turn_time)?;
         positive("ants.give_up_time", self.give_up_time)
