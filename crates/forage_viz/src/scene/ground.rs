@@ -1,4 +1,4 @@
-//! Card and flat grounds: colors of their walls and shadows. Distances are in wall
+//! Card: colors of the places without it, and its shadow. Distances are in wall
 //! cells, positive inside walls (see [`super::wall_distance`]).
 
 use bevy::color::ColorToPacked;
@@ -36,9 +36,4 @@ pub fn card_wall_pixel(d: f32, shadow: f32, bench: Srgba, render: &RenderConfig)
         1.0,
     );
     pixel(color, smooth(-EDGE, EDGE, d))
-}
-
-/// A wall in a plain color, at distance `d`.
-pub fn flat_wall_pixel(d: f32, wall: Srgba) -> [u8; 4] {
-    pixel(wall, smooth(-EDGE, EDGE, d))
 }

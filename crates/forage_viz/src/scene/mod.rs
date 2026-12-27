@@ -18,7 +18,7 @@ pub use ant_atlas::{
 };
 pub use camera::{bloom_intensity, fit_world, frame_view};
 pub use field::{trail_pixel, wall_distance, wall_pixel, ShowTrail};
-pub use ground::{card_wall_pixel, flat_wall_pixel, shade};
+pub use ground::{card_wall_pixel, shade};
 pub use markers::{draw_drop, draw_food, draw_hole, draw_nest};
 pub use night::darkness;
 pub use palette::{background, ActivePalette};

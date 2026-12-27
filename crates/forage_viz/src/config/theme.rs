@@ -40,8 +40,6 @@ pub enum Ground {
     Glow,
     /// Card cut out above a bench: walls are the places without card.
     Card,
-    /// Plain colors, without light nor shadow.
-    Flat,
 }
 
 impl Ground {
@@ -52,7 +50,7 @@ impl Ground {
 }
 
 /// A set of scene colors. The background takes its hue from `tint` and its
-/// lightness from `[theme] background_grey`; on card and flat grounds it is `tint` itself. Unknown colors are ignored: palettes
+/// lightness from `[theme] background_grey`; on card it is `tint` itself. Unknown colors are ignored: palettes
 /// saved by earlier versions also have a `home` one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Palette {
@@ -68,12 +66,12 @@ pub struct Palette {
     pub ants: HexColor,
     /// Accent of the interface.
     pub accent: HexColor,
-    /// Hue of the background, or its color on card and flat grounds.
+    /// Hue of the background, or its color on card.
     pub tint: HexColor,
     /// What the scene looks made of.
     #[serde(default, skip_serializing_if = "Ground::is_glow")]
     pub ground: Ground,
-    /// Where ants walk, on card and flat grounds. The background color if missing.
+    /// Where ants walk, on card. The background color if missing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub floor: Option<HexColor>,
     /// Trails, when they are not in the color of the food.

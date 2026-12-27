@@ -1,5 +1,5 @@
 //! Grid textures: the floor, the pheromone trail, and the walls drawn from a
-//! distance field (glowing rim, halo and topographic lines, card or plain colors).
+//! distance field (glowing rim, halo and topographic lines, or card).
 
 use bevy::asset::RenderAssetUsages;
 use bevy::color::ColorToPacked;
@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use forage_core::Grid;
 
-use super::ground::{card_wall_pixel, flat_wall_pixel, pixel as srgb_pixel, shade, smooth};
+use super::ground::{card_wall_pixel, pixel as srgb_pixel, shade, smooth};
 use super::palette::ActivePalette;
 use super::{layer, MapScoped};
 use crate::config::{Ground, RenderConfig};
@@ -270,7 +270,6 @@ fn walls_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalett
         match palette.palette.ground {
             Ground::Glow => wall_pixel(d, linear, render, palette.baked_glow()),
             Ground::Card => card_wall_pixel(d, shadow, srgb, render),
-            Ground::Flat => flat_wall_pixel(d, srgb),
         }
     })
 }
@@ -297,7 +296,7 @@ fn shadow_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalet
     })
 }
 
-/// A plain color; else faint grid lines, one pixel wide, every `render.grid_spacing`
+/// Card; else faint grid lines, one pixel wide, every `render.grid_spacing`
 /// world units.
 fn floor_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalette) -> Image {
     let k = render.wall_pixels_per_cell as usize;
@@ -311,7 +310,7 @@ fn floor_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalett
         |px, py, _| match palette.palette.ground {
             Ground::Glow if on_line(px) || on_line(py) => [255, 255, 255, 12],
             Ground::Glow => [0; 4],
-            Ground::Card | Ground::Flat => srgb_pixel(floor, 1.0),
+            Ground::Card => srgb_pixel(floor, 1.0),
         },
     )
 }

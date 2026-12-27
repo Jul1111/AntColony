@@ -255,9 +255,7 @@ fn it_is_dark_only_at_night() {
 mod grounds {
     use bevy::color::Srgba;
     use forage_viz::config::{AppConfig, Ground};
-    use forage_viz::scene::{
-        bloom_intensity, card_wall_pixel, flat_wall_pixel, shade, ActivePalette,
-    };
+    use forage_viz::scene::{bloom_intensity, card_wall_pixel, shade, ActivePalette};
 
     #[test]
     fn only_glowing_palettes_have_light() {
@@ -286,11 +284,8 @@ mod grounds {
     }
 
     #[test]
-    fn flat_walls_have_one_color_and_the_shadow_is_soft() {
+    fn the_shadow_has_a_soft_edge() {
         let render = AppConfig::embedded().unwrap().render;
-        let wall = Srgba::rgb(0.4, 0.2, 0.1);
-        assert_eq!(flat_wall_pixel(3.0, wall), [102, 51, 26, 255]);
-        assert_eq!(flat_wall_pixel(-1.0, wall)[3], 0);
         assert_eq!(shade(-render.shadow_blur, &render), 0.0);
         assert_eq!(shade(render.shadow_blur, &render), render.shadow_opacity);
     }

@@ -37,7 +37,7 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
         };
         row.show(ui, &data.config).map(|value| value as f32)
     };
-    // Card and flat grounds have a background of their own, and no glow.
+    // Card has a background of its own, and no glow.
     if next.glows() {
         if let Some(grey) = percent("Background", "From dark grey to mid grey.", next.grey) {
             next.grey = grey;

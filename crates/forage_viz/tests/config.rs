@@ -109,7 +109,7 @@ fn unknown_editor_tool_is_rejected() {
 
 #[test]
 fn startup_palette_must_exist() {
-    let text = with("palette = \"Graphite\"", "palette = \"Nope\"");
+    let text = with("palette = \"Card · Night\"", "palette = \"Nope\"");
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("theme.palette"), "{error}");
 }

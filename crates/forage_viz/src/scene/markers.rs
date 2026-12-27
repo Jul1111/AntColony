@@ -4,7 +4,7 @@
 //!   first as the source empties; a ring shows the amount left.
 //! - Nest: rings expanding outward, a rotating dashed circle and a hexagonal core.
 //!
-//! On card and flat grounds: a drop that shrinks, and a hole.
+//! On card: a drop that shrinks, and a hole.
 
 use std::f32::consts::{FRAC_PI_2, TAU};
 
