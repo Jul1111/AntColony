@@ -237,6 +237,20 @@ fn parameters(
     );
     changed |= slider(
         ui,
+        &mut ants.recall_first,
+        sliders.recall_first,
+        "memory, 1 visit",
+        "Chance that an ant remembers the way to its food after one visit. Measured: 0.75.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.recall_third,
+        sliders.recall_third,
+        "memory, 3 visits",
+        "Chance that an ant remembers the way to its food after three visits or more. Measured: 0.95.",
+    );
+    changed |= slider(
+        ui,
         &mut ants.u_turn_rate,
         sliders.u_turn_rate,
         "U-turns /s",

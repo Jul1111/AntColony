@@ -1,7 +1,8 @@
 //! Integration tests for the foraging simulation.
 
 use forage_core::{
-    trail_response, AntState, ForageParams, Map, PheromoneField, Shape, Simulation, Vec2,
+    recall_chance, trail_response, AntState, ForageParams, Map, PheromoneField, Shape, Simulation,
+    Vec2,
 };
 
 const SEED: u64 = 42;
@@ -718,4 +719,124 @@ fn resting_ants_move_with_the_nest() {
         .ants()
         .iter()
         .all(|a| sim.world().nest.contains(a.position)));
+}
+
+/// Nest and food in line, on both sides of a wall open at the top only.
+fn behind_a_wall() -> Map {
+    map(r#"
+        name = "Wall"
+        width = 300.0
+        height = 200.0
+        nest = { position = [50.0, 50.0], radius = 15.0 }
+        food = [{ position = [250.0, 50.0], radius = 15.0, amount = 100000 }]
+        walls = [{ kind = "rect", min = [145.0, 0.0], max = [157.0, 150.0] }]
+    "#)
+}
+
+/// Ants that lay no trail and only have their memory, which fails or never does.
+fn without_trail(map: Map, recall: f32) -> Simulation {
+    let mut p = params();
+    p.ants.count = 100;
+    p.ants.recall_first = recall;
+    p.ants.recall_third = recall;
+    p.pheromones.deposit = 0.0;
+    Simulation::new(map, CELL, p, Some(SEED)).unwrap()
+}
+
+#[test]
+fn ants_remember_better_after_several_visits() {
+    let ants = params().ants;
+    assert_eq!(recall_chance(0, &ants), 0.0);
+    assert_eq!(recall_chance(1, &ants), 0.746);
+    let second = recall_chance(2, &ants);
+    assert!(second > 0.746 && second < 0.953, "{second}");
+    assert_eq!(recall_chance(3, &ants), 0.953);
+    assert_eq!(recall_chance(50, &ants), 0.953);
+}
+
+#[test]
+fn recall_chances_are_checked() {
+    for wrong in [-0.1, 1.1, f32::NAN] {
+        let mut p = params();
+        p.ants.recall_first = wrong;
+        assert!(p.validate().is_err(), "{wrong}");
+    }
+    let mut p = params();
+    p.ants.route_step = 0.0;
+    assert!(p.validate().is_err());
+}
+
+#[test]
+fn ants_go_back_to_food_from_memory() {
+    let delivered = |recall: f32| {
+        let mut sim = without_trail(behind_a_wall(), recall);
+        run(&mut sim, 1200.0);
+        sim.stats().delivered
+    };
+    let (without, with) = (delivered(0.0), delivered(1.0));
+    assert!(with > 2 * without, "{without} {with}");
+}
+
+#[test]
+fn remembered_routes_go_around_walls() {
+    let mut sim = without_trail(behind_a_wall(), 1.0);
+    run(&mut sim, 900.0);
+    let mut known = 0;
+    for ant in sim.ants().iter().filter(|a| !a.route().is_empty()) {
+        known += 1;
+        let route = ant.route();
+        assert!(route[0].distance(sim.world().nest.position) < 40.0);
+        assert!(route[route.len() - 1].distance(Vec2::new(250.0, 50.0)) < 20.0);
+        assert!(route.iter().all(|&p| !sim.world().is_blocked(p)));
+        assert!(route.iter().any(|p| p.y > 140.0), "through the wall");
+    }
+    assert!(known > 10, "{known}");
+}
+
+#[test]
+fn ants_only_retrace_their_route_home_when_a_wall_is_in_the_way() {
+    // Share of the time spent retracing the route among ants bringing food.
+    let retracing = |map: Map| {
+        let mut sim = without_trail(map, 1.0);
+        let (mut carrying, mut following) = (0, 0);
+        for _ in 0..(900.0 / DT) as usize {
+            sim.step(DT);
+            for ant in sim.ants().iter().filter(|a| a.state == AntState::Carrying) {
+                carrying += 1;
+                following += usize::from(ant.is_following_route());
+            }
+        }
+        following as f32 / carrying as f32
+    };
+    let (open, walled) = (retracing(corridor()), retracing(behind_a_wall()));
+    // In the open, only lost ants that reach the edge of the map.
+    assert!(open < 0.001, "{open}");
+    assert!(walled > 0.5, "{walled}");
+}
+
+#[test]
+fn ants_forget_a_source_that_is_gone() {
+    let mut sim = without_trail(corridor(), 1.0);
+    run(&mut sim, 300.0);
+    assert!(sim.ants().iter().any(|a| !a.route().is_empty()));
+    let position = sim.world().food[0].position;
+    sim.apply(forage_core::Edit::RemoveFood { position })
+        .unwrap();
+    run(&mut sim, 1500.0);
+    assert!(sim.ants().iter().all(|a| a.route().is_empty()));
+}
+
+#[test]
+fn a_new_wall_across_the_route_does_not_stop_the_colony() {
+    let mut sim = without_trail(corridor(), 1.0);
+    run(&mut sim, 300.0);
+    let before = sim.stats().delivered;
+    sim.apply(forage_core::Edit::PaintWalls {
+        center: Vec2::new(70.0, 40.0),
+        radius: 14.0,
+    })
+    .unwrap();
+    run(&mut sim, 900.0);
+    let after = sim.stats().delivered;
+    assert!(after > before + 50, "{before} {after}");
 }

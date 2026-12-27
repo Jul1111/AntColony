@@ -15,6 +15,8 @@ use crate::SimRng;
 const FEELER_CELLS: f32 = 1.25;
 /// Directions tried around an ant to get along a wall.
 const DIRECTIONS: usize = 40;
+/// How often an ant walking along a wall looks for its route, per second.
+const ROUTE_CHECKS: f32 = 2.0;
 
 /// What the ant is heading for, if it is within `sensor_distance` of it:
 /// the nest for carrying and homing ants, the nearest food source for searching ants.
@@ -105,7 +107,13 @@ pub(crate) fn steer(
         ant.heading += error.clamp(-most, most) + wander;
         return;
     }
-    let goal = if ant.is_inbound() {
+    if ant.detour.is_some() && rng.random::<f32>() < ROUTE_CHECKS * dt {
+        look_for_route(ant, world, params);
+    }
+    let remembered = ant.memory.way(ant.position, ant.is_inbound(), ants, dt);
+    let goal = if remembered.is_some() {
+        remembered
+    } else if ant.is_inbound() {
         Some(way_home(ant, world, params, rng))
     } else {
         None
@@ -149,7 +157,7 @@ pub(crate) fn steer(
         ant.heading += turn * dt + wander;
         return;
     }
-    if let (Some(way), true) = (compass, on_trail) {
+    if let (Some(way), true, None) = (compass, on_trail, remembered) {
         let error = wrap_angle(way.to_angle() - ant.heading);
         let rate = u_turn_rate(error, (left + right) / 2.0, params);
         if rng.random::<f32>() < 1.0 - (-rate * dt).exp() && !is_along_wall(ant, world) {
@@ -247,6 +255,24 @@ fn way_home(ant: &mut Ant, world: &World, params: &ForageParams, rng: &mut SimRn
     goal(ant)
 }
 
+/// An ant bringing food, stopped by a wall, looks for its remembered route. Returns
+/// whether it follows it from now on.
+fn look_for_route(ant: &mut Ant, world: &World, params: &ForageParams) -> bool {
+    if ant.state != AntState::Carrying {
+        return false;
+    }
+    // A lost ant looks in every direction: a wall there is not on its way home.
+    if !ant.is_lost() {
+        ant.memory.note_wall();
+    }
+    let found = ant.memory.join(ant.position, world, &params.ants);
+    if found {
+        ant.detour = None;
+        ant.search = None;
+    }
+    found
+}
+
 /// Moves the ant for this step, along the walls in its way.
 pub(crate) fn walk(ant: &mut Ant, world: &World, params: &ForageParams, dt: f32, rng: &mut SimRng) {
     let ants = &params.ants;
@@ -285,7 +311,11 @@ pub(crate) fn walk(ant: &mut Ant, world: &World, params: &ForageParams, dt: f32,
             .find(|&(side, i)| free(from + side * turn * i as f32));
         if let Some((side, i)) = around {
             ant.heading = from + side * turn * i as f32;
-            if inbound && !is_open(ant, world, goal(ant)) {
+            if inbound
+                && !ant.memory.is_following()
+                && !is_open(ant, world, goal(ant))
+                && !look_for_route(ant, world, params)
+            {
                 ant.detour = Some(Detour {
                     side,
                     from: goal(ant).length(),

@@ -24,7 +24,8 @@
 //!         count: 50, forager_share: 0.2, scout_rate: 60.0, recruits: 0.4,
 //!         recruitment_time: 60.0, drink_time: 60.0, unload_time: 60.0, speed: 25.0, turn_rate_deg: 340.0,
 //!         compass_rate_deg: 100.0, wander_deg: 30.0, sensor_angle_deg: 45.0,
-//!         sensor_distance: 10.0, path_error: 10.0, ignore_trail: 0.13, u_turn_rate: 0.5,
+//!         sensor_distance: 10.0, path_error: 10.0, ignore_trail: 0.13, recall_first: 0.746,
+//!         recall_third: 0.953, route_step: 15.0, route_sight: 150.0, route_patience: 15.0, u_turn_rate: 0.5,
 //!         u_turn_time: 1.5, give_up_time: 60.0,
 //!     },
 //!     pheromones: PheromoneParams {
@@ -46,6 +47,7 @@ pub mod edit;
 pub mod error;
 pub mod grid;
 pub mod map;
+pub mod memory;
 pub mod params;
 pub mod pheromone;
 pub mod simulation;
@@ -58,6 +60,7 @@ pub use error::{ForageError, ForageResult};
 pub use glam::Vec2;
 pub use grid::Grid;
 pub use map::{FoodSpec, Map, NestSpec, Shape};
+pub use memory::recall_chance;
 pub use params::{AntParams, ForageParams, PheromoneParams};
 pub use pheromone::PheromoneField;
 pub use simulation::{Simulation, Stats};
