@@ -188,3 +188,7 @@ cargo test --workspace
 - [Instrument Sans](https://github.com/Instrument/instrument-sans) font, under the
   [Open Font License](assets/fonts/OFL.txt), and [Phosphor](https://phosphoricons.com) icons (MIT).
 - The researchers cited above, who watched thousands of ants so that this could be checked.
+
+## License
+
+[MIT](LICENSE). The font keeps its own license, the [Open Font License](assets/fonts/OFL.txt).
