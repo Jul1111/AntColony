@@ -172,7 +172,7 @@ The full story, with the reasons, the limits and the alternatives of every choic
 
 | Crate | Role |
 |---|---|
-| [`forage_core`](crates/forage_core) | The simulation: world, ants, pheromones. No graphics; the same seed always gives the same run. |
+| [`forage_core`](crates/forage_core) | The simulation: world, ants, pheromones. No graphics; on one system, the same seed always gives the same run. |
 | [`forage_viz`](crates/forage_viz) | The application, made of independent [Bevy](https://bevyengine.org) plugins, with [egui](https://www.egui.rs) for the interface. |
 | [`forage_bench`](crates/forage_bench) | Replays the experiments of [`experiments/`](experiments) and writes the report. |
 
