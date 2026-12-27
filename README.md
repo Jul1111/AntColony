@@ -34,10 +34,26 @@ cargo run --release -p forage_viz
 
 The first build takes a few minutes. Press **Play**, then `F1` for the list of controls.
 
+### As an application
+
+| | Build it | You get |
+|---|---|---|
+| macOS 11 or later | `./packaging/macos.sh` | `dist/AntColony.app`, to drag into Applications |
+| Windows | `./packaging/windows.ps1` | `dist/AntColony`, with `AntColony.exe` |
+
+GitHub can also build both: **Actions → Apps → Run workflow**.
+
+The applications are not signed, so the system warns the first time:
+
+- **macOS:** try to open it, then **System Settings → Privacy & Security → Open Anyway**.
+- **Windows:** **More info → Run anyway**.
+
+Your maps, pictures and exports are in the folder opened by **Settings → Map → Files**.
+
 ## What you can do
 
-**Follow one ant.** Pick it with a click: the view stays on it, a card tells what it is doing, and its way
-since the nest is drawn.
+**Follow one ant.** Pick it with a click: the view stays on it, the others fade, and a card shows it up
+close and tells what it is doing.
 
 ![The view follows an ant from the nest to the food](docs/images/follow.gif)
 
@@ -57,6 +73,7 @@ You can also:
 - **draw your own world** with the mouse: walls, food and nest, with undo and redo;
 - **change the rules while it runs:** speed, memory, trails, contacts, hunger, temperature, births and deaths;
 - **go up to 120 times** faster than real life;
+- **save a picture** of the scene without the interface (`F12`);
 - **save** maps and palettes, and find your settings again at the next start.
 
 ## The science

@@ -6,6 +6,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+# Packaged application: no console, files in the folder of the user.
+desktop = []
+
 [dependencies]
 bevy = { workspace = true }
 bevy_egui = { workspace = true }
@@ -16,6 +20,9 @@ serde = { workspace = true }
 thiserror = { workspace = true }
 toml = { workspace = true }
 winit = { workspace = true }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = { workspace = true }
 
 [lints]
 workspace = true

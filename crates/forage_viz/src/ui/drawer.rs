@@ -9,9 +9,11 @@ use super::parameters::{self, Row};
 use super::style::{panel_frame, strong, to_egui};
 use super::{look, DrawerTab, HudData, HudOutput};
 use crate::config::{Palette, UiConfig};
+use crate::home;
 use crate::input::key_name;
 use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest};
+use crate::notify::Notification;
 use crate::simulation::SimCommand;
 use crate::stats::{ExportStats, Sample, StatsHistory};
 use crate::units;
@@ -340,13 +342,24 @@ fn map(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
             out.menu.write(MenuRequest::Leave(Leave::NewEmpty));
         }
     });
-    if ui
-        .button(format!("{} Revert map", icons::ARROW_COUNTER_CLOCKWISE))
-        .on_hover_text("Drop every edit and restart from the original map")
-        .clicked()
-    {
-        out.commands.write(SimCommand::RevertMap);
-    }
+    ui.horizontal(|ui| {
+        if ui
+            .button(format!("{} Revert map", icons::ARROW_COUNTER_CLOCKWISE))
+            .on_hover_text("Drop every edit and restart from the original map")
+            .clicked()
+        {
+            out.commands.write(SimCommand::RevertMap);
+        }
+        if ui
+            .button(format!("{} Files", icons::FOLDER_OPEN))
+            .on_hover_text("Open the folder with your maps, pictures and exports")
+            .clicked()
+        {
+            if let Err(error) = home::show() {
+                out.notifications.write(Notification::error(error));
+            }
+        }
+    });
     ui.separator();
     ui.heading("Save as");
     let name = &mut out.hud.map_name;

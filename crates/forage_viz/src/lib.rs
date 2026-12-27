@@ -7,6 +7,7 @@ pub mod capture;
 pub mod config;
 pub mod editor;
 pub mod follow;
+pub mod home;
 pub mod input;
 pub mod maps;
 pub mod maps_plugin;
