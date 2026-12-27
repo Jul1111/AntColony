@@ -10,6 +10,7 @@ use crate::behavior::{deposit, steer, walk};
 use crate::contacts::{fade, marks_left, Contacts};
 use crate::edit::Edit;
 use crate::error::{positive, ForageError, ForageResult};
+use crate::hunger::{self, eagerness, unload_time};
 use crate::map::{FoodSpec, Map, NestSpec, Shape};
 use crate::params::ForageParams;
 use crate::pheromone::PheromoneField;
@@ -67,6 +68,8 @@ pub struct Simulation {
     time: f64,
     /// Chance per second that recruitment makes a waiting forager leave.
     recruitment: f32,
+    /// How full the colony is, 0 to 1.
+    fullness: f64,
     contacts: Contacts,
 }
 
@@ -84,6 +87,7 @@ impl Simulation {
         positive("world.cell_size", cell_size)?;
         let world = map.build(cell_size)?;
         let seed = seed.unwrap_or_else(rand::random);
+        let fullness = hunger::at_start(&params.ants);
         Ok(Self {
             trail: PheromoneField::new(world.size(), cell_size),
             rng: SimRng::seed_from_u64(seed),
@@ -102,6 +106,7 @@ impl Simulation {
             ants: Vec::new(),
             time: 0.0,
             recruitment: 0.0,
+            fullness,
             contacts: Contacts::default(),
         })
     }
@@ -114,6 +119,7 @@ impl Simulation {
         self.rng = SimRng::seed_from_u64(self.seed);
         self.time = 0.0;
         self.recruitment = 0.0;
+        self.fullness = hunger::at_start(&self.params.ants);
     }
 
     /// Restarts like [`Simulation::reset`], with `seed` (drawn when `None`) from now on.
@@ -396,12 +402,15 @@ impl Simulation {
             trail,
             rng,
             recruitment,
+            fullness,
             contacts,
             ..
         } = self;
         *recruitment *= (-dt / params.ants.recruitment_time).exp();
         let leaving = params.ants.scout_rate / 3600.0 + *recruitment;
-        let leaves = 1.0 - (-leaving * dt).exp();
+        *fullness = hunger::digest(*fullness, &params.ants, dt);
+        let eager = eagerness(*fullness as f32, &params.ants);
+        let leaves = 1.0 - (-leaving * eager * dt).exp();
         let pheromones = &params.pheromones;
         // Marks do not depend on the length of the step: they are for a whole cell.
         let crossed = params.ants.speed * dt / self.cell_size;
@@ -414,7 +423,7 @@ impl Simulation {
             if ant.pause > 0.0 {
                 ant.pause -= dt;
                 if ant.pause <= 0.0 && ant.state == AntState::Resting {
-                    leave_unloaded(ant, params, recruitment, rng);
+                    leave_unloaded(ant, params, recruitment, eager, rng);
                 }
                 continue;
             }
@@ -441,9 +450,9 @@ impl Simulation {
                 laid * marks_left(ant.contacts, &params.ants) * crossed,
             );
             ant.contacts = fade(ant.contacts, params.ants.speed * dt);
-            interact(ant, world, params, rng);
+            interact(ant, world, params, fullness, rng);
             if ant.state == AntState::Resting && ant.pause <= 0.0 && ant.food.is_some() {
-                leave_unloaded(ant, params, recruitment, rng);
+                leave_unloaded(ant, params, recruitment, eager, rng);
             }
         }
         trail.evaporate(pheromones.lifetime, dt);
@@ -505,6 +514,11 @@ impl Simulation {
         self.time
     }
 
+    /// How full the colony is, from 0 (starved) to 1.
+    pub fn fullness(&self) -> f32 {
+        self.fullness as f32
+    }
+
     /// Current counters.
     pub fn stats(&self) -> Stats {
         let count = |state| self.ants.iter().filter(|a| a.state == state).count();
@@ -520,18 +534,33 @@ impl Simulation {
     }
 }
 
-/// An ant that has unloaded goes back to its food source, and recruits others.
-fn leave_unloaded(ant: &mut Ant, params: &ForageParams, recruitment: &mut f32, rng: &mut SimRng) {
+/// An ant that has unloaded recruits others. It goes back to its food source, or waits
+/// in the nest if it is not `eager` enough (0 to 1).
+fn leave_unloaded(
+    ant: &mut Ant,
+    params: &ForageParams,
+    recruitment: &mut f32,
+    eager: f32,
+    rng: &mut SimRng,
+) {
     let Some(food) = ant.food else { return };
-    ant.start(AntState::Searching);
-    ant.memory.recall(false, &params.ants, rng.random());
+    if eager >= 1.0 || rng.random::<f32>() < eager {
+        ant.start(AntState::Searching);
+        ant.memory.recall(false, &params.ants, rng.random());
+    }
     let ants = &params.ants;
     let roused = ants.recruits * params.pheromones.sugar_factor(food.sugar);
     *recruitment += roused / (ants.foragers().max(1) as f32 * ants.recruitment_time);
 }
 
 /// Picks up food, delivers it, or gives up, depending on the ant's state.
-fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut SimRng) {
+fn interact(
+    ant: &mut Ant,
+    world: &mut World,
+    params: &ForageParams,
+    fullness: &mut f64,
+    rng: &mut SimRng,
+) {
     match ant.state {
         AntState::Resting => {}
         AntState::Searching => {
@@ -572,7 +601,8 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
             if world.nest.contains(ant.position) {
                 if ant.state == AntState::Carrying {
                     world.nest.stored += 1;
-                    ant.pause = params.ants.unload_time;
+                    ant.pause = unload_time(*fullness as f32, &params.ants);
+                    *fullness = hunger::feed(*fullness, &params.ants);
                 }
                 ant.turn_back_as(AntState::Resting);
                 // The nest is a known place: past errors are forgotten.

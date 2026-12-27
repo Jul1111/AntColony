@@ -53,6 +53,9 @@ scout_rate = [0.0, 60.0]
 recruits = [0.0, 5.0]
 drink_time = [0.0, 300.0]
 unload_time = [0.0, 300.0]
+full_loads = [0.0, 10.0]
+start_fullness = [0.0, 1.0]
+digestion_days = [0.1, 10.0]
 choice_power = [0.5, 5.0]
 speed = [1.0, 100.0]
 turn_rate_deg = [0.0, 1080.0]
@@ -256,6 +259,11 @@ recruits = 0.4              # foragers that leave with an ant back from rich foo
 recruitment_time = 60.0     # seconds before recruited foragers calm down
 drink_time = 60.0           # measured: 38 to 94 s, depending on the size of the drop
 unload_time = 60.0          # in the nest, as in a published model
+full_loads = 2.0            # loads per worker of a full colony: 1.8 µl held, 0.9 µl per trip; 0 = never full
+start_fullness = 0.0        # 0 = starved, 1 = full
+full_exits = 0.18           # trips left when the colony is full, measured on another species
+longest_unload = 600.0      # seconds, when hardly any ant has room for the food
+digestion_days = 4.0        # mean time before food is digested
 speed = 25.0                # measured
 turn_rate_deg = 340.0       # per second, when the trail is on one side only
 compass_rate_deg = 100.0    # per second, toward the remembered nest or away from it

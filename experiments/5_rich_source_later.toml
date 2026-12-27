@@ -1,7 +1,7 @@
 # Beckers et al. 1990, reported by Deneubourg et al. 1994: a rich source added later.
 name = "Poor source first, rich one later"
 assumptions = "a passage 1 cm wide between the nest and the arena, which the text read does not describe (without it, no source is chosen); places in the 0.8 m² arena, 500 ants, and 'concentrate' taken as over 2/3 of the loads during the last 20 minutes. The rich source comes after 20 minutes."
-runs = 12
+runs = 40
 ants = 500
 minutes = 60.0
 count_from = 40.0

@@ -181,6 +181,27 @@ fn parameters(
     );
     changed |= slider(
         ui,
+        &mut ants.full_loads,
+        sliders.full_loads,
+        "loads if full",
+        "Loads that each worker holds when the colony is full. 0: it never gets full.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.start_fullness,
+        sliders.start_fullness,
+        "fed at start",
+        "How full the colony is at the start: 0 starved, 1 full. Used at the next reset.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.digestion_days,
+        sliders.digestion_days,
+        "digestion days",
+        "Mean time before food is digested and the colony gets hungry again.",
+    );
+    changed |= slider(
+        ui,
         &mut ants.speed,
         sliders.speed,
         "speed mm/s",
@@ -382,6 +403,12 @@ fn statistics(ui: &mut egui::Ui, sim: &Sim, history: &StatsHistory) {
         row("Food delivered", stats.delivered.to_string());
         row("Food left", stats.remaining.to_string());
         row("Delivery rate", format!("{:.0} / min", rate * 60.0));
+        let fed = if sim.params().ants.full_loads > 0.0 {
+            format!("{:.0} %", 100.0 * sim.fullness())
+        } else {
+            "off".into()
+        };
+        row("Colony fed", fed);
         row("Ants in the nest", stats.resting.to_string());
         row("Ants searching", stats.searching.to_string());
         row("Ants carrying", stats.carrying.to_string());

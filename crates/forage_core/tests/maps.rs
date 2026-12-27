@@ -12,6 +12,7 @@ fn params() -> ForageParams {
     p.ants.scout_rate = 1e6;
     p.ants.drink_time = 0.0;
     p.ants.unload_time = 0.0;
+    p.ants.full_loads = 0.0;
     p
 }
 

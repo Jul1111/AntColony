@@ -1,8 +1,8 @@
 //! Integration tests for the foraging simulation.
 
 use forage_core::{
-    recall_chance, trail_response, AntState, ForageParams, Map, PheromoneField, Shape, Simulation,
-    Vec2,
+    eagerness, recall_chance, trail_response, unload_time, AntState, ForageParams, Map,
+    PheromoneField, Shape, Simulation, Vec2,
 };
 
 const SEED: u64 = 42;
@@ -23,6 +23,7 @@ fn everyone_out(p: &mut ForageParams) {
     p.ants.scout_rate = 1e6;
     p.ants.drink_time = 0.0;
     p.ants.unload_time = 0.0;
+    p.ants.full_loads = 0.0;
 }
 
 fn map(text: &str) -> Map {
@@ -967,4 +968,106 @@ fn edited_maps_keep_the_room_of_their_sources() {
     let plain = Simulation::new(corridor(), CELL, params(), Some(SEED)).unwrap();
     let text = toml::to_string(&plain.edited_map("Copy")).unwrap();
     assert!(!text.contains("places"), "{text}");
+}
+
+#[test]
+fn a_full_colony_sends_fewer_ants_and_unloads_slowly() {
+    let mut ants = colony(|_| {}).params().ants.clone();
+    assert_eq!(eagerness(0.0, &ants), 1.0);
+    assert!((eagerness(1.0, &ants) - 0.18).abs() < 1e-6);
+    assert_eq!(unload_time(0.0, &ants), 60.0);
+    assert!((unload_time(0.5, &ants) - 120.0).abs() < 0.01);
+    assert_eq!(unload_time(1.0, &ants), 600.0);
+    ants.longest_unload = 0.0;
+    assert_eq!(unload_time(1.0, &ants), 60.0, "never shorter than usual");
+    ants.unload_time = 0.0;
+    assert_eq!(unload_time(1.0, &ants), 0.0);
+}
+
+#[test]
+fn food_fills_the_colony() {
+    let mut sim = colony(|p| {
+        p.ants.full_loads = 0.2;
+        p.ants.digestion_days = 1e6;
+    });
+    assert_eq!(sim.fullness(), 0.0);
+    let mut before = 0.0;
+    while sim.stats().delivered < 50 {
+        sim.step(0.05);
+        assert!(sim.fullness() >= before && sim.time() < 7200.0);
+        before = sim.fullness();
+    }
+    // 500 workers, 0.2 loads each: 100 loads.
+    assert!((sim.fullness() - 0.5).abs() < 0.01, "{}", sim.fullness());
+    while sim.stats().delivered < 110 {
+        sim.step(0.05);
+        assert!(sim.time() < 36_000.0);
+    }
+    assert!(sim.fullness() > 0.99 && sim.fullness() <= 1.0);
+}
+
+#[test]
+fn a_full_colony_brings_less_food() {
+    let delivered = |start: f32| {
+        let mut sim = colony(|p| p.ants.start_fullness = start);
+        run(&mut sim, 1800.0);
+        sim.stats().delivered
+    };
+    let (starved, full) = (delivered(0.0), delivered(1.0));
+    assert!(starved > 3 * full, "{starved} {full}");
+}
+
+#[test]
+fn the_colony_gets_hungry_again() {
+    let mut sim = colony(|p| {
+        p.ants.start_fullness = 1.0;
+        p.ants.scout_rate = 0.0;
+        p.ants.digestion_days = 0.01;
+    });
+    // 864 s: the mean time of digestion.
+    run(&mut sim, 864.0);
+    assert!((sim.fullness() - 0.368).abs() < 0.01, "{}", sim.fullness());
+    sim.reset();
+    assert_eq!(sim.fullness(), 1.0);
+}
+
+#[test]
+fn hunger_can_be_turned_off() {
+    let mut sim = colony(|p| {
+        p.ants.full_loads = 0.0;
+        p.ants.start_fullness = 1.0;
+    });
+    run(&mut sim, 600.0);
+    assert!(sim.stats().delivered > 0);
+    assert_eq!(sim.fullness(), 0.0);
+}
+
+#[test]
+fn hunger_settings_are_checked() {
+    let wrong: [fn(&mut ForageParams); 5] = [
+        |p| p.ants.full_loads = -1.0,
+        |p| p.ants.start_fullness = 1.1,
+        |p| p.ants.full_exits = f32::NAN,
+        |p| p.ants.longest_unload = -1.0,
+        |p| p.ants.digestion_days = 0.0,
+    ];
+    for (index, edit) in wrong.iter().enumerate() {
+        let mut p = params();
+        edit(&mut p);
+        assert!(p.validate().is_err(), "{index}");
+    }
+}
+
+#[test]
+fn slow_digestion_is_not_lost_in_rounding() {
+    let mut sim = colony(|p| {
+        p.ants.count = 1;
+        p.ants.start_fullness = 1.0;
+        p.ants.scout_rate = 0.0;
+        p.ants.digestion_days = 10.0;
+    });
+    // One hour out of ten days, by small steps.
+    run(&mut sim, 3600.0);
+    let left = (-1.0f32 / 240.0).exp();
+    assert!((sim.fullness() - left).abs() < 1e-4, "{}", sim.fullness());
 }

@@ -24,6 +24,18 @@ pub struct AntParams {
     pub drink_time: f32,
     /// Seconds spent in the nest giving the food to other workers.
     pub unload_time: f32,
+    /// Loads that each worker of a full colony holds; 0 for a colony that never gets
+    /// full.
+    pub full_loads: f32,
+    /// How full the colony is at the start, 0 (starved) to 1.
+    pub start_fullness: f32,
+    /// Trips that foragers still make when the colony is full, as a share of those they
+    /// make when it is starved, 0 to 1.
+    pub full_exits: f32,
+    /// Most seconds that unloading takes as the colony gets full.
+    pub longest_unload: f32,
+    /// Mean time before food is digested, in days.
+    pub digestion_days: f32,
     /// Walking speed, in millimetres per second.
     pub speed: f32,
     /// Turning when a strong trail is smelled on one side only, in degrees per
@@ -111,6 +123,9 @@ impl AntParams {
         positive("ants.recruitment_time", self.recruitment_time)?;
         non_negative("ants.drink_time", self.drink_time)?;
         non_negative("ants.unload_time", self.unload_time)?;
+        non_negative("ants.full_loads", self.full_loads)?;
+        non_negative("ants.longest_unload", self.longest_unload)?;
+        positive("ants.digestion_days", self.digestion_days)?;
         positive("ants.speed", self.speed)?;
         non_negative("ants.turn_rate_deg", self.turn_rate_deg)?;
         non_negative("ants.compass_rate_deg", self.compass_rate_deg)?;
@@ -130,6 +145,8 @@ impl AntParams {
             ("ants.recall_first", self.recall_first),
             ("ants.recall_third", self.recall_third),
             ("ants.crowded_marks", self.crowded_marks),
+            ("ants.start_fullness", self.start_fullness),
+            ("ants.full_exits", self.full_exits),
         ] {
             if !(0.0..=1.0).contains(&chance) {
                 return Err(ForageError::param(name, "must be in [0, 1]"));

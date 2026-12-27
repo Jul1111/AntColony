@@ -34,6 +34,7 @@ fn params() -> ForageParams {
     params.ants.scout_rate = 1e6;
     params.ants.drink_time = 0.0;
     params.ants.unload_time = 0.0;
+    params.ants.full_loads = 0.0;
     params.ants.contact_time = 0.0;
     params.ants.drinking_space = 0.0;
     params

@@ -760,3 +760,43 @@ Format: `D-<number> — <title>` · date · status.
   - The study counts ants that lay marks or not; here every ant lays fewer.
   - Ants do not push each other aside nor form lanes, and do not follow walls on purpose.
 - **Alternatives:** 3 mm per ant (in a draft, the double bridge took about 30 % longer).
+
+## D-40 — Hunger of the colony
+2026-12-27 · Accepted · Completes D-37
+
+- **Decision:**
+  - The colony is more or less full, from 0 (starved) to 1. It is full with 2 loads per
+    worker (`full_loads`; 0 turns hunger off), and starts starved (`start_fullness`).
+  - **Trips.** They drop in proportion to fullness, down to 18 % when the colony is full
+    (`full_exits`): fewer foragers scout or answer recruitment, and fewer go back to the
+    food after unloading.
+  - **Unloading.** It takes longer as fewer ants have room for the food: `unload_time`
+    divided by the room left, 10 minutes at most (`longest_unload`).
+  - **Digestion.** Fullness decreases exponentially, with a mean time of 4 days
+    (`digestion_days`).
+  - **Trails.** Hunger does not change them.
+  - **Bench.** The five experiments whose results vary most now run 40 times instead of 12.
+- **Why:**
+  - An ant brings 0.9 µl per trip after 4 days without food, and drinks 1.8 µl at most:
+    2 loads fill a worker. As many ants lay a trail after 1, 4 and 8 days (88, 93 and 87 %)
+    ([Mailleux et al., 2006](https://journals.biologists.com/jeb/article/209/21/4224/16321/Starvation-drives-a-threshold-triggering)).
+  - Hunger changes how nestmates answer recruitment
+    ([Mailleux et al., 2011](https://link.springer.com/article/10.1007/s00040-011-0177-7),
+    known from a search summary only).
+  - Trips: 0.8 + 3.6 × (1 − fullness), so 18 % are left when full; unloading slows down with
+    the room left. Both are measured on another species, *Camponotus sanctus*
+    ([Greenwald et al.](https://arxiv.org/html/2107.11075v1)).
+  - With 12 runs, 7 of 10 published results seemed to be reproduced; three of them do not
+    hold over 40 runs.
+- **Results:**
+  - 4 of 10 published results are reproduced, as before: see `docs/validation.md`.
+  - Large sources are no longer emptied: about 3,700 of 5,000 units after 6 hours on the
+    double bridge, instead of all of them within 2 hours.
+- **Known limits:**
+  - Traffic on the bridge drops to 21 crossings per minute (52 before). The published
+    figure is about 100 at most: this is further from it.
+  - T-maze with 9 holes: 72 % at the leading feeder, instead of 54 % (published: 62 %).
+  - Every worker is supposed to fill up; 4 days and 10 minutes are assumptions.
+  - Fullness is the same for the whole colony; what each ant holds is not simulated.
+- **Alternatives:** 1 load per worker (in a draft, 13 crossings per minute); hunger off by
+  default (the colony would never stop).
