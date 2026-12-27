@@ -1,0 +1,17 @@
+name: Real ants do not do that
+description: A behaviour that differs from published observations
+labels: [science]
+body:
+  - type: textarea
+    id: difference
+    attributes:
+      label: What does the simulation do, and what do real ants do?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Article, species, and the numbers if there are any. Another species than Lasius niger is welcome, if you say so.
+    validations:
+      required: true
