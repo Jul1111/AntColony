@@ -6,6 +6,7 @@ use egui_phosphor::regular as icons;
 
 use super::style::{icon, panel_frame, strong};
 use super::{HudData, HudOutput};
+use crate::capture::CaptureRequest;
 use crate::config::UiStyle;
 use crate::input::key_name;
 use crate::menu::MenuRequest;
@@ -87,6 +88,16 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                         {
                             out.palette.palette = pair.clone();
                         }
+                    }
+                    if ui
+                        .selectable_label(false, icon(icons::CAMERA, &data.config.style))
+                        .on_hover_text(format!(
+                            "Save a picture without the interface ({})",
+                            key_name(data.keys.screenshot)
+                        ))
+                        .clicked()
+                    {
+                        out.capture.write(CaptureRequest);
                     }
                     let gear = icon(icons::GEAR, &data.config.style);
                     if ui

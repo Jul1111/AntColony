@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use forage_core::{Edit, Vec2};
 
+use crate::capture::{CaptureSet, Capturing};
 use crate::config::{CameraConfig, EditTool, EditorConfig, KeysConfig, Theme, UiConfig};
 use crate::input::{wheel_lines, KeyboardCaptured};
 use crate::scene::ActivePalette;
@@ -125,13 +126,16 @@ impl Plugin for EditorPlugin {
             .expect("EditorPlugin needs the EditorConfig resource");
         app.insert_resource(EditorState::from(config))
             .init_resource::<PointerCaptured>()
+            .init_resource::<Capturing>()
             .init_resource::<ViewDrag>()
             .init_resource::<KeyboardCaptured>()
             .add_systems(Startup, spawn_preview)
             .add_systems(
                 Update,
                 (
-                    (select_tool, resize_brush, edit_with_mouse, draw_preview).chain(),
+                    (select_tool, resize_brush, edit_with_mouse, draw_preview)
+                        .chain()
+                        .after(CaptureSet),
                     undo_keys,
                 ),
             );
@@ -248,6 +252,7 @@ struct PreviewLook<'w> {
     palette: Res<'w, ActivePalette>,
     theme: Res<'w, Theme>,
     sim: Res<'w, Sim>,
+    capturing: Res<'w, Capturing>,
 }
 
 impl PreviewLook<'_> {
@@ -295,7 +300,7 @@ fn draw_preview(
     let (camera, transform) = *camera;
     let point = cursor_world(&window, camera, transform)
         .filter(|_| !pointer.captured.0 && !pointer.dragging_view())
-        .filter(|_| look.state.tool != EditTool::Follow);
+        .filter(|_| look.state.tool != EditTool::Follow && !look.capturing.0);
     let Some(point) = point else {
         visibility.set_if_neq(Visibility::Hidden);
         return;

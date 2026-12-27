@@ -3,6 +3,7 @@
 //! The application is a set of independent plugins that talk only through
 //! resources and messages. [`build_app`] wires them together.
 
+pub mod capture;
 pub mod config;
 pub mod editor;
 pub mod follow;
@@ -27,6 +28,7 @@ use bevy::prelude::*;
 use bevy::window::{WindowResizeConstraints, WindowResolution};
 use thiserror::Error;
 
+use capture::CapturePlugin;
 use config::{AppConfig, ConfigError, ConfigPlugin};
 use editor::EditorPlugin;
 use follow::FollowPlugin;
@@ -89,7 +91,7 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
         ViewPlugin,
         ScenePlugin,
         PalettesPlugin,
-        (EditorPlugin, FollowPlugin),
+        (EditorPlugin, FollowPlugin, CapturePlugin),
         MenuPlugin,
         SettingsPlugin,
         WindowModePlugin::new(fullscreen),

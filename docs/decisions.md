@@ -1054,3 +1054,14 @@ Format: `D-<number> — <title>` · date · status.
   delivery rate shown is renewed as rarely.
 - **Alternatives:** every point (memory grows without end, and charts slow down); a fine history
   of the last hour beside a coarse one of the run (two sets of charts to explain).
+
+## D-52 — Pictures of the scene
+2026-12-27 · Accepted · Completes D-47
+
+- **Decision:** a key (F12) and a button of the top bar save what the window shows, without
+  the interface, as a PNG file of `[capture] directory`. The interface is not drawn during the
+  frame that is saved. A file is never replaced.
+- **Why:** pictures to share should show the ants, not the buttons.
+- **Known limits:** the picture has the size of the window. The interface may blink.
+- **Alternatives:** a second rendering of the whole map in a chosen size (another camera to keep
+  in step with the first); keeping the interface (the system can already do that).

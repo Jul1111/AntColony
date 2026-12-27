@@ -112,6 +112,7 @@ drawer = "Tab"       # open / close the drawer
 menu = "Escape"      # open the pause menu, go back in the menus
 help = "F1"          # list of the controls
 fullscreen = "F11"
+screenshot = "F12"   # save a picture of the scene, without the interface
 tool_walls = "Digit1"
 tool_food = "Digit2"
 tool_nest = "Digit3"
@@ -283,6 +284,9 @@ undo_steps = 100            # map edits that can be undone
 [settings]
 file = "settings.toml"
 save_interval = 2.0         # seconds between two checks for changes to write
+
+[capture]
+directory = "screenshots"   # pictures of the scene
 
 [follow]
 reach = 24.0                # farthest ant that a click picks, in pixels

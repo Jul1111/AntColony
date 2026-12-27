@@ -82,6 +82,7 @@ fn sections(ui: &mut egui::Ui, keys: &KeysConfig) {
             (name(keys.menu), "Menu, or back"),
             (name(keys.help), "This list"),
             (name(keys.fullscreen), "Full screen"),
+            (name(keys.screenshot), "Picture of the scene"),
         ],
     );
 }
