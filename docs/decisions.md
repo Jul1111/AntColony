@@ -929,3 +929,24 @@ Format: `D-<number> — <title>` · date · status.
 - **Known limits:** settings changed after the restart stay as they are when the run goes on.
 - **Alternatives:** asking before each restart (in the way of a frequent action); keeping
   several runs (more memory, and a list to manage).
+
+## D-46 — Card bridge and soil grounds
+2026-12-27 · Accepted · Completes D-27, replaces its startup palette
+
+- **Decision:** a palette has a `ground`, chosen with it in Look:
+  - **card**, at startup ("Card bridge"): dark ants on white card, cut out above a bench.
+    Walls are the places without card, in the shadow of its edges.
+  - **soil** ("Soil"): grainy ground, raised walls that cast a shadow.
+  - **glow**, the default of the key: the ten palettes that existed, unchanged.
+  - Card and soil have no glow, bloom, vignette nor grid. The nest is a hole, and food a drop
+    whose area is the amount left. Trails may have their own color.
+  - A palette may replace the colors of panels, text and errors. Panels can be light.
+  - The scale bar has a panel, to be readable on any ground, day and night.
+- **Why:** the owner wants the simulation close to real life. In published experiments, *Lasius
+  niger* walk on a card bridge and white paper, while most similar simulators glow on black.
+  The owner liked both mock-ups, card and soil.
+- **Known limits:** colors of panels and text are changed in the file, not in the editor. White
+  is tiring in a dark room: soil and the glowing palettes are there for that. Home screen,
+  buttons, font and icon come in the next pull request.
+- **Alternatives:** a separate "style" setting beside the palette (twelve palettes on three
+  grounds, most of them unreadable); textures from photographs (files to license and load).

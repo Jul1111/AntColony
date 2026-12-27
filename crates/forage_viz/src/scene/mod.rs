@@ -7,6 +7,7 @@ mod ant_atlas;
 mod ants;
 mod camera;
 mod field;
+mod ground;
 mod markers;
 mod night;
 mod palette;
@@ -17,7 +18,8 @@ pub use ant_atlas::{
 };
 pub use camera::{bloom_intensity, fit_world, frame_view};
 pub use field::{trail_pixel, wall_distance, wall_pixel, ShowTrail};
-pub use markers::{draw_food, draw_nest};
+pub use ground::{card_wall_pixel, grain, shade, soil_wall_pixel};
+pub use markers::{draw_drop, draw_food, draw_hole, draw_nest};
 pub use night::darkness;
 pub use palette::{background, ActivePalette};
 pub use shapes::{hexagon, honeycomb, Shapes};
@@ -32,6 +34,7 @@ struct MapScoped;
 
 /// Draw order, back to front.
 mod layer {
+    pub const SHADOW: f32 = -2.0;
     pub const FLOOR: f32 = -1.0;
     pub const PHEROMONES: f32 = 0.0;
     pub const WALLS: f32 = 1.0;

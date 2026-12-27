@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::config::{Palette, RenderConfig, Theme};
+use crate::config::{Ground, Palette, RenderConfig, Theme};
 
 /// Colors in use. The HUD changes it; the scene and the HUD redraw when it changes.
 #[derive(Resource, Debug, Clone, PartialEq)]
@@ -35,9 +35,32 @@ impl ActivePalette {
         }
     }
 
+    /// Whether the scene is made of light: card and soil have no glow, bloom nor vignette.
+    pub fn glows(&self) -> bool {
+        self.palette.ground == Ground::Glow
+    }
+
+    /// Color of the places where ants walk.
+    pub fn floor(&self) -> Color {
+        match self.palette.floor {
+            Some(floor) if !self.glows() => floor.into(),
+            _ => self.background(),
+        }
+    }
+
+    /// Color of the walls: with card, they are the places where the bench shows.
+    pub fn walls(&self) -> Color {
+        match self.palette.ground {
+            Ground::Card => self.background(),
+            Ground::Glow | Ground::Soil => self.palette.walls.into(),
+        }
+    }
+
     /// Halo strength drawn into textures: lower while bloom adds its own glow.
     pub fn baked_glow(&self) -> f32 {
-        if self.effects {
+        if !self.glows() {
+            0.0
+        } else if self.effects {
             self.glow * self.baked_with_bloom
         } else {
             self.glow
@@ -45,9 +68,13 @@ impl ActivePalette {
     }
 
     /// Background: the tint's hue, a little of its saturation, and a lightness
-    /// from 12 % (grey 0) to 34 % (grey 100).
+    /// from 12 % (grey 0) to 34 % (grey 100). On card and soil, the tint itself.
     pub fn background(&self) -> Color {
-        background(self.palette.tint.0, self.grey)
+        if self.glows() {
+            background(self.palette.tint.0, self.grey)
+        } else {
+            self.palette.tint.into()
+        }
     }
 }
 

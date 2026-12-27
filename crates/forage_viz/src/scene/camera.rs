@@ -37,7 +37,7 @@ pub fn frame_view(
 
 /// Bloom strength for the current palette and effects switch.
 pub fn bloom_intensity(render: &RenderConfig, palette: &ActivePalette) -> f32 {
-    if palette.effects {
+    if palette.effects && palette.glows() {
         render.bloom_intensity * palette.glow
     } else {
         0.0
@@ -68,7 +68,7 @@ pub(super) fn spawn(
 
 fn vignette(render: &RenderConfig, palette: &ActivePalette) -> Vignette {
     Vignette {
-        intensity: if palette.effects {
+        intensity: if palette.effects && palette.glows() {
             render.vignette_intensity
         } else {
             0.0

@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
-use super::style::{panel_frame, to_egui};
+use super::style::panel_frame;
 use super::{HudData, HudOutput};
 use crate::config::UiConfig;
 use crate::notify::{Action, Level, Notification};
@@ -106,7 +106,7 @@ pub(super) fn show(ctx: &egui::Context, bottom: f32, data: &HudData, out: &mut H
                 let fade = toast.remaining as f32 / data.config.animation_time;
                 let (glyph, color) = match toast.notification.level {
                     Level::Info => (icons::CHECK_CIRCLE, ui.visuals().selection.stroke.color),
-                    Level::Error => (icons::WARNING_CIRCLE, to_egui(data.theme.error.0)),
+                    Level::Error => (icons::WARNING_CIRCLE, ui.visuals().error_fg_color),
                 };
                 ui.scope(|ui| {
                     ui.multiply_opacity(fade.clamp(0.0, 1.0));

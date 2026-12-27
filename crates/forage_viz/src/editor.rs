@@ -257,10 +257,10 @@ impl PreviewLook<'_> {
     fn color(&self, button: Option<Button>, point: Vec2) -> Color {
         let palette = &self.palette.palette;
         if preview_warns(self.state.tool, button, self.sim.world().is_blocked(point)) {
-            return self.theme.error.into();
+            return palette.error.unwrap_or(self.theme.error).into();
         }
         match self.state.tool {
-            EditTool::Walls => palette.walls,
+            EditTool::Walls => return self.palette.walls(),
             EditTool::Food => palette.food,
             EditTool::Nest => palette.nest,
             EditTool::Pheromones => palette.accent,

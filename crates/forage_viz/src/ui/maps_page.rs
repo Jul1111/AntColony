@@ -30,8 +30,8 @@ impl Previews {
             return;
         }
         let colors = PreviewColors {
-            background: rgb(palette.background()),
-            walls: rgb(palette.palette.walls.0),
+            background: rgb(palette.floor()),
+            walls: rgb(palette.walls()),
             nest: rgb(palette.palette.nest.0),
             food: rgb(palette.palette.food.0),
         };

@@ -4,11 +4,12 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
-use super::style::{checkbox, panel_frame, title};
+use super::style::{checkbox, panel_frame, title, to_egui};
 use super::{controls, look, maps_page, HudData, HudOutput};
 use crate::input::key_name;
 use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest, Page, Screen};
+use crate::scene::ActivePalette;
 
 /// Draws the menu of the current screen, if any, then the dialog.
 pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
@@ -16,14 +17,14 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
         match data.menu.page {
             Page::Root => root(ctx, data, out),
             Page::Maps => {
-                modal(ctx, data, "menu_maps", |ui| {
+                modal(ctx, data, veil(data, &out.palette), "menu_maps", |ui| {
                     header(ui, "Maps", out);
                     maps_page::show(ui, data, out);
                 });
             }
             Page::Look => look_page(ctx, data, out),
             Page::Controls => {
-                modal(ctx, data, "menu_controls", |ui| {
+                modal(ctx, data, veil(data, &out.palette), "menu_controls", |ui| {
                     scrolling_page(ui, data, out, "Controls", |ui, _| {
                         controls::show(ui, &data.keys);
                     });
@@ -36,14 +37,26 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
     }
 }
 
-fn veil(data: &HudData) -> egui::Color32 {
-    egui::Color32::BLACK.gamma_multiply(data.config.menu.veil_opacity)
+/// Black over a scene made of light, else the background: text stays readable on it.
+fn veil(data: &HudData, palette: &ActivePalette) -> egui::Color32 {
+    let color = if palette.glows() {
+        egui::Color32::BLACK
+    } else {
+        to_egui(palette.background())
+    };
+    color.gamma_multiply(data.config.menu.veil_opacity)
 }
 
 /// A panel in the middle of the window, over the darkened scene.
-fn modal(ctx: &egui::Context, data: &HudData, id: &str, content: impl FnOnce(&mut egui::Ui)) {
+fn modal(
+    ctx: &egui::Context,
+    data: &HudData,
+    veil: egui::Color32,
+    id: &str,
+    content: impl FnOnce(&mut egui::Ui),
+) {
     egui::Modal::new(egui::Id::new(id))
-        .backdrop_color(veil(data))
+        .backdrop_color(veil)
         .frame(panel_frame(ctx, &data.config.style))
         .show(ctx, content);
 }
@@ -126,7 +139,7 @@ fn root(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
     // One id per screen: egui keeps the size of an area, and theirs differ.
     let id = if home { "home" } else { "pause" };
     egui::Modal::new(egui::Id::new(id))
-        .backdrop_color(veil(data))
+        .backdrop_color(veil(data, &out.palette))
         .frame(frame)
         .show(ctx, |ui| {
             ui.vertical_centered(|ui| {
@@ -184,7 +197,7 @@ fn look_page(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
 
 /// Asks what to do with the edits before leaving the map.
 fn unsaved_dialog(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
-    modal(ctx, data, "unsaved_edits", |ui| {
+    modal(ctx, data, veil(data, &out.palette), "unsaved_edits", |ui| {
         ui.set_width(data.config.drawer_width);
         ui.heading("Unsaved map");
         ui.label(format!(

@@ -17,10 +17,6 @@ use crate::simulation::Sim;
 #[derive(Component)]
 pub(super) struct AntMesh(Handle<Mesh>);
 
-/// The sprite atlas, redrawn when the palette changes.
-#[derive(Resource)]
-pub(super) struct AntAtlas(Handle<Image>);
-
 fn colors(palette: &ActivePalette) -> AntColors {
     AntColors {
         body: Color::from(palette.palette.ants).to_srgba(),
@@ -58,7 +54,7 @@ pub(super) fn spawn(
         // Vertex colors (white, with an opacity per state) multiply the atlas.
         MeshMaterial2d(materials.add(ColorMaterial {
             color: Color::WHITE,
-            texture: Some(atlas.clone()),
+            texture: Some(atlas),
             alpha_mode: AlphaMode2d::Blend,
             ..default()
         })),
@@ -67,21 +63,23 @@ pub(super) fn spawn(
         NoFrustumCulling,
         Visibility::Hidden,
     ));
-    commands.insert_resource(AntAtlas(atlas));
 }
 
-/// Redraws the atlas in the new colors.
+/// Draws the ants in the new colors.
 pub(super) fn update_atlas(
     palette: Res<ActivePalette>,
     render: Res<RenderConfig>,
-    atlas: Res<AntAtlas>,
+    material: Single<&MeshMaterial2d<ColorMaterial>, With<AntMesh>>,
     mut images: ResMut<Assets<Image>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
 ) {
     if !palette.is_changed() || palette.is_added() {
         return;
     }
-    if let Some(mut image) = images.get_mut(&atlas.0) {
-        *image = ant_atlas(colors(&palette), render.ant_sprite_pixels as usize);
+    if let Some(mut material) = materials.get_mut(&material.0) {
+        // A new image: the material would keep showing the old one if it only changed.
+        let atlas = ant_atlas(colors(&palette), render.ant_sprite_pixels as usize);
+        material.texture = Some(images.add(atlas));
     }
 }
 

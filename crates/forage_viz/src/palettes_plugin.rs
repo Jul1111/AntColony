@@ -13,7 +13,7 @@ use crate::scene::ActivePalette;
 #[derive(Message, Debug, Clone, PartialEq)]
 pub enum PaletteRequest {
     /// Save this palette in the user's file and select it.
-    Save(Palette),
+    Save(Box<Palette>),
     /// Delete the user palette with this name.
     Delete(String),
 }
@@ -93,9 +93,9 @@ fn handle_requests(
     for request in requests.read() {
         let outcome = match request {
             PaletteRequest::Save(palette) => {
-                palettes::save(path, palette.clone(), &library.built_in).map(|user| {
+                palettes::save(path, (**palette).clone(), &library.built_in).map(|user| {
                     library.set_user(user);
-                    active.palette = palette.clone();
+                    active.palette = (**palette).clone();
                     format!("Palette saved: {}", palette.name)
                 })
             }

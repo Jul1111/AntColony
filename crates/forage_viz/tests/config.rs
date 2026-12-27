@@ -109,14 +109,14 @@ fn unknown_editor_tool_is_rejected() {
 
 #[test]
 fn startup_palette_must_exist() {
-    let text = with("palette = \"Graphite · Amber\"", "palette = \"Nope\"");
+    let text = with("palette = \"Card bridge\"", "palette = \"Nope\"");
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("theme.palette"), "{error}");
 }
 
 #[test]
-fn ten_palettes_ship_by_default() {
-    assert_eq!(AppConfig::embedded().unwrap().theme.palettes.len(), 10);
+fn twelve_palettes_ship_by_default() {
+    assert_eq!(AppConfig::embedded().unwrap().theme.palettes.len(), 12);
 }
 
 #[test]

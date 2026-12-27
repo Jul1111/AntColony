@@ -7,7 +7,7 @@ use egui_phosphor::regular as icons;
 use super::parameters::Row;
 use super::style::checkbox;
 use super::{HudData, HudOutput};
-use crate::config::{HexColor, Palette};
+use crate::config::{Ground, HexColor, Palette};
 use crate::notify::Notification;
 use crate::palettes;
 use crate::palettes_plugin::PaletteRequest;
@@ -37,18 +37,21 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
         };
         row.show(ui, &data.config).map(|value| value as f32)
     };
-    if let Some(grey) = percent("Background", "From dark grey to mid grey.", next.grey) {
-        next.grey = grey;
+    // Card and soil have a background of their own, and no glow.
+    if next.glows() {
+        if let Some(grey) = percent("Background", "From dark grey to mid grey.", next.grey) {
+            next.grey = grey;
+        }
+        if let Some(glow) = percent("Glow", "Light around trails and food.", 100.0 * next.glow) {
+            next.glow = (glow / 100.0).clamp(0.0, 1.0);
+        }
+        checkbox(
+            ui,
+            &data.config.style,
+            &mut next.effects,
+            "Effects (bloom, vignette)",
+        );
     }
-    if let Some(glow) = percent("Glow", "Light around trails and food.", 100.0 * next.glow) {
-        next.glow = (glow / 100.0).clamp(0.0, 1.0);
-    }
-    checkbox(
-        ui,
-        &data.config.style,
-        &mut next.effects,
-        "Effects (bloom, vignette)",
-    );
     checkbox(ui, &data.config.style, &mut out.trail.0, "Trail");
     if next != *out.palette {
         *out.palette = next;
@@ -98,15 +101,31 @@ fn palette_editor(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput, palett
     egui::Grid::new("palette_colors")
         .num_columns(4)
         .show(ui, |ui| {
+            let food = if palette.trail.is_some() {
+                "Food"
+            } else {
+                "Food, trail"
+            };
             let colors = [
-                ("Food, trail", &mut palette.food),
-                ("Walls", &mut palette.walls),
+                (food, &mut palette.food),
                 ("Nest", &mut palette.nest),
                 ("Ants", &mut palette.ants),
                 ("Accent", &mut palette.accent),
                 ("Background", &mut palette.tint),
             ];
-            for (index, (label, color)) in colors.into_iter().enumerate() {
+            let more = [
+                // Card has no walls: the background shows there.
+                (
+                    "Walls",
+                    (palette.ground != Ground::Card).then_some(&mut palette.walls),
+                ),
+                ("Trail", palette.trail.as_mut()),
+                ("Floor", palette.floor.as_mut()),
+            ];
+            let more = more
+                .into_iter()
+                .filter_map(|(label, color)| color.map(|color| (label, color)));
+            for (index, (label, color)) in colors.into_iter().chain(more).enumerate() {
                 color_picker(ui, color);
                 ui.label(label);
                 if index % 2 == 1 {
@@ -130,10 +149,10 @@ fn palette_editor(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput, palett
             ))
             .clicked()
         {
-            out.palettes.write(PaletteRequest::Save(Palette {
+            out.palettes.write(PaletteRequest::Save(Box::new(Palette {
                 name: name.trim().to_owned(),
                 ..palette.clone()
-            }));
+            })));
         }
         let delete = egui::Button::new(format!("{} Delete", icons::TRASH));
         if ui

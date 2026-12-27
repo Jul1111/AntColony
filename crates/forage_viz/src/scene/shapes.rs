@@ -15,7 +15,7 @@ pub(super) fn vertex_color_material() -> ColorMaterial {
 }
 
 /// Segments of a full circle.
-const CIRCLE_SEGMENTS: usize = 48;
+pub(super) const CIRCLE_SEGMENTS: usize = 48;
 
 /// Triangles waiting to be uploaded to a mesh.
 #[derive(Debug, Default, Clone)]

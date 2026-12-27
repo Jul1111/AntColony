@@ -10,7 +10,7 @@ pub use sections::{
     MenuConfig, RenderConfig, SettingsConfig, SimulationConfig, Sliders, Span, StatsConfig,
     UiConfig, UiStyle, WindowConfig, WorldConfig,
 };
-pub use theme::{HexColor, Palette, Theme};
+pub use theme::{Ground, HexColor, Palette, Theme};
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -213,6 +213,8 @@ impl AppConfig {
             ("render.wall_rim_width", render.wall_rim_width),
             ("render.wall_glow_width", render.wall_glow_width),
             ("render.wall_contour_spacing", render.wall_contour_spacing),
+            ("render.shadow_blur", render.shadow_blur),
+            ("render.grain_size", render.grain_size),
             ("render.food_crystal_size", render.food_crystal_size),
             ("render.nest_ring_period", render.nest_ring_period),
             ("render.vignette_radius", render.vignette_radius),
@@ -280,9 +282,14 @@ impl AppConfig {
             ("render.bloom_threshold", render.bloom_threshold),
             ("render.baked_glow_with_bloom", render.baked_glow_with_bloom),
             ("render.vignette_intensity", render.vignette_intensity),
+            ("render.shadow_opacity", render.shadow_opacity),
+            ("render.grain", render.grain),
         ];
         if let Some((name, _)) = unit.iter().find(|(_, v)| !(0.0..=1.0).contains(v)) {
             return Err(format!("{name} must be in [0, 1]"));
+        }
+        if !(render.shadow_offset.is_finite() && render.shadow_offset >= 0.0) {
+            return Err("render.shadow_offset must be a finite number >= 0".into());
         }
         if !(render.bloom_intensity.is_finite() && render.bloom_intensity >= 0.0) {
             return Err("render.bloom_intensity must be a finite number >= 0".into());

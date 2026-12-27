@@ -251,3 +251,61 @@ fn it_is_dark_only_at_night() {
         assert!((dark(hour) - 0.5).abs() < 1e-3, "{hour}");
     }
 }
+
+mod grounds {
+    use bevy::color::Srgba;
+    use forage_viz::config::{AppConfig, Ground};
+    use forage_viz::scene::{
+        bloom_intensity, card_wall_pixel, grain, shade, soil_wall_pixel, ActivePalette,
+    };
+
+    #[test]
+    fn only_glowing_palettes_have_light() {
+        let config = AppConfig::embedded().unwrap();
+        for palette in config.theme.palettes.clone() {
+            let mut active = ActivePalette::from_config(&config.theme, &config.render);
+            active.palette = palette;
+            active.effects = true;
+            let glows = active.palette.ground == Ground::Glow;
+            assert_eq!(active.glows(), glows);
+            assert_eq!(active.baked_glow() > 0.0, glows);
+            assert_eq!(bloom_intensity(&config.render, &active) > 0.0, glows);
+            assert_eq!(active.floor() == active.background(), glows);
+        }
+    }
+
+    #[test]
+    fn card_is_cut_above_a_shaded_bench() {
+        let render = AppConfig::embedded().unwrap().render;
+        let bench = Srgba::rgb(0.6, 0.6, 0.6);
+        let pixel = |d, shadow| card_wall_pixel(d, shadow, bench, &render);
+        assert_eq!(pixel(-2.0, -2.0)[3], 0, "card");
+        assert_eq!(pixel(2.0, 9.0), [153, 153, 153, 255], "bench in the light");
+        let shaded = pixel(2.0, -9.0);
+        assert!(shaded[0] < 153 && shaded[3] == 255, "{shaded:?}");
+    }
+
+    #[test]
+    fn raised_walls_cast_a_shadow_beside_them() {
+        let render = AppConfig::embedded().unwrap().render;
+        let wall = Srgba::rgb(0.4, 0.2, 0.1);
+        let pixel = |d, shadow| soil_wall_pixel(d, shadow, wall, 0.0, &render);
+        assert_eq!(pixel(3.0, 3.0), [102, 51, 26, 255]);
+        assert_eq!(pixel(-9.0, -9.0)[3], 0);
+        let shadow = pixel(-1.0, 9.0);
+        assert_eq!(shadow[..3], [0, 0, 0]);
+        assert!(shadow[3] > 0 && shadow[3] < 255);
+        assert_eq!(shade(-render.shadow_blur, &render), 0.0);
+        assert_eq!(shade(render.shadow_blur, &render), render.shadow_opacity);
+    }
+
+    #[test]
+    fn grains_stay_in_range_and_do_not_move() {
+        let render = AppConfig::embedded().unwrap().render;
+        let grains: Vec<f32> = (0..400).map(|i| grain(i % 20, i / 20, &render)).collect();
+        assert!(grains.iter().all(|g| g.abs() <= render.grain));
+        let mean = grains.iter().sum::<f32>() / 400.0;
+        assert!(mean.abs() < render.grain * 0.1, "{mean}");
+        assert_eq!(grains[7], grain(7, 0, &render));
+    }
+}

@@ -106,17 +106,44 @@ fn plugin_saves_selects_and_deletes() {
         .add_plugins(PalettesPlugin);
     app.update();
 
-    let saved = request(&mut app, PaletteRequest::Save(named("Mine")));
+    let saved = request(&mut app, PaletteRequest::Save(Box::new(named("Mine"))));
     assert_eq!(saved.level, Level::Info, "{saved:?}");
     assert!(app.world().resource::<PaletteLibrary>().is_user("Mine"));
     let active = app.world().resource::<ActivePalette>();
     assert_eq!(active.palette, named("Mine"));
 
-    let refused = request(&mut app, PaletteRequest::Save(built_in()[0].clone()));
+    let refused = request(
+        &mut app,
+        PaletteRequest::Save(Box::new(built_in()[0].clone())),
+    );
     assert_eq!(refused.level, Level::Error);
 
     request(&mut app, PaletteRequest::Delete("Mine".into()));
     let library = app.world().resource::<PaletteLibrary>();
     assert!(library.user.is_empty());
     assert_eq!(library.built_in, built_in());
+}
+
+#[test]
+fn a_ground_is_saved_with_its_colors_and_old_palettes_still_load() {
+    use forage_viz::config::Ground;
+    let card = built_in()[0].clone();
+    assert_eq!(card.ground, Ground::Card);
+    let path = temp_file("ground");
+    let mine = Palette {
+        name: "Mine".into(),
+        ..card
+    };
+    palettes::save(&path, mine.clone(), &built_in()).unwrap();
+    assert_eq!(palettes::load(&path).unwrap(), [mine]);
+    // A palette of the first kind is written without the new keys.
+    let glow = built_in().into_iter().find(|p| p.ground.is_glow()).unwrap();
+    let text = palettes::to_toml(std::slice::from_ref(&glow)).unwrap();
+    assert!(
+        !text.contains("ground") && !text.contains("floor"),
+        "{text}"
+    );
+    std::fs::write(&path, text).unwrap();
+    assert_eq!(palettes::load(&path).unwrap(), [glow]);
+    std::fs::remove_file(path).unwrap();
 }

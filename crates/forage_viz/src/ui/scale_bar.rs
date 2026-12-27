@@ -2,6 +2,7 @@
 
 use bevy_egui::egui;
 
+use super::style::panel_frame;
 use super::HudData;
 use crate::units;
 
@@ -21,18 +22,21 @@ pub fn show(ctx: &egui::Context, bottom: f32, mm_per_pixel: f32, data: &HudData)
         .fixed_pos(egui::pos2(config.hud_margin, bottom))
         .interactable(false)
         .show(ctx, |ui| {
-            ui.spacing_mut().item_spacing.y = 0.0;
-            ui.small(units::length(millimetres));
-            let size = egui::vec2(width, tick);
-            let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
-            let stroke = egui::Stroke::new(1.5, ui.visuals().text_color());
-            let ends = [
-                rect.left_top(),
-                rect.left_bottom(),
-                rect.right_bottom(),
-                rect.right_top(),
-            ];
-            ui.painter().add(egui::Shape::line(ends.to_vec(), stroke));
+            // Readable over any ground, day and night.
+            panel_frame(ctx, &config.style).show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.small(units::length(millimetres));
+                let size = egui::vec2(width, tick);
+                let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+                let stroke = egui::Stroke::new(1.5, ui.visuals().text_color());
+                let ends = [
+                    rect.left_top(),
+                    rect.left_bottom(),
+                    rect.right_bottom(),
+                    rect.right_top(),
+                ];
+                ui.painter().add(egui::Shape::line(ends.to_vec(), stroke));
+            });
         })
         .response
         .rect
