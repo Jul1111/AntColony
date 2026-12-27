@@ -72,7 +72,7 @@ fn params(config: Option<&Path>) -> Result<ForageParams, BenchError> {
     let mut table = parse(DEFAULTS)?;
     if let Some(config) = config {
         let custom = parse(&read(config)?)?;
-        for section in ["ants", "pheromones", "climate"] {
+        for section in ["ants", "pheromones", "climate", "colony"] {
             let changes = custom.get(section).and_then(|s| s.as_table());
             let target = table.get_mut(section).and_then(|s| s.as_table_mut());
             if let (Some(changes), Some(target)) = (changes, target) {

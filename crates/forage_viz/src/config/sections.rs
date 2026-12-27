@@ -238,6 +238,14 @@ pub struct Sliders {
     pub silent_share: Bounds<f32>,
     /// `pheromones.crowding`.
     pub crowding: Bounds<f32>,
+    /// `colony.lifespan_days`.
+    pub lifespan_days: Bounds<f32>,
+    /// `colony.outside_risk`.
+    pub outside_risk: Bounds<f32>,
+    /// `colony.eggs_per_day`.
+    pub eggs_per_day: Bounds<f32>,
+    /// `colony.brood_days`.
+    pub brood_days: Bounds<f32>,
     /// `climate.temperature`.
     pub temperature: Bounds<f32>,
     /// `climate.swing`.
@@ -272,6 +280,10 @@ impl Sliders {
             ("push_chance", self.push_chance),
             ("drinking_space", self.drinking_space),
             ("give_up_time", self.give_up_time),
+            ("lifespan_days", self.lifespan_days),
+            ("outside_risk", self.outside_risk),
+            ("eggs_per_day", self.eggs_per_day),
+            ("brood_days", self.brood_days),
             ("deposit", self.deposit),
             ("threshold", self.threshold),
             ("food_sugar", self.food_sugar),

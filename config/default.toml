@@ -81,6 +81,10 @@ crowded_marks = [0.0, 1.0]
 push_chance = [0.0, 1.0]
 drinking_space = [0.0, 10.0]
 give_up_time = [5.0, 1200.0]
+lifespan_days = [0.0, 2000.0]
+outside_risk = [0.0, 50.0]
+eggs_per_day = [0.0, 200.0]
+brood_days = [1.0, 120.0]
 deposit = [0.1, 10.0]
 threshold = [0.01, 10.0]
 lifetime = [60.0, 14400.0]
@@ -364,6 +368,13 @@ day_night = false           # the temperature follows the time of day, and the s
 swing = 6.0                 # most difference with the mean over a day
 hottest_hour = 15.0
 start_hour = 8.0
+
+# Births and deaths of workers.
+[colony]
+lifespan_days = 550.0       # workers live one to two years
+outside_risk = 3.0          # assumed: foraging is known to shorten life, by how much was not found
+eggs_per_day = 20.0         # assumed: keeps a colony of about 10 000 workers stable
+brood_days = 35.0           # about a month at 25 °C from the egg to the pupa, then a few days
 
 [render]
 margin = 64.0               # space around the world, in logical pixels (room for the HUD bars)

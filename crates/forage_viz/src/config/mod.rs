@@ -15,7 +15,7 @@ pub use theme::{Ground, HexColor, Palette, Theme};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use forage_core::{AntParams, ClimateParams, ForageParams, PheromoneParams};
+use forage_core::{AntParams, ClimateParams, ColonyParams, ForageParams, PheromoneParams};
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -102,6 +102,8 @@ pub struct AppConfig {
     pub pheromones: PheromoneParams,
     /// `[climate]`.
     pub climate: ClimateParams,
+    /// `[colony]`.
+    pub colony: ColonyParams,
     /// `[render]`.
     pub render: RenderConfig,
     /// `[camera]`.
@@ -148,13 +150,14 @@ impl AppConfig {
         Ok(config)
     }
 
-    /// Behaviour parameters of the simulation (`[ants]`, `[pheromones]` and
-    /// `[climate]`).
+    /// Behaviour parameters of the simulation (`[ants]`, `[pheromones]`,
+    /// `[climate]` and `[colony]`).
     pub fn forage_params(&self) -> ForageParams {
         ForageParams {
             ants: self.ants.clone(),
             pheromones: self.pheromones.clone(),
             climate: self.climate.clone(),
+            colony: self.colony.clone(),
         }
     }
 

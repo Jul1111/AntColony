@@ -10,7 +10,7 @@
 //! The crate has no GUI dependency and is deterministic for a given seed.
 //!
 //! ```
-//! use forage_core::{AntParams, ClimateParams, ForageParams, Map, PheromoneParams, Simulation};
+//! use forage_core::{AntParams, ClimateParams, ColonyParams, ForageParams, Map, PheromoneParams, Simulation};
 //!
 //! let map: Map = toml::from_str(r#"
 //!     name = "Tiny"
@@ -40,6 +40,9 @@
 //!         best_to: 30.0, hottest: 42.0, day_night: false, swing: 6.0, hottest_hour: 15.0,
 //!         start_hour: 8.0,
 //!     },
+//!     colony: ColonyParams {
+//!         lifespan_days: 550.0, outside_risk: 3.0, eggs_per_day: 20.0, brood_days: 35.0,
+//!     },
 //! };
 //! let mut sim = Simulation::new(map, 4.0, params, Some(7)).unwrap();
 //! for _ in 0..60 {
@@ -52,6 +55,7 @@ pub mod ant;
 pub mod behavior;
 pub mod climate;
 mod contacts;
+mod demography;
 pub mod edit;
 pub mod error;
 pub mod grid;
@@ -73,7 +77,7 @@ pub use grid::Grid;
 pub use hunger::{eagerness, unload_time};
 pub use map::{FoodSpec, Map, NestSpec, Shape};
 pub use memory::recall_chance;
-pub use params::{AntParams, ClimateParams, ForageParams, PheromoneParams};
+pub use params::{AntParams, ClimateParams, ColonyParams, ForageParams, PheromoneParams};
 pub use pheromone::PheromoneField;
 pub use simulation::{PastRun, Simulation, Stats};
 pub use world::{FoodSource, Nest, World};

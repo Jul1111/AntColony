@@ -1,4 +1,5 @@
-//! Simulation parameters, loaded from the `[ants]`, `[pheromones]` and `[climate]` config
+//! Simulation parameters, loaded from the `[ants]`, `[pheromones]`, `[climate]`
+//! and `[colony]` config
 //! sections.
 
 use serde::{Deserialize, Serialize};
@@ -109,7 +110,12 @@ impl AntParams {
 
     /// Number of foragers in the colony.
     pub fn foragers(&self) -> usize {
-        (self.count as f32 * self.forager_share).round() as usize
+        self.foragers_among(self.count)
+    }
+
+    /// Those of `workers` that go out for food.
+    pub(crate) fn foragers_among(&self, workers: usize) -> usize {
+        (workers as f32 * self.forager_share).round() as usize
     }
 
     /// Sensor angle, in radians.
@@ -344,6 +350,29 @@ impl ClimateParams {
     }
 }
 
+/// `[colony]`: births and deaths of workers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ColonyParams {
+    /// Mean life of a worker that stays in the nest, in days; 0: nobody dies.
+    pub lifespan_days: f32,
+    /// How many times more often ants die outside than in the nest.
+    pub outside_risk: f32,
+    /// Eggs laid per day when the colony is full, fewer when it is hungry; 0: no births.
+    pub eggs_per_day: f32,
+    /// Mean time from an egg to a worker, in days.
+    pub brood_days: f32,
+}
+
+impl ColonyParams {
+    fn validate(&self) -> ForageResult<()> {
+        non_negative("colony.lifespan_days", self.lifespan_days)?;
+        non_negative("colony.outside_risk", self.outside_risk)?;
+        non_negative("colony.eggs_per_day", self.eggs_per_day)?;
+        positive("colony.brood_days", self.brood_days)
+    }
+}
+
 /// All behaviour parameters of a simulation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ForageParams {
@@ -353,6 +382,8 @@ pub struct ForageParams {
     pub pheromones: PheromoneParams,
     /// Temperature and time of day.
     pub climate: ClimateParams,
+    /// Births and deaths.
+    pub colony: ColonyParams,
 }
 
 impl ForageParams {
@@ -360,6 +391,7 @@ impl ForageParams {
     pub fn validate(&self) -> ForageResult<()> {
         self.ants.validate()?;
         self.pheromones.validate()?;
-        self.climate.validate()
+        self.climate.validate()?;
+        self.colony.validate()
     }
 }
