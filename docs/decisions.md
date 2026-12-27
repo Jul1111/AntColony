@@ -1024,3 +1024,17 @@ Format: `D-<number> — <title>` · date · status.
     protein; here, all food is sugar.
 - **Alternatives:** faster births and deaths to see them in minutes (not real; the settings
   allow it); a death by age (needs the age of each worker, and its distribution was not found).
+
+## D-50 — Following one ant
+2026-12-27 · Accepted · Completes D-47
+
+- **Decision:** a fifth tool, Follow. A click picks the nearest ant out of the nest; the view
+  goes closer and stays on it, until the view is moved by hand. A card tells what the ant is
+  doing, and the way it walked since it left the nest is drawn. Ants get an `id`, since their
+  place in the list changes when others die.
+- **Why:** the map shows a crowd. Rules such as contacts, pushing, memory or searches are only
+  understood by watching one ant.
+- **Known limits:** in the nest, ants are not drawn: the view waits for the ant to leave. At
+  high speeds, the way is drawn with one point per image, so its corners are cut.
+- **Alternatives:** picking an ant with any tool (a click also paints walls); several ants at
+  once (their ways hide each other).

@@ -345,6 +345,8 @@ pub struct KeysConfig {
     pub tool_nest: KeyCode,
     /// Select the pheromone eraser.
     pub tool_pheromones: KeyCode,
+    /// Select the tool that follows an ant.
+    pub tool_follow: KeyCode,
     /// Held to resize the brush with the wheel instead of zooming.
     pub brush_size: KeyCode,
     /// With Cmd or Ctrl: undo a map edit; with Shift too: redo it. This is the
@@ -366,6 +368,22 @@ pub struct CameraConfig {
     pub pixels_per_line: f32,
     /// How fast the view eases toward its target, per second.
     pub smoothing: f32,
+}
+
+/// `[follow]`: following one ant.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Resource)]
+#[serde(deny_unknown_fields)]
+pub struct FollowConfig {
+    /// Farthest ant that a click picks, in logical pixels.
+    pub reach: f32,
+    /// Zoom of the view when an ant is picked, unless it is already closer.
+    pub zoom: f32,
+    /// Distance between two points of the way drawn behind the ant, in millimetres.
+    pub path_step: f32,
+    /// Points kept.
+    pub path_points: usize,
+    /// Opacity of the ring around the ant that a click would pick, 0 to 1.
+    pub hover_opacity: f32,
 }
 
 /// `[stats]`: chart sampling.
@@ -488,6 +506,8 @@ pub enum EditTool {
     Nest,
     /// Either button erases pheromones.
     Pheromones,
+    /// Left picks an ant to follow; the map is not changed.
+    Follow,
 }
 
 /// `[editor]`: initial editor settings.

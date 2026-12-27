@@ -107,7 +107,7 @@ pub fn edits_for(
         }),
         (EditTool::Food, Button::Secondary) => once(Edit::RemoveFood { position: point }),
         (EditTool::Nest, Button::Primary) => once(Edit::MoveNest { position: point }),
-        (EditTool::Nest, Button::Secondary) => Vec::new(),
+        (EditTool::Nest, Button::Secondary) | (EditTool::Follow, _) => Vec::new(),
     }
 }
 
@@ -153,7 +153,11 @@ impl PointerFree<'_> {
 }
 
 /// World position under the cursor, if the cursor is over the window.
-fn cursor_world(window: &Window, camera: &Camera, transform: &GlobalTransform) -> Option<Vec2> {
+pub(crate) fn cursor_world(
+    window: &Window,
+    camera: &Camera,
+    transform: &GlobalTransform,
+) -> Option<Vec2> {
     let cursor = window.cursor_position()?;
     camera.viewport_to_world_2d(transform, cursor).ok()
 }
@@ -177,8 +181,8 @@ fn edit_with_mouse(
     mut last: Local<Option<Vec2>>,
     mut commands: MessageWriter<SimCommand>,
 ) {
-    // The pan key turns the left button into a view drag.
-    if pointer.dragging_view() {
+    // The pan key turns the left button into a view drag; one tool changes nothing.
+    if pointer.dragging_view() || state.tool == EditTool::Follow {
         *last = None;
         return;
     }
@@ -212,6 +216,7 @@ pub fn preview_warns(tool: EditTool, button: Option<Button>, blocked: bool) -> b
         EditTool::Food => blocked || button == Some(Button::Secondary),
         EditTool::Nest => blocked,
         EditTool::Pheromones => button.is_some(),
+        EditTool::Follow => false,
     }
 }
 
@@ -251,6 +256,7 @@ impl PreviewLook<'_> {
             EditTool::Walls | EditTool::Pheromones => self.state.brush_radius,
             EditTool::Food => self.state.food_radius,
             EditTool::Nest => self.sim.world().nest.radius,
+            EditTool::Follow => 0.0,
         }
     }
 
@@ -263,7 +269,7 @@ impl PreviewLook<'_> {
             EditTool::Walls => return self.palette.walls(),
             EditTool::Food => palette.food,
             EditTool::Nest => palette.nest,
-            EditTool::Pheromones => palette.accent,
+            EditTool::Pheromones | EditTool::Follow => palette.accent,
         }
         .into()
     }
@@ -288,7 +294,8 @@ fn draw_preview(
     let (mut place, mut visibility, material) = disc.into_inner();
     let (camera, transform) = *camera;
     let point = cursor_world(&window, camera, transform)
-        .filter(|_| !pointer.captured.0 && !pointer.dragging_view());
+        .filter(|_| !pointer.captured.0 && !pointer.dragging_view())
+        .filter(|_| look.state.tool != EditTool::Follow);
     let Some(point) = point else {
         visibility.set_if_neq(Visibility::Hidden);
         return;
@@ -324,6 +331,7 @@ fn select_tool(
         (bindings.tool_food, EditTool::Food),
         (bindings.tool_nest, EditTool::Nest),
         (bindings.tool_pheromones, EditTool::Pheromones),
+        (bindings.tool_follow, EditTool::Follow),
     ] {
         if keys.just_pressed(key) {
             state.tool = tool;
@@ -392,7 +400,7 @@ fn resize_brush(
     let (radius, bounds) = match state.tool {
         EditTool::Walls | EditTool::Pheromones => (&mut state.brush_radius, sliders.brush_radius),
         EditTool::Food => (&mut state.food_radius, sliders.food_radius),
-        EditTool::Nest => return,
+        EditTool::Nest | EditTool::Follow => return,
     };
     *radius = (*radius * factor).clamp(bounds.min, bounds.max);
 }

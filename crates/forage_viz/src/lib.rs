@@ -5,6 +5,7 @@
 
 pub mod config;
 pub mod editor;
+pub mod follow;
 pub mod input;
 pub mod maps;
 pub mod maps_plugin;
@@ -28,6 +29,7 @@ use thiserror::Error;
 
 use config::{AppConfig, ConfigError, ConfigPlugin};
 use editor::EditorPlugin;
+use follow::FollowPlugin;
 use input::InputPlugin;
 use maps::MapError;
 use maps_plugin::MapsPlugin;
@@ -87,7 +89,7 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
         ViewPlugin,
         ScenePlugin,
         PalettesPlugin,
-        EditorPlugin,
+        (EditorPlugin, FollowPlugin),
         MenuPlugin,
         SettingsPlugin,
         WindowModePlugin::new(fullscreen),

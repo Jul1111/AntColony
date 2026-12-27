@@ -30,6 +30,11 @@ fn describe(tool: EditTool) -> (&'static str, &'static str, &'static str) {
             "Pheromone eraser",
             "Click and drag: erase pheromones",
         ),
+        EditTool::Follow => (
+            icons::CROSSHAIR,
+            "Follow an ant",
+            "Left: pick an ant · Elsewhere: let it go",
+        ),
     }
 }
 
@@ -50,6 +55,7 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
                         EditTool::Food,
                         EditTool::Nest,
                         EditTool::Pheromones,
+                        EditTool::Follow,
                     ] {
                         let (glyph, name, hint) = describe(tool);
                         let key = key_name(match tool {
@@ -57,6 +63,7 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
                             EditTool::Food => data.keys.tool_food,
                             EditTool::Nest => data.keys.tool_nest,
                             EditTool::Pheromones => data.keys.tool_pheromones,
+                            EditTool::Follow => data.keys.tool_follow,
                         });
                         if ui
                             .selectable_label(editor.tool == tool, icon(glyph, style))
@@ -137,7 +144,7 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
                                 "Moles of sugar per litre. Ants mark trails to rich food more.",
                             );
                         }
-                        EditTool::Nest => {}
+                        EditTool::Nest | EditTool::Follow => {}
                     }
                 });
             });
