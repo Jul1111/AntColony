@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/Jul1111/AntColony/actions/workflows/ci.yml"><img src="https://github.com/Jul1111/AntColony/actions/workflows/ci.yml/badge.svg" alt="State of the checks"></a>
+  <a href="https://github.com/Jul1111/AntColony/releases"><img src="https://img.shields.io/github/v/release/Jul1111/AntColony?color=e2582d" alt="Latest version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
@@ -42,7 +43,7 @@ Your maps, pictures and exports are in the folder opened by **Settings â†’ Map â
 
 ### Or build it
 
-You need [Rust](https://rustup.rs). On Linux, also install the
+You need [Rust](https://rustup.rs) 1.97 or later. On Linux, also install the
 [libraries that Bevy needs](https://github.com/bevyengine/bevy/blob/main/docs/linux_dependencies.md).
 
 ```sh
@@ -176,6 +177,12 @@ The full story, with the reasons, the limits and the alternatives of every choic
 | [`forage_viz`](crates/forage_viz) | The application, made of independent [Bevy](https://bevyengine.org) plugins, with [egui](https://www.egui.rs) for the interface. |
 | [`forage_bench`](crates/forage_bench) | Replays the experiments of [`experiments/`](experiments) and writes the report. |
 
+| Document | What you find in it |
+|---|---|
+| [Architecture](docs/architecture.md) | How the code is organised, and where to start |
+| [Decisions](docs/decisions.md) | Every choice, with its reasons, its limits and the alternatives |
+| [Validation](docs/validation.md) | The experiments replayed, compared with the published results |
+
 ### Settings
 
 Nothing is hardcoded: behaviour, colors, keys and sizes are in [`config/default.toml`](config/default.toml). Your
@@ -212,6 +219,14 @@ cargo test --workspace
 
 Bug reports and sources about ants are as welcome as code: see [CONTRIBUTING.md](CONTRIBUTING.md). What changed
 in each version is in [CHANGELOG.md](CHANGELOG.md).
+
+Please be kind: the project follows a [code of conduct](CODE_OF_CONDUCT.md). Security problems have their
+[own way](SECURITY.md) to be reported.
+
+## Citing
+
+If AntColony helps your work, use **Cite this repository** on the right of this page, and cite the articles
+that its rules come from.
 
 ## Credits
 
