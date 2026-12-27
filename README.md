@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Jul1111/AntColony/actions/workflows/ci.yml"><img src="https://github.com/Jul1111/AntColony/actions/workflows/ci.yml/badge.svg" alt="State of the checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+
+<p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#what-you-can-do">What you can do</a> ·
   <a href="#the-science">The science</a> ·
@@ -24,7 +29,21 @@ which branch is shorter.</em></p>
 
 ## Quick start
 
-You need [Rust](https://rustup.rs).
+### Download
+
+Get the application for macOS or Windows from the
+[releases](https://github.com/Jul1111/AntColony/releases), unzip it and open it. It is not signed, so
+the system warns the first time:
+
+- **macOS** (11 or later): try to open it, then **System Settings → Privacy & Security → Open Anyway**.
+- **Windows:** **More info → Run anyway**.
+
+Your maps, pictures and exports are in the folder opened by **Settings → Map → Files**.
+
+### Or build it
+
+You need [Rust](https://rustup.rs). On Linux, also install the
+[libraries that Bevy needs](https://github.com/bevyengine/bevy/blob/main/docs/linux_dependencies.md).
 
 ```sh
 git clone https://github.com/Jul1111/AntColony.git
@@ -33,22 +52,6 @@ cargo run --release -p forage_viz
 ```
 
 The first build takes a few minutes. Press **Play**, then `F1` for the list of controls.
-
-### As an application
-
-| | Build it | You get |
-|---|---|---|
-| macOS 11 or later | `./packaging/macos.sh` | `dist/AntColony.app`, to drag into Applications |
-| Windows | `./packaging/windows.ps1` | `dist/AntColony`, with `AntColony.exe` |
-
-GitHub can also build both: **Actions → Apps → Run workflow**.
-
-The applications are not signed, so the system warns the first time:
-
-- **macOS:** try to open it, then **System Settings → Privacy & Security → Open Anyway**.
-- **Windows:** **More info → Run anyway**.
-
-Your maps, pictures and exports are in the folder opened by **Settings → Map → Files**.
 
 ## What you can do
 
@@ -199,6 +202,16 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+### Making the applications
+
+`./packaging/macos.sh` makes `dist/AntColony.app`, and `./packaging/windows.ps1` makes `dist/AntColony` with
+`AntColony.exe`. GitHub builds both for each version.
+
+## Contributing
+
+Bug reports and sources about ants are as welcome as code: see [CONTRIBUTING.md](CONTRIBUTING.md). What changed
+in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 

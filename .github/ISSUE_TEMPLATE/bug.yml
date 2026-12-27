@@ -1,0 +1,24 @@
+name: Something does not work
+description: A crash, a wrong display, or a setting without effect
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it again
+      description: The steps, and if it is about a run, its map and its seed (page Stats).
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and version
+      placeholder: macOS 15, AntColony 0.1.0
+    validations:
+      required: true
