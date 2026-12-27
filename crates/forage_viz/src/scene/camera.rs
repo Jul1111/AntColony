@@ -12,6 +12,10 @@ use crate::config::RenderConfig;
 use crate::simulation::Sim;
 use crate::view::CameraView;
 
+/// The camera that fills the window.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct MainCamera;
+
 /// Camera translation and orthographic scale (world units per logical pixel)
 /// that fit `world` inside the window, with `margin` pixels around.
 pub fn fit_world(window: Vec2, margin: f32, world: Vec2) -> (Vec2, f32) {
@@ -50,6 +54,7 @@ pub(super) fn spawn(
     palette: Res<ActivePalette>,
 ) {
     commands.spawn((
+        MainCamera,
         Camera2d,
         // Colors stay as the palette defines them; bloom only adds light.
         Tonemapping::None,
@@ -82,7 +87,7 @@ fn vignette(render: &RenderConfig, palette: &ActivePalette) -> Vignette {
 pub(super) fn sync_effects(
     palette: Res<ActivePalette>,
     render: Res<RenderConfig>,
-    camera: Single<(&mut Bloom, &mut Vignette)>,
+    camera: Single<(&mut Bloom, &mut Vignette), With<MainCamera>>,
 ) {
     if !palette.is_changed() {
         return;
@@ -94,7 +99,7 @@ pub(super) fn sync_effects(
 
 pub(super) fn fit(
     window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<(&mut Transform, &mut Projection), With<Camera2d>>,
+    camera: Single<(&mut Transform, &mut Projection), With<MainCamera>>,
     sim: Res<Sim>,
     view: Res<CameraView>,
     render: Res<RenderConfig>,

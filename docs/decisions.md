@@ -1065,3 +1065,16 @@ Format: `D-<number> — <title>` · date · status.
 - **Known limits:** the picture has the size of the window. The interface may blink.
 - **Alternatives:** a second rendering of the whole map in a chosen size (another camera to keep
   in step with the first); keeping the interface (the system can already do that).
+
+## D-53 — The followed ant stands out, with a close view
+2026-12-27 · Accepted · Completes D-50
+
+- **Decision:** while an ant is followed, the others fade (`[follow] others_opacity`) and it is
+  drawn over them, in a ring of the color of the ants. Its card shows a close view of it: a second
+  camera, centred on the ant, draws the scene in an image. It only works while an ant is followed.
+- **Why:** on a busy trail, a thin ring in the color of the trail was lost among the ants. The
+  close view shows the ant without leaving the view of the whole map.
+- **Details:** rings and ways are on their own layer, which the close view does not draw. The
+  interface is now attached to the main camera by name, not to the first camera found.
+- **Known limits:** ants may overlap, at a source above all: the close view then shows a heap.
+- **Alternatives:** a larger ant (false scale); a darker map (hides the trail that it follows).

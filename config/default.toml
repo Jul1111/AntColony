@@ -293,6 +293,11 @@ reach = 24.0                # farthest ant that a click picks, in pixels
 zoom = 3.0                  # when an ant is picked, unless the view is already closer
 path_step = 3.0             # millimetres between two points of the way drawn behind it
 path_points = 2000          # points kept
+line_width = 3.0            # ring and way of the ant, in pixels
+others_opacity = 0.35       # the other ants, while one is followed
+magnifier_size = [256.0, 160.0] # close view of the ant, in logical pixels
+magnifier_density = 2.0     # pixels of its image per logical pixel, for dense screens
+magnifier_width = 26.0      # millimetres of the scene that it shows
 hover_opacity = 0.5         # ring around the ant that a click would pick
 
 [stats]
@@ -393,7 +398,7 @@ brood_days = 35.0           # about a month at 25 °C from the egg to the pupa, 
 [render]
 margin = 64.0               # space around the world, in logical pixels (room for the HUD bars)
 ant_length = 5.0            # body length, in millimetres
-ant_sprite_pixels = 64      # sprite frame size in the generated atlas (power of two)
+ant_sprite_pixels = 128     # sprite frame size in the generated atlas (power of two)
 ant_stride = 2.5            # millimetres walked per gait cycle
 max_gait_rate = 12.0        # most gait cycles drawn per real second
 homing_opacity = 0.6        # ants walking home empty-handed are dimmer

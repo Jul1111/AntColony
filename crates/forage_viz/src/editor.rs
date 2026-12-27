@@ -11,7 +11,7 @@ use forage_core::{Edit, Vec2};
 use crate::capture::{CaptureSet, Capturing};
 use crate::config::{CameraConfig, EditTool, EditorConfig, KeysConfig, Theme, UiConfig};
 use crate::input::{wheel_lines, KeyboardCaptured};
-use crate::scene::ActivePalette;
+use crate::scene::{ActivePalette, MainCamera};
 use crate::simulation::{Sim, SimCommand};
 use crate::view::ViewDrag;
 
@@ -178,7 +178,7 @@ fn pressed_button(mouse: &ButtonInput<MouseButton>) -> Option<Button> {
 
 fn edit_with_mouse(
     window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform)>,
+    camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
     mouse: Res<ButtonInput<MouseButton>>,
     pointer: PointerFree,
     state: Res<EditorState>,
@@ -282,7 +282,7 @@ impl PreviewLook<'_> {
 
 fn draw_preview(
     window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform)>,
+    camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
     mouse: Res<ButtonInput<MouseButton>>,
     pointer: PointerFree,
     look: PreviewLook,

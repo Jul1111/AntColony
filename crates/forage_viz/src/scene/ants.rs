@@ -11,7 +11,8 @@ use forage_core::AntState;
 use super::ant_atlas::{ant_atlas, ant_quad, frame_uv, quad_side, walk_frame, AntColors};
 use super::layer;
 use super::palette::ActivePalette;
-use crate::config::RenderConfig;
+use crate::config::{FollowConfig, RenderConfig};
+use crate::follow::Followed;
 use crate::simulation::Sim;
 
 #[derive(Component)]
@@ -97,6 +98,7 @@ pub(super) fn update(
     view: Single<(&AntMesh, &mut Visibility)>,
     mut meshes: ResMut<Assets<Mesh>>,
     clocks: Clocks,
+    focus: (Res<Followed>, Res<FollowConfig>),
     mut gait: Local<f64>,
 ) {
     let speed = sim.params().ants.speed;
@@ -121,7 +123,12 @@ pub(super) fn update(
     let mut uvs = Vec::with_capacity(ants.len() * 4);
     let mut colors = Vec::with_capacity(ants.len() * 4);
     let mut indices = Vec::with_capacity(ants.len() * 6);
-    for (index, ant) in ants.iter().enumerate() {
+    // The followed ant stands out: the others fade, and it is drawn over them.
+    let (followed, follow) = focus;
+    let star = followed.find(&sim).map(|ant| ant.id);
+    let last = ants.iter().enumerate().filter(|(_, a)| Some(a.id) == star);
+    let others = ants.iter().enumerate().filter(|(_, a)| Some(a.id) != star);
+    for (index, ant) in others.chain(last) {
         if ant.state == AntState::Resting {
             continue;
         }
@@ -134,6 +141,11 @@ pub(super) fn update(
             render.homing_opacity
         } else {
             1.0
+        };
+        let opacity = match star {
+            Some(id) if id == ant.id => 1.0,
+            Some(_) => opacity * follow.others_opacity,
+            None => opacity,
         };
         let (position, heading) = ant.pose_at(fraction);
         let first = positions.len() as u32;

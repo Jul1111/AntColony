@@ -236,6 +236,9 @@ impl AppConfig {
             ("follow.reach", self.follow.reach),
             ("follow.zoom", self.follow.zoom),
             ("follow.path_step", self.follow.path_step),
+            ("follow.line_width", self.follow.line_width),
+            ("follow.magnifier_density", self.follow.magnifier_density),
+            ("follow.magnifier_width", self.follow.magnifier_width),
             ("camera.pixels_per_line", self.camera.pixels_per_line),
             ("camera.smoothing", self.camera.smoothing),
         ];
@@ -284,8 +287,20 @@ impl AppConfig {
         if self.follow.path_points == 0 {
             return Err("follow.path_points must be at least 1".into());
         }
-        if !(0.0..=1.0).contains(&self.follow.hover_opacity) {
-            return Err("follow.hover_opacity must be in [0, 1]".into());
+        for (name, opacity) in [
+            ("hover_opacity", self.follow.hover_opacity),
+            ("others_opacity", self.follow.others_opacity),
+        ] {
+            if !(0.0..=1.0).contains(&opacity) {
+                return Err(format!("follow.{name} must be in [0, 1]"));
+            }
+        }
+        let sides = self.follow.magnifier_size;
+        if !sides
+            .iter()
+            .all(|side| (16.0..=4096.0).contains(&(side * self.follow.magnifier_density)))
+        {
+            return Err("follow.magnifier_size must make an image of 16 to 4096 pixels".into());
         }
         if self.stats.history < 2 {
             return Err("stats.history must be at least 2".into());

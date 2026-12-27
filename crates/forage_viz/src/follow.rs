@@ -9,7 +9,7 @@ use forage_core::{Ant, AntState, Simulation};
 use crate::config::{EditTool, FollowConfig, RenderConfig};
 use crate::editor::{cursor_world, EditorState, PointerCaptured};
 use crate::notify::Notification;
-use crate::scene::ActivePalette;
+use crate::scene::{ActivePalette, MainCamera};
 use crate::simulation::Sim;
 use crate::view::{clamp_center, CameraView, ViewDrag};
 
@@ -161,6 +161,7 @@ struct Aim<'w, 's> {
             &'static GlobalTransform,
             &'static Projection,
         ),
+        With<MainCamera>,
     >,
     captured: Res<'w, PointerCaptured>,
     drag: Res<'w, ViewDrag>,
@@ -254,7 +255,8 @@ fn draw(
     };
     let picked = followed.find(&sim).filter(|a| a.state != AntState::Resting);
     if let Some(ant) = picked {
-        ring(ant, color);
+        // In the color of the ants: the accent would vanish on a trail.
+        ring(ant, palette.palette.ants.into());
     }
     if let Some(ant) = aim
         .at()
