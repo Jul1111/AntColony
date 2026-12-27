@@ -194,3 +194,74 @@ fn fastest_speed_is_really_reached() {
     let simulated = app.world().resource::<Sim>().time() - before;
     assert!((simulated - 0.5 * fastest).abs() < 0.1, "{simulated} s");
 }
+
+#[test]
+fn a_restart_can_be_undone() {
+    use forage_viz::simulation::PreviousRun;
+    let config = AppConfig::embedded().unwrap();
+    let mut app = headless_app(&config);
+    app.add_plugins(forage_viz::stats::StatsPlugin)
+        .insert_resource(config.stats);
+    for _ in 0..30 {
+        app.update();
+    }
+    send(&mut app, SimCommand::SetPaused(true));
+    let time = |app: &App| app.world().resource::<Sim>().time();
+    let samples = |app: &App| {
+        let history = app.world().resource::<forage_viz::stats::StatsHistory>();
+        history.samples().len()
+    };
+    app.update();
+    let (before, seed) = (time(&app), app.world().resource::<Sim>().seed());
+    let charted = samples(&app);
+    assert!(
+        before > 10.0 && charted > 2,
+        "{before} s, {charted} samples"
+    );
+    // Twice in a row: the first run comes back, not the empty one.
+    for command in [SimCommand::NewSeed, SimCommand::Reset] {
+        send(&mut app, command);
+        app.update();
+        assert_eq!(time(&app), 0.0);
+        assert!(samples(&app) <= 1);
+    }
+    send(&mut app, SimCommand::ResumeRun);
+    app.update();
+    assert_eq!(time(&app), before);
+    assert_eq!(app.world().resource::<Sim>().seed(), seed);
+    assert_eq!(samples(&app), charted);
+    // Not after an edit, nor when a map starts.
+    let position = app.world().resource::<Sim>().world().nest.position;
+    let edit = forage_core::Edit::MoveNest { position };
+    for command in [SimCommand::Edit(edit), SimCommand::Start] {
+        send(&mut app, SimCommand::Reset);
+        assert!(app.world().resource::<PreviousRun>().0.is_some());
+        send(&mut app, command);
+        assert!(app.world().resource::<PreviousRun>().0.is_none());
+    }
+}
+
+#[test]
+fn the_end_of_the_food_is_told_once() {
+    use forage_viz::notify::Notification;
+    let mut config = AppConfig::embedded().unwrap();
+    config.simulation.map = "open_field".into();
+    config.simulation.speed = 120.0;
+    config.ants.full_loads = 0.0;
+    let mut app = headless_app(&config);
+    let mut told = Vec::new();
+    let mut left = 1500;
+    while left > 0 {
+        left -= 1;
+        app.update();
+        let mut messages = app.world_mut().resource_mut::<Messages<Notification>>();
+        let new: Vec<_> = messages.drain().map(|n| n.text).collect();
+        if !new.is_empty() {
+            // Long enough to see it told again.
+            left = left.min(20);
+        }
+        told.extend(new);
+    }
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(told[0].starts_with("No food left after "), "{told:?}");
+}

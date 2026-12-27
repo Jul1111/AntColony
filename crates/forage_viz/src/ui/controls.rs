@@ -22,6 +22,12 @@ pub fn undo_keys(keys: &KeysConfig, redo: bool) -> String {
 
 /// Draws the page.
 pub fn show(ui: &mut egui::Ui, keys: &KeysConfig) {
+    egui::Grid::new("controls")
+        .num_columns(2)
+        .show(ui, |ui| sections(ui, keys));
+}
+
+fn sections(ui: &mut egui::Ui, keys: &KeysConfig) {
     let name = key_name;
     let tools = [
         keys.tool_walls,
@@ -79,14 +85,14 @@ pub fn show(ui: &mut egui::Ui, keys: &KeysConfig) {
     );
 }
 
+/// Title and rows; every section shares the columns of the grid.
 fn section<const N: usize>(ui: &mut egui::Ui, title: &str, rows: [(String, &str); N]) {
     ui.heading(title);
-    egui::Grid::new(title).num_columns(2).show(ui, |ui| {
-        let accent = ui.visuals().selection.stroke.color;
-        for (control, action) in rows {
-            ui.label(egui::RichText::new(control).color(accent));
-            ui.label(action);
-            ui.end_row();
-        }
-    });
+    ui.end_row();
+    let accent = ui.visuals().selection.stroke.color;
+    for (control, action) in rows {
+        ui.label(egui::RichText::new(control).color(accent));
+        ui.label(action);
+        ui.end_row();
+    }
 }

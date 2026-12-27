@@ -31,7 +31,7 @@ use crate::notify::Notification;
 use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
 use crate::scene::{ActivePalette, ShowTrail};
 use crate::settings::ResetSettings;
-use crate::simulation::{Sim, SimCommand};
+use crate::simulation::{PreviousRun, Sim, SimCommand};
 use crate::stats::StatsHistory;
 use crate::view::CameraView;
 use crate::window::FullScreen;
@@ -77,6 +77,7 @@ struct HudData<'w> {
     catalog: Res<'w, MapCatalog>,
     library: Res<'w, PaletteLibrary>,
     toasts: Res<'w, Toasts>,
+    previous: Res<'w, PreviousRun>,
     menu: Res<'w, Menu>,
 }
 
@@ -173,7 +174,7 @@ fn draw_hud(
         }
     }
     menus::show(&ctx, &data, &mut out);
-    toasts::show(&ctx, toasts_bottom, &data);
+    toasts::show(&ctx, toasts_bottom, &data, &mut out);
 
     // Only text fields keep the keyboard: a focused button would react to Space
     // or Tab along with the shortcuts.

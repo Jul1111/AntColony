@@ -199,7 +199,12 @@ fn handle_requests(
         menu.loading = false;
         match request {
             MenuRequest::Play | MenuRequest::Restart => {
-                out.commands.write(SimCommand::Reset);
+                let from_home = *request == MenuRequest::Play;
+                out.commands.write(if from_home {
+                    SimCommand::Start
+                } else {
+                    SimCommand::Reset
+                });
                 play(&mut menu, &config, &mut out);
             }
             MenuRequest::Open => pause(&mut menu, &time, &mut out),

@@ -18,6 +18,15 @@ pub struct Notification {
     pub text: String,
     /// Success or failure.
     pub level: Level,
+    /// What a button of the notification does, if it has one.
+    pub action: Option<Action>,
+}
+
+/// What the button of a notification does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    /// Go on with the run that a restart ended.
+    ResumeRun,
 }
 
 impl Notification {
@@ -26,7 +35,14 @@ impl Notification {
         Self {
             text: text.to_string(),
             level: Level::Info,
+            action: None,
         }
+    }
+
+    /// The same, with a button.
+    pub fn with(mut self, action: Action) -> Self {
+        self.action = Some(action);
+        self
     }
 
     /// Reports a failure.
@@ -34,6 +50,7 @@ impl Notification {
         Self {
             text: text.to_string(),
             level: Level::Error,
+            action: None,
         }
     }
 }

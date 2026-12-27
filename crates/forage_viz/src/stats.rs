@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use forage_core::Stats;
 
 use crate::config::StatsConfig;
-use crate::simulation::Sim;
+use crate::simulation::{PreviousRun, RunResumed, Sim};
 
 /// One chart point.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -25,6 +25,8 @@ pub struct Sample {
 #[derive(Resource, Debug, Clone, Default, PartialEq)]
 pub struct StatsHistory {
     samples: VecDeque<Sample>,
+    /// Samples of the run that the last restart ended.
+    previous: VecDeque<Sample>,
 }
 
 impl StatsHistory {
@@ -38,12 +40,25 @@ impl StatsHistory {
         self.samples.back()
     }
 
+    /// Forgets the samples of the run that the last restart ended.
+    pub fn forget_previous(&mut self) {
+        self.previous.clear();
+    }
+
+    /// Shows the run that the last restart ended again.
+    pub fn resume(&mut self) {
+        self.samples = std::mem::take(&mut self.previous);
+    }
+
     /// Records the counters at simulated `time` if a sample is due.
     ///
     /// Time going backwards means the simulation was reset: the history restarts.
     pub fn record(&mut self, time: f64, stats: &Stats, config: &StatsConfig) {
         if self.latest().is_some_and(|last| time < last.time) {
-            self.samples.clear();
+            let ended = std::mem::take(&mut self.samples);
+            if self.previous.is_empty() {
+                self.previous = ended;
+            }
         }
         if self
             .latest()
@@ -78,10 +93,23 @@ pub struct StatsPlugin;
 impl Plugin for StatsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<StatsHistory>()
+            .add_message::<RunResumed>()
+            .init_resource::<PreviousRun>()
             .add_systems(Update, record);
     }
 }
 
-fn record(sim: Res<Sim>, config: Res<StatsConfig>, mut history: ResMut<StatsHistory>) {
+fn record(
+    sim: Res<Sim>,
+    config: Res<StatsConfig>,
+    previous: Res<PreviousRun>,
+    mut resumed: MessageReader<RunResumed>,
+    mut history: ResMut<StatsHistory>,
+) {
+    if resumed.read().count() > 0 {
+        history.resume();
+    } else if previous.0.is_none() {
+        history.forget_previous();
+    }
     history.record(sim.time(), &sim.stats(), &config);
 }

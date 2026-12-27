@@ -74,7 +74,7 @@ pub use map::{FoodSpec, Map, NestSpec, Shape};
 pub use memory::recall_chance;
 pub use params::{AntParams, ClimateParams, ForageParams, PheromoneParams};
 pub use pheromone::PheromoneField;
-pub use simulation::{Simulation, Stats};
+pub use simulation::{PastRun, Simulation, Stats};
 pub use world::{FoodSource, Nest, World};
 
 /// Random number generator used everywhere in the crate (seedable, reproducible).

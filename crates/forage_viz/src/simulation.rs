@@ -8,11 +8,11 @@
 use std::time::Duration;
 
 use bevy::prelude::*;
-use forage_core::{Edit, ForageParams, Map, Simulation};
+use forage_core::{Edit, ForageParams, Map, PastRun, Simulation};
 
 use crate::config::{AppConfig, SimulationConfig, WorldConfig};
-use crate::notify::Notification;
-use crate::{maps, StartupError};
+use crate::notify::{Action, Notification};
+use crate::{maps, units, StartupError};
 
 /// The running simulation.
 #[derive(Resource, Debug, Deref, DerefMut)]
@@ -33,6 +33,15 @@ impl Sim {
     }
 }
 
+/// The run that the last restart ended, until the map changes or the HUD stops offering
+/// to go on with it.
+#[derive(Resource, Debug, Default)]
+pub struct PreviousRun(pub Option<PastRun>);
+
+/// Sent after a run ended by a restart goes on.
+#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RunResumed;
+
 /// A request to change the simulation or its clock.
 #[derive(Message, Debug, Clone, PartialEq)]
 pub enum SimCommand {
@@ -42,10 +51,14 @@ pub enum SimCommand {
     SetPaused(bool),
     /// Advance one tick (only while paused).
     Step,
-    /// Restart with the same seed.
+    /// Start from the beginning, with the same seed.
+    Start,
+    /// The same during a run, which [`SimCommand::ResumeRun`] can bring back.
     Reset,
-    /// Restart with a new random seed.
+    /// Restart with a new random seed; [`SimCommand::ResumeRun`] works too.
     NewSeed,
+    /// Go on with the run that the last restart ended.
+    ResumeRun,
     /// Set the speed multiplier of the simulation clock.
     SetSpeed(f64),
     /// Apply new behaviour parameters.
@@ -86,6 +99,8 @@ impl Plugin for SimulationPlugin {
         app.insert_resource(Time::<Fixed>::from_hz(ticks_per_second))
             .add_message::<SimCommand>()
             .add_message::<MapChanged>()
+            .add_message::<RunResumed>()
+            .init_resource::<PreviousRun>()
             .add_message::<Notification>()
             .add_systems(Startup, apply_start_settings)
             .add_systems(FixedUpdate, step)
@@ -111,7 +126,19 @@ fn set_speed(time: &mut Time<Virtual>, config: &SimulationConfig, speed: f64) {
 #[derive(bevy::ecs::system::SystemParam)]
 struct Outbox<'w> {
     changed: MessageWriter<'w, MapChanged>,
+    resumed: MessageWriter<'w, RunResumed>,
+    previous: ResMut<'w, PreviousRun>,
     notifications: MessageWriter<'w, Notification>,
+}
+
+impl Outbox<'_> {
+    /// Keeps `run`, and shows `text` with a button to go on with it.
+    fn offer(&mut self, run: PastRun, text: String) {
+        // Two restarts in a row: the first run is the one to get back.
+        self.previous.0.get_or_insert(run);
+        let notification = Notification::info(text).with(Action::ResumeRun);
+        self.notifications.write(notification);
+    }
 }
 
 fn apply_commands(
@@ -132,14 +159,28 @@ fn apply_commands(
             SimCommand::Step => {
                 if time.is_paused() {
                     let dt = fixed.timestep().as_secs_f32();
-                    sim.step(dt);
+                    advance(&mut sim, dt, &mut out.notifications);
                 }
             }
-            SimCommand::Reset => sim.reset(),
+            SimCommand::Start => {
+                sim.reset();
+                out.previous.0 = None;
+            }
+            SimCommand::Reset => {
+                let run = sim.set_aside();
+                out.offer(run, "Restarted".into());
+            }
             SimCommand::NewSeed => {
+                let run = sim.set_aside();
                 sim.reset_with_seed(None);
                 let text = format!("New seed: {}", sim.seed());
-                out.notifications.write(Notification::info(text));
+                out.offer(run, text);
+            }
+            SimCommand::ResumeRun => {
+                if let Some(run) = out.previous.0.take() {
+                    sim.resume(run);
+                    out.resumed.write(RunResumed);
+                }
             }
             SimCommand::SetSpeed(speed) => set_speed(&mut time, &config, *speed),
             SimCommand::SetParams(params) => {
@@ -149,25 +190,32 @@ fn apply_commands(
                 }
             }
             SimCommand::Edit(edit) => {
+                out.previous.0 = None;
                 if let Err(error) = sim.apply(*edit) {
                     out.notifications.write(Notification::error(error));
                 }
             }
             SimCommand::BeginUndoStep => sim.begin_undo_step(),
             SimCommand::Undo => {
+                out.previous.0 = None;
                 sim.undo();
             }
             SimCommand::Redo => {
+                out.previous.0 = None;
                 sim.redo();
             }
             SimCommand::MarkSaved => sim.mark_saved(),
-            SimCommand::RevertMap => sim.revert_map(),
+            SimCommand::RevertMap => {
+                out.previous.0 = None;
+                sim.revert_map();
+            }
             SimCommand::LoadMap(map) => {
                 let params = sim.params().clone();
                 match Simulation::new(map.clone(), world.cell_size, params, config.seed) {
                     Ok(mut simulation) => {
                         simulation.set_undo_depth(sim.undo_depth());
                         sim.0 = simulation;
+                        out.previous.0 = None;
                         out.changed.write(MapChanged);
                     }
                     Err(error) => {
@@ -180,6 +228,20 @@ fn apply_commands(
     }
 }
 
-fn step(mut sim: ResMut<Sim>, time: Res<Time<Fixed>>) {
-    sim.step(time.delta_secs());
+fn step(
+    mut sim: ResMut<Sim>,
+    time: Res<Time<Fixed>>,
+    mut notifications: MessageWriter<Notification>,
+) {
+    advance(&mut sim, time.delta_secs(), &mut notifications);
+}
+
+/// One step of the simulation; tells when ants take the last food.
+fn advance(sim: &mut Sim, dt: f32, notifications: &mut MessageWriter<Notification>) {
+    let had_food = sim.world().food_remaining() > 0;
+    sim.step(dt);
+    if had_food && sim.world().food_remaining() == 0 {
+        let text = format!("No food left after {}", units::clock(sim.time()));
+        notifications.write(Notification::info(text));
+    }
 }
