@@ -130,6 +130,10 @@ pub struct MenuConfig {
 #[derive(Debug, Clone, PartialEq, Deserialize, Resource)]
 #[serde(deny_unknown_fields)]
 pub struct UiConfig {
+    /// Whether a line tells what the colony is doing.
+    pub story: bool,
+    /// Fullness, 0 to 1, from which that line says that the colony is well fed.
+    pub well_fed: f32,
     /// Space between the HUD and the window edges, in logical pixels.
     pub hud_margin: f32,
     /// Drawer width, in logical pixels.

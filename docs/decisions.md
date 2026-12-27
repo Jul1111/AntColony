@@ -1078,3 +1078,20 @@ Format: `D-<number> — <title>` · date · status.
   interface is now attached to the main camera by name, not to the first camera found.
 - **Known limits:** ants may overlap, at a source above all: the close view then shows a heap.
 - **Alternatives:** a larger ant (false scale); a darker map (hides the trail that it follows).
+
+## D-54 — An interface that explains itself
+2026-12-27 · Accepted · Completes D-46 and D-47
+
+- **Decision:** after a review of every screen with the eyes of a newcomer:
+  - the first tool is "Follow an ant", no longer the wall brush: a first click looks at an ant,
+    and no longer draws a wall by surprise;
+  - the tool bar says what a click does with the selected tool;
+  - one line under the top bar tells what the colony is doing (looking for food, first find,
+    trail in use, food gone, well fed). `[ui] story`, or a box of the Look page, removes it;
+  - the statistics have their own button, beside the settings;
+  - the home screen says in one sentence what the simulation shows.
+- **Why:** the first minutes look empty, and nothing explained that scouts find food by chance.
+  Icons alone did not say what the mouse would do.
+- **Known limits:** the line describes the whole colony, not each source. The box is not
+  remembered from one session to the next, like the one of the trail.
+- **Alternatives:** a guided tour at the first start (to be clicked away before seeing an ant).

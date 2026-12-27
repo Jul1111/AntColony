@@ -5,7 +5,7 @@ use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
 use super::style::{icon, panel_frame, strong};
-use super::{HudData, HudOutput};
+use super::{DrawerTab, HudData, HudOutput};
 use crate::capture::CaptureRequest;
 use crate::config::UiStyle;
 use crate::input::key_name;
@@ -99,16 +99,23 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                     {
                         out.capture.write(CaptureRequest);
                     }
-                    let gear = icon(icons::GEAR, &data.config.style);
-                    if ui
-                        .selectable_label(out.hud.drawer_open, gear)
-                        .on_hover_text(format!(
-                            "Settings and statistics ({})",
-                            key_name(data.keys.drawer)
-                        ))
-                        .clicked()
-                    {
-                        out.hud.drawer_open = !out.hud.drawer_open;
+                    let key = key_name(data.keys.drawer);
+                    let stats = out.hud.tab == DrawerTab::Stats;
+                    for (glyph, name, tab, mine) in [
+                        (icons::CHART_LINE, "Statistics", DrawerTab::Stats, stats),
+                        (icons::GEAR, "Settings", DrawerTab::Parameters, !stats),
+                    ] {
+                        let shown = out.hud.drawer_open && mine;
+                        if ui
+                            .selectable_label(shown, icon(glyph, &data.config.style))
+                            .on_hover_text(format!("{name} ({key} opens and closes the panel)"))
+                            .clicked()
+                        {
+                            out.hud.drawer_open = !shown;
+                            if !mine {
+                                out.hud.tab = tab;
+                            }
+                        }
                     }
                 });
             });

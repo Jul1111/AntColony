@@ -103,6 +103,8 @@ fn root(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
             .show(ctx, |ui| {
                 let name = title("AntColony", config.menu.title_size);
                 ui.add(egui::Label::new(name).extend());
+                ui.label("How ants without a leader find the short way to food.");
+                ui.add_space(config.style.item_spacing);
                 ui.label(format!("Map: {}", data.sim.map().name));
                 ui.add_space(config.menu.row_height);
                 entries(ui, data, out);

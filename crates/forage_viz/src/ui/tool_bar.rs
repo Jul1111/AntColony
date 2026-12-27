@@ -24,7 +24,7 @@ fn describe(tool: EditTool) -> (&'static str, &'static str, &'static str) {
             "Food",
             "Left: add a source · Right: remove it",
         ),
-        EditTool::Nest => (icons::HOUSE_LINE, "Nest", "Left: move the nest"),
+        EditTool::Nest => (icons::HOUSE_LINE, "Nest", "Click: move the nest"),
         EditTool::Pheromones => (
             icons::ERASER,
             "Pheromone eraser",
@@ -33,7 +33,7 @@ fn describe(tool: EditTool) -> (&'static str, &'static str, &'static str) {
         EditTool::Follow => (
             icons::CROSSHAIR,
             "Follow an ant",
-            "Left: pick an ant · Elsewhere: let it go",
+            "Click an ant to follow it, elsewhere to let it go",
         ),
     }
 }
@@ -147,6 +147,10 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
                         EditTool::Nest | EditTool::Follow => {}
                     }
                 });
+                // What a click does, without having to hover the buttons.
+                let (_, name, hint) = describe(editor.tool);
+                let line = egui::RichText::new(format!("{name}  —  {hint}")).size(style.small_size);
+                ui.vertical_centered(|ui| ui.label(line));
             });
         })
         .response

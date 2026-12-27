@@ -53,6 +53,12 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
         );
     }
     checkbox(ui, &data.config.style, &mut out.trail.0, "Trail");
+    checkbox(
+        ui,
+        &data.config.style,
+        &mut out.hud.story,
+        "Tell what the colony is doing",
+    );
     if next != *out.palette {
         *out.palette = next;
     }
