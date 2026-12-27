@@ -74,6 +74,12 @@ pub struct AntParams {
     pub contact_distance: f32,
     /// Share of its usual marks that an ant lays after 10 contacts over 20 cm, 0 to 1.
     pub crowded_marks: f32,
+    /// Chance that an ant which has just entered a narrow branch is pushed to another
+    /// one when it meets an ant head-on, 0 to 1.
+    pub push_chance: f32,
+    /// Width of the branches from which ants have room to pass each other without
+    /// pushing, in millimetres.
+    pub push_width: f32,
     /// Room taken by an ant drinking at the edge of a food source, in millimetres;
     /// 0 for no limit.
     pub drinking_space: f32,
@@ -146,6 +152,7 @@ impl AntParams {
             ("ants.recall_first", self.recall_first),
             ("ants.recall_third", self.recall_third),
             ("ants.crowded_marks", self.crowded_marks),
+            ("ants.push_chance", self.push_chance),
             ("ants.start_fullness", self.start_fullness),
             ("ants.full_exits", self.full_exits),
         ] {
@@ -162,6 +169,7 @@ impl AntParams {
                 "must be at least 0.5",
             ));
         }
+        non_negative("ants.push_width", self.push_width)?;
         non_negative("ants.drinking_space", self.drinking_space)?;
         positive("ants.route_sight", self.route_sight)?;
         positive("ants.route_patience", self.route_patience)?;

@@ -295,6 +295,16 @@ pub const SETTINGS: &[Setting] = &[
     },
     Setting {
         group: "Contacts",
+        name: "Pushed to the other branch",
+        unit: " %",
+        scale: 100.0,
+        logarithmic: false,
+        value: |p| &mut p.ants.push_chance,
+        bounds: |s| s.push_chance,
+        hint: "Chance that an ant which has just entered a narrow branch is pushed to the other one when it meets an ant head-on. Measured: 57 %.",
+    },
+    Setting {
+        group: "Contacts",
         name: "Room to drink",
         unit: " mm",
         scale: 1.0,

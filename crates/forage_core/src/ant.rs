@@ -52,6 +52,17 @@ pub struct KnownFood {
     pub distance: f32,
 }
 
+/// The way of an ant pushed out of a branch: back to the fork, then into the other branch.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Push {
+    /// The fork, until the ant reaches it.
+    pub fork: Option<Vec2>,
+    /// A place in the other branch.
+    pub to: Vec2,
+    /// Seconds left before the ant gives it up.
+    pub left: f32,
+}
+
 /// An ant walking in the world.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ant {
@@ -85,6 +96,10 @@ pub struct Ant {
     pub(crate) pause: f32,
     /// Seconds during which it still goes on the way it turned back to.
     pub(crate) turned_back: f32,
+    /// The other way it was pushed to by an ant met head-on.
+    pub(crate) push: Option<Push>,
+    /// A place it walked through a few steps ago, following it like a rope.
+    pub(crate) behind: Vec2,
     pub(crate) detour: Option<Detour>,
     pub(crate) search: Option<Search>,
     /// The way to its food source.
@@ -111,6 +126,8 @@ impl Ant {
             contact_rest: 0.0,
             pause: 0.0,
             turned_back: 0.0,
+            push: None,
+            behind: position,
             detour: None,
             search: None,
             memory: RouteMemory::default(),
@@ -159,6 +176,11 @@ impl Ant {
         self.memory.is_following()
     }
 
+    /// Whether an ant met head-on is pushing it to another branch.
+    pub fn is_pushed(&self) -> bool {
+        self.push.is_some()
+    }
+
     /// Whether the ant was turned away from a crowded food source on this trip.
     pub fn is_turned_away(&self) -> bool {
         self.turned_away
@@ -180,6 +202,8 @@ impl Ant {
         self.state = state;
         self.elapsed = 0.0;
         self.turned_back = 0.0;
+        self.push = None;
+        self.behind = self.position;
         self.detour = None;
         self.search = None;
         self.turned_away = false;

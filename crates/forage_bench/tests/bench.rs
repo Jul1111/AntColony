@@ -61,7 +61,7 @@ fn experiments_of_the_repository_load() {
         assert!(experiment.runs >= 12, "{}", experiment.name);
         count += 1;
     }
-    assert_eq!(count, 13);
+    assert_eq!(count, 14);
 }
 
 #[test]

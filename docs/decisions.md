@@ -974,3 +974,29 @@ Format: `D-<number> — <title>` · date · status.
   direct dependency, in the version of Bevy.
 - **Alternatives:** a veil or a panel behind a centred menu (hides the map); following the
   light or dark mode of the system (the choice of the user would be lost at each start).
+
+## D-48 — Ants push each other out of narrow branches
+2026-12-27 · Accepted · Completes D-36 and D-42
+
+- **Decision:**
+  - When two ants meet head-on, the one that has just entered a narrow branch is pushed to
+    another branch with a chance of 57 % (`push_chance`), measured by Dussutour et al.
+    (Nature 2004). It walks back to the fork, enters the other branch and goes on.
+  - A branch is narrow when no free disc of `push_width` (8 mm) holds the place. The study saw
+    pushing at 6 mm and less, and practically never at 10 mm: 8 is between them.
+  - A fork is a place with three separate ways or more. Only ants that enter a branch are
+    pushed, not those that leave one.
+- **Why:** on narrow bridges, pushing is what the study found to share the traffic between both
+  branches. The simulation missed that result with 6 mm.
+- **Results:** with 6 mm, 36 runs of 60 use both branches, instead of 21 without pushing. The
+  chance is the published one, and nothing was adjusted to reach this result.
+- **Exam:** the 6 and 3 mm bridges leave it, as D-42 asks, since the rule comes from their
+  study. A new one enters it: with branches of 3 and 10 mm, ants choose the wide one.
+- **Known limits:**
+  - The new experiment passes with and without pushing: it says nothing about this rule. Its
+    study was only read through a review.
+  - The distance that counts as "just entered" (12 mm) and the width of 8 mm are assumptions.
+  - When both arms of a fork are opposite, like in a T, nobody is pushed.
+  - Walls drawn with large cells make widths imprecise.
+- **Alternatives:** a U-turn of the pushed ant (the study shows that it does not share the
+  traffic); full collisions between bodies (slower, and no published figure to check them).
