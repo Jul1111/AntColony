@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
-use egui_plot::{Line, Plot, PlotPoints};
+use egui_plot::{AxisHints, Line, Plot, PlotPoints};
 
 use super::parameters::{self, Row};
 use super::style::{panel_frame, strong, to_egui};
@@ -13,7 +13,7 @@ use crate::input::key_name;
 use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest};
 use crate::simulation::SimCommand;
-use crate::stats::StatsHistory;
+use crate::stats::{ExportStats, Sample, StatsHistory};
 use crate::units;
 
 /// Draws the drawer below `top`, sliding in from the right edge. It ends above the
@@ -83,7 +83,7 @@ fn page(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     match out.hud.tab {
         DrawerTab::Stats => {
             statistics(ui, data);
-            charts(ui, &data.history, &data.config, &out.palette.palette);
+            charts(ui, data, &out.palette.palette, &mut out.export);
         }
         DrawerTab::Parameters => {
             run(ui, data, &mut out.commands);
@@ -188,42 +188,120 @@ fn statistics(ui: &mut egui::Ui, data: &HudData) {
     }
 }
 
-/// Delivery rate and carrying ants over time.
-fn charts(ui: &mut egui::Ui, history: &StatsHistory, config: &UiConfig, palette: &Palette) {
-    let series = |value: fn(&crate::stats::Sample) -> f64| -> PlotPoints<'static> {
-        history
-            .samples()
-            .map(|s| [s.time / 60.0, value(s)])
-            .collect()
+/// Distance between grid lines from which their labels appear, and are fully visible.
+const LABELS: egui::Rangef = egui::Rangef {
+    min: 14.0,
+    max: 28.0,
+};
+
+/// A line of a chart.
+type Curve = (&'static str, Color, fn(&Sample) -> f64);
+
+/// Food, ants and colony over the whole run, and a button to save them.
+fn charts(
+    ui: &mut egui::Ui,
+    data: &HudData,
+    palette: &Palette,
+    export: &mut MessageWriter<ExportStats>,
+) {
+    let (food, accent, ants) = (palette.food, palette.accent, palette.ants);
+    let config = &data.config;
+    ui.heading("Over time");
+    chart(
+        ui,
+        config,
+        &data.history,
+        "Food per minute",
+        true,
+        &[("Delivered", food.into(), |s| s.rate * 60.0)],
+    );
+    chart(
+        ui,
+        config,
+        &data.history,
+        "Ants",
+        true,
+        &[
+            ("Outside", ants.into(), |s| s.outside as f64),
+            ("Carrying food", accent.into(), |s| s.carrying as f64),
+        ],
+    );
+    chart(
+        ui,
+        config,
+        &data.history,
+        "Workers",
+        false,
+        &[("Workers", ants.into(), |s| s.workers as f64)],
+    );
+    if data.sim.params().ants.full_loads > 0.0 {
+        chart(
+            ui,
+            config,
+            &data.history,
+            "Colony fed, in %",
+            true,
+            &[("Fed", food.into(), |s| 100.0 * f64::from(s.fullness))],
+        );
+    }
+    if ui
+        .button(format!("{} Export as CSV", icons::DOWNLOAD_SIMPLE))
+        .on_hover_text("Save these values in a file for a spreadsheet")
+        .clicked()
+    {
+        export.write(ExportStats);
+    }
+}
+
+/// One chart; its scale starts at 0 with `from_zero`.
+fn chart(
+    ui: &mut egui::Ui,
+    config: &UiConfig,
+    history: &StatsHistory,
+    title: &str,
+    from_zero: bool,
+    curves: &[Curve],
+) {
+    // Hours for long runs.
+    let last = history.latest().map_or(0.0, |s| s.time);
+    let (unit, seconds) = if last > 3.0 * 3600.0 {
+        ("h", 3600.0)
+    } else {
+        ("min", 60.0)
     };
-    let chart =
-        |ui: &mut egui::Ui, id: &str, name: &str, color: Color, points: PlotPoints<'static>| {
-            let peak = points.points().iter().map(|p| p.y).fold(0.0, f64::max);
-            ui.small(format!("{name}, peak {peak:.0}"));
-            Plot::new(id)
-                .height(config.chart_height)
-                .allow_drag(false)
-                .allow_zoom(false)
-                .allow_scroll(false)
-                .include_y(0.0)
-                .show(ui, |plot| {
-                    plot.line(Line::new(name, points).color(to_egui(color)));
-                });
-        };
-    chart(
-        ui,
-        "rate",
-        "Food delivered per minute (time in min)",
-        palette.food.into(),
-        series(|s| s.rate * 60.0),
-    );
-    chart(
-        ui,
-        "carrying",
-        "Ants carrying food (time in min)",
-        palette.accent.into(),
-        series(|s| s.carrying as f64),
-    );
+    ui.horizontal_wrapped(|ui| {
+        ui.label(title);
+        if curves.len() > 1 {
+            for (name, color, _) in curves {
+                let size = egui::Vec2::splat(ui.spacing().item_spacing.x);
+                let (mark, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+                ui.painter()
+                    .circle_filled(mark.center(), size.x / 2.0, to_egui(*color));
+                ui.small(*name);
+            }
+        }
+    });
+    let plot = Plot::new(title)
+        .height(config.chart_height)
+        .allow_drag(false)
+        .allow_zoom(false)
+        .allow_scroll(false)
+        .custom_x_axes(vec![AxisHints::new_x()
+            .label_spacing(LABELS)
+            .formatter(move |mark, _| format!("{} {unit}", mark.value))])
+        .custom_y_axes(vec![AxisHints::new_y()
+            .label_spacing(LABELS)
+            .min_thickness(config.chart_axis_width)]);
+    let plot = if from_zero { plot.include_y(0.0) } else { plot };
+    plot.show(ui, |plot| {
+        for (name, color, value) in curves {
+            let points: PlotPoints = history
+                .samples()
+                .map(|s| [s.time / seconds, value(s)])
+                .collect();
+            plot.line(Line::new(*name, points).color(to_egui(*color)));
+        }
+    });
 }
 
 /// Map list, refresh, new empty map, save and revert.

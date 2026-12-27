@@ -196,6 +196,7 @@ impl AppConfig {
             ("ui.style.heading_size", self.ui.style.heading_size),
             ("ui.style.icon_size", self.ui.style.icon_size),
             ("ui.chart_height", self.ui.chart_height),
+            ("ui.chart_axis_width", self.ui.chart_axis_width),
             ("ui.scale_bar_width", self.ui.scale_bar_width),
             ("stats.sample_interval", self.stats.sample_interval as f32),
             ("stats.rate_window", self.stats.rate_window as f32),

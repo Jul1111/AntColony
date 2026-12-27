@@ -34,7 +34,7 @@ use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
 use crate::scene::{ActivePalette, ShowTrail};
 use crate::settings::ResetSettings;
 use crate::simulation::{PreviousRun, Sim, SimCommand};
-use crate::stats::StatsHistory;
+use crate::stats::{ExportStats, StatsHistory};
 use crate::view::CameraView;
 use crate::window::FullScreen;
 
@@ -102,6 +102,7 @@ struct HudOutput<'w> {
     maps: MessageWriter<'w, MapRequest>,
     palettes: MessageWriter<'w, PaletteRequest>,
     notifications: MessageWriter<'w, Notification>,
+    export: MessageWriter<'w, ExportStats>,
 }
 
 /// Draws the HUD and reports when it uses the mouse or the keyboard.
@@ -114,6 +115,7 @@ impl Plugin for UiPlugin {
             .init_resource::<Toasts>()
             .init_resource::<maps_page::Previews>()
             .add_message::<Notification>()
+            .add_message::<ExportStats>()
             .add_systems(Update, toasts::collect)
             .add_systems(EguiPrimaryContextPass, (apply_style, draw_hud).chain());
     }
