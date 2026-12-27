@@ -137,7 +137,15 @@ impl Plugin for FollowPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Followed>()
             .add_message::<Notification>()
+            .add_systems(Startup, thicken)
             .add_systems(Update, (pick, watch, keep_in_view, draw).chain());
+    }
+}
+
+/// Sets the width of the ring and of the way.
+fn thicken(config: Res<FollowConfig>, gizmos: Option<ResMut<GizmoConfigStore>>) {
+    if let Some(mut gizmos) = gizmos {
+        gizmos.config_mut::<DefaultGizmoConfigGroup>().0.line.width = config.line_width;
     }
 }
 

@@ -55,8 +55,8 @@ The first build takes a few minutes. Press **Play**, then `F1` for the list of c
 
 ## What you can do
 
-**Follow one ant.** Pick it with a click: the view stays on it, the others fade, and a card shows it up
-close and tells what it is doing.
+**Follow one ant.** Pick it with a click: the view stays on it, the others fade, and a card shows what it
+feels: the trail under each antenna, the food in its crop, and where it believes the nest is.
 
 ![The view follows an ant from the nest to the food](docs/images/follow.gif)
 

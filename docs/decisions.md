@@ -1112,3 +1112,19 @@ Format: `D-<number> — <title>` · date · status.
   Windows warn at the first start. Pull requests only build Windows: macOS minutes cost more.
 - **Alternatives:** `cargo-bundle` or an installer (one more tool, for one file to copy);
   building for Windows from a Mac (another compiler to install, never tried on real Windows).
+
+## D-56 — What the followed ant feels, instead of a close view
+2026-12-27 · Accepted · Replaces the close view of D-53
+
+- **Decision:** the card of the followed ant no longer magnifies the scene. It draws the ant from
+  above, always facing up, with its senses: the trail at each antenna, the crop that fills as it
+  drinks, the real nest on a ring (house) and where the ant believes it is (needle). The card also
+  tells how far off that belief is.
+- **Why:** the owner did not like the close view, which only repeated the scene in larger. What an
+  ant perceives cannot be seen on the map, and it explains what the ant does next.
+- **True to the rules:** the drawing shows the levels that steer the ant, read by the same code
+  (`Simulation::smell`). On a trip during which it ignores trails, it smells nothing.
+- **Known limits:** an ant in the middle of a thin trail may smell nothing: its antennae reach
+  10 mm ahead on both sides. Faint trails are drawn stronger than they are, to be visible.
+- **Removed:** the second camera, its image and its settings (`magnifier_*`).
+- **Alternatives:** a written diary of its trips (needs reading, while the ant walks on).

@@ -92,6 +92,21 @@ fn sense(trail: &PheromoneField, world: &World, ant: &Ant, angle: f32, reach: f3
     (smell(angle), smell(-angle))
 }
 
+/// Trail levels that the ant takes into account at its left and right antennae: none on the
+/// trips during which it ignores trails.
+pub(crate) fn smell(
+    ant: &Ant,
+    trail: &PheromoneField,
+    world: &World,
+    ants: &AntParams,
+) -> (f32, f32) {
+    if ant.is_inbound() || !ant.ignores_trail {
+        sense(trail, world, ant, ants.sensor_angle(), ants.sensor_distance)
+    } else {
+        (0.0, 0.0)
+    }
+}
+
 /// Turns the ant for this step.
 pub(crate) fn steer(
     ant: &mut Ant,
@@ -133,12 +148,7 @@ pub(crate) fn steer(
         ant.detour = None;
     }
     let threshold = params.pheromones.threshold;
-    let (left, right) = if ant.is_inbound() || !ant.ignores_trail {
-        let angle = ants.sensor_angle();
-        sense(trail, world, ant, angle, ants.sensor_distance)
-    } else {
-        (0.0, 0.0)
-    };
+    let (left, right) = smell(ant, trail, world, ants);
     // The nest tells which way to follow a trail: toward it, or away from it.
     let on_trail = left + right > threshold;
     let compass = match goal {

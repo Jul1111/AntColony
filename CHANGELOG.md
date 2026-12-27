@@ -14,7 +14,7 @@ First version.
 
 ### The application
 - Maps to try, to draw and to save.
-- One ant to follow, with a close view.
+- One ant to follow, with a drawing of what it feels.
 - Charts of the whole run, CSV export, pictures without the interface.
 - Day and night themes, and a palette editor.
 - Applications for macOS and Windows.

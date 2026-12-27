@@ -402,12 +402,8 @@ pub struct FollowConfig {
     pub line_width: f32,
     /// Opacity of the other ants while one is followed, 0 to 1.
     pub others_opacity: f32,
-    /// Width and height of the close view of the ant, in logical pixels.
-    pub magnifier_size: [f32; 2],
-    /// Pixels of its image per logical pixel: 2 is sharp on dense screens.
-    pub magnifier_density: f32,
-    /// Width of the scene that it shows, in millimetres.
-    pub magnifier_width: f32,
+    /// Width and height of the drawing of what the ant feels, in logical pixels.
+    pub senses_size: [f32; 2],
     /// Opacity of the ring around the ant that a click would pick, 0 to 1.
     pub hover_opacity: f32,
 }
