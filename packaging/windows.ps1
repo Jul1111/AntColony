@@ -5,6 +5,12 @@ Set-Location (Join-Path $PSScriptRoot "..")
 cargo build --release --locked -p forage_viz --features desktop
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+# A computer without Visual C++ could not start a program that needs its library.
+$program = [System.IO.File]::ReadAllBytes("$PWD/target/release/forage_viz.exe")
+if ([System.Text.Encoding]::ASCII.GetString($program) -match "vcruntime\d+(_\d+)?\.dll") {
+    Write-Error "The program needs $($Matches[0])"
+}
+
 $folder = "dist/AntColony"
 Remove-Item -Recurse -Force $folder, "dist/AntColony-windows.zip" -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $folder | Out-Null
