@@ -127,8 +127,10 @@ fn plugin_saves_selects_and_deletes() {
 #[test]
 fn a_ground_is_saved_with_its_colors_and_old_palettes_still_load() {
     use forage_viz::config::Ground;
-    let card = built_in()[0].clone();
-    assert_eq!(card.ground, Ground::Card);
+    let card = built_in()
+        .into_iter()
+        .find(|p| p.ground == Ground::Card)
+        .unwrap();
     let path = temp_file("ground");
     let mine = Palette {
         name: "Mine".into(),

@@ -1,4 +1,4 @@
-//! Card and soil: colors of their floor, walls and shadows. Distances are in wall
+//! Card and flat grounds: colors of their walls and shadows. Distances are in wall
 //! cells, positive inside walls (see [`super::wall_distance`]).
 
 use bevy::color::ColorToPacked;
@@ -20,27 +20,9 @@ pub fn shade(depth: f32, render: &RenderConfig) -> f32 {
     render.shadow_opacity * smooth(-render.shadow_blur, render.shadow_blur, depth)
 }
 
-/// Lightness change of a grain of soil, from `-render.grain` to `render.grain`.
-pub fn grain(x: usize, y: usize, render: &RenderConfig) -> f32 {
-    // Integer hash: the same grains at each redraw.
-    let mut h = (x as u32).wrapping_mul(0x9E37_79B1) ^ (y as u32).wrapping_mul(0x85EB_CA77);
-    h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
-    h ^= h >> 12;
-    let even = (h & 0xFFFF) as f32 / 65535.0 * 2.0 - 1.0;
-    // Mostly faint grains, a few strong ones.
-    render.grain * even * even * even
-}
-
-/// `color` lighter (positive `by`) or darker, as straight sRGBA.
-pub(super) fn tinted(color: Srgba, by: f32, alpha: f32) -> [u8; 4] {
-    let change = |v: f32| (v + by).clamp(0.0, 1.0);
-    Srgba::new(
-        change(color.red),
-        change(color.green),
-        change(color.blue),
-        alpha,
-    )
-    .to_u8_array()
+/// Straight sRGBA of `color` at opacity `alpha`.
+pub(super) fn pixel(color: Srgba, alpha: f32) -> [u8; 4] {
+    color.with_alpha(alpha).to_u8_array()
 }
 
 /// A place without card, at distance `d`: the bench, in the shadow of the card.
@@ -53,24 +35,10 @@ pub fn card_wall_pixel(d: f32, shadow: f32, bench: Srgba, render: &RenderConfig)
         bench.blue * light,
         1.0,
     );
-    tinted(color, 0.0, smooth(-EDGE, EDGE, d))
+    pixel(color, smooth(-EDGE, EDGE, d))
 }
 
-/// A raised wall at distance `d`, and the shadow that it casts beside it.
-pub fn soil_wall_pixel(
-    d: f32,
-    shadow: f32,
-    wall: Srgba,
-    grain: f32,
-    render: &RenderConfig,
-) -> [u8; 4] {
-    if d > -EDGE {
-        let cover = smooth(-EDGE, EDGE, d);
-        let under = shade(shadow, render);
-        let alpha = cover + under * (1.0 - cover);
-        let light = cover / alpha.max(f32::EPSILON);
-        let color = Srgba::new(wall.red * light, wall.green * light, wall.blue * light, 1.0);
-        return tinted(color, grain, alpha);
-    }
-    tinted(Srgba::BLACK, 0.0, shade(shadow, render))
+/// A wall in a plain color, at distance `d`.
+pub fn flat_wall_pixel(d: f32, wall: Srgba) -> [u8; 4] {
+    pixel(wall, smooth(-EDGE, EDGE, d))
 }

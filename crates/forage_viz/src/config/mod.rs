@@ -214,7 +214,6 @@ impl AppConfig {
             ("render.wall_glow_width", render.wall_glow_width),
             ("render.wall_contour_spacing", render.wall_contour_spacing),
             ("render.shadow_blur", render.shadow_blur),
-            ("render.grain_size", render.grain_size),
             ("render.food_crystal_size", render.food_crystal_size),
             ("render.nest_ring_period", render.nest_ring_period),
             ("render.vignette_radius", render.vignette_radius),
@@ -283,7 +282,6 @@ impl AppConfig {
             ("render.baked_glow_with_bloom", render.baked_glow_with_bloom),
             ("render.vignette_intensity", render.vignette_intensity),
             ("render.shadow_opacity", render.shadow_opacity),
-            ("render.grain", render.grain),
         ];
         if let Some((name, _)) = unit.iter().find(|(_, v)| !(0.0..=1.0).contains(v)) {
             return Err(format!("{name} must be in [0, 1]"));

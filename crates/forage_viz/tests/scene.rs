@@ -256,7 +256,7 @@ mod grounds {
     use bevy::color::Srgba;
     use forage_viz::config::{AppConfig, Ground};
     use forage_viz::scene::{
-        bloom_intensity, card_wall_pixel, grain, shade, soil_wall_pixel, ActivePalette,
+        bloom_intensity, card_wall_pixel, flat_wall_pixel, shade, ActivePalette,
     };
 
     #[test]
@@ -286,26 +286,12 @@ mod grounds {
     }
 
     #[test]
-    fn raised_walls_cast_a_shadow_beside_them() {
+    fn flat_walls_have_one_color_and_the_shadow_is_soft() {
         let render = AppConfig::embedded().unwrap().render;
         let wall = Srgba::rgb(0.4, 0.2, 0.1);
-        let pixel = |d, shadow| soil_wall_pixel(d, shadow, wall, 0.0, &render);
-        assert_eq!(pixel(3.0, 3.0), [102, 51, 26, 255]);
-        assert_eq!(pixel(-9.0, -9.0)[3], 0);
-        let shadow = pixel(-1.0, 9.0);
-        assert_eq!(shadow[..3], [0, 0, 0]);
-        assert!(shadow[3] > 0 && shadow[3] < 255);
+        assert_eq!(flat_wall_pixel(3.0, wall), [102, 51, 26, 255]);
+        assert_eq!(flat_wall_pixel(-1.0, wall)[3], 0);
         assert_eq!(shade(-render.shadow_blur, &render), 0.0);
         assert_eq!(shade(render.shadow_blur, &render), render.shadow_opacity);
-    }
-
-    #[test]
-    fn grains_stay_in_range_and_do_not_move() {
-        let render = AppConfig::embedded().unwrap().render;
-        let grains: Vec<f32> = (0..400).map(|i| grain(i % 20, i / 20, &render)).collect();
-        assert!(grains.iter().all(|g| g.abs() <= render.grain));
-        let mean = grains.iter().sum::<f32>() / 400.0;
-        assert!(mean.abs() < render.grain * 0.1, "{mean}");
-        assert_eq!(grains[7], grain(7, 0, &render));
     }
 }

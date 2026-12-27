@@ -35,7 +35,7 @@ impl ActivePalette {
         }
     }
 
-    /// Whether the scene is made of light: card and soil have no glow, bloom nor vignette.
+    /// Whether the scene is made of light: card and flat grounds have no glow, bloom nor vignette.
     pub fn glows(&self) -> bool {
         self.palette.ground == Ground::Glow
     }
@@ -52,7 +52,7 @@ impl ActivePalette {
     pub fn walls(&self) -> Color {
         match self.palette.ground {
             Ground::Card => self.background(),
-            Ground::Glow | Ground::Soil => self.palette.walls.into(),
+            Ground::Glow | Ground::Flat => self.palette.walls.into(),
         }
     }
 
@@ -68,7 +68,7 @@ impl ActivePalette {
     }
 
     /// Background: the tint's hue, a little of its saturation, and a lightness
-    /// from 12 % (grey 0) to 34 % (grey 100). On card and soil, the tint itself.
+    /// from 12 % (grey 0) to 34 % (grey 100). On card and flat grounds, the tint itself.
     pub fn background(&self) -> Color {
         if self.glows() {
             background(self.palette.tint.0, self.grey)

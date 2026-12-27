@@ -113,15 +113,26 @@ undo = "z"           # typed with Cmd or Ctrl; add Shift to redo (a character, n
 panel = "#1C1E23"
 text = "#D8DBE2"
 error = "#FF6B6B"
-palette = "Card bridge"        # one of the palettes below
+palette = "Graphite"           # one of the palettes below
 background_grey = 45.0         # 0 = dark grey .. 100 = mid grey
 glow = 0.6                     # 0 = none .. 1 = strong
 user_palettes = "palettes.toml" # palettes saved from the palette editor
 
 # Built-in palettes: pheromone trails, food, walls, nest, ants, UI accent, and the
 # background hue (its lightness comes from background_grey).
-# With ground = "card" or "soil", tint is the background itself, floor is where ants
+# With ground = "card" or "flat", tint is the background itself, floor is where ants
 # walk, there is no glow, and trail, panel, text and error replace the common colors.
+
+[[theme.palettes]]
+name = "Graphite"
+ground = "flat"
+food = "#FFB547"
+walls = "#464B54"
+nest = "#FFD27A"
+ants = "#F4F6FA"
+accent = "#FFB547"
+tint = "#1A1C20"
+floor = "#2D2F34"
 
 [[theme.palettes]]
 name = "Card bridge"
@@ -137,20 +148,6 @@ trail = "#DF5A30"
 panel = "#FBFBF8"
 text = "#231C18"
 error = "#A3123A"
-
-[[theme.palettes]]
-name = "Soil"
-ground = "soil"
-food = "#7C9A35"
-walls = "#5E402C"
-nest = "#1D120C"
-ants = "#1D120C"
-accent = "#F0C15A"
-tint = "#2C1F17"
-floor = "#AE8253"
-trail = "#FFF3C4"
-panel = "#2C1F17"
-text = "#F5E8D0"
 
 [[theme.palettes]]
 name = "Graphite · Amber"
@@ -375,12 +372,10 @@ wall_pixels_per_cell = 4    # resolution of the wall texture
 wall_rim_width = 0.35       # glowing outline
 wall_glow_width = 2.0       # soft halo outside the outline
 wall_contour_spacing = 2.5  # topographic lines inside walls
-# Card and soil: shadows (in cells) and grains.
+# Shadow of the card on the bench (distances in cells).
 shadow_offset = 1.0
 shadow_blur = 1.6
 shadow_opacity = 0.5
-grain = 0.09                # contrast, 0 = flat
-grain_size = 1.0            # millimetres
 food_crystal_size = 2.6     # radius of a food crystal, in millimetres
 pulse_speed = 2.2           # food crystals pulse, radians per second
 nest_ring_period = 1.6      # seconds for a nest ring to expand
