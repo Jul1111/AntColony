@@ -489,8 +489,9 @@ fn some_trips_ignore_the_trail() {
 }
 
 /// Simulates `map` until `share` of its food is delivered; the time it took and
-/// how many ants have been walking home for more than ten minutes.
-fn deliver(map: Map, share: f32, seed: u64) -> (f64, usize) {
+/// how many ants have been walking home for more than ten minutes: with food, and
+/// empty-handed.
+fn deliver(map: Map, share: f32, seed: u64) -> (f64, usize, usize) {
     let mut p = params();
     p.ants.count = 2000;
     let name = map.name.clone();
@@ -500,29 +501,40 @@ fn deliver(map: Map, share: f32, seed: u64) -> (f64, usize) {
         sim.step(0.05);
         assert!(sim.time() < 1800.0, "{name}: {:?}", sim.stats());
     }
-    let lost = |a: &&forage_core::Ant| a.is_inbound() && a.elapsed > 600.0;
-    (sim.time(), sim.ants().iter().filter(lost).count())
+    let late = |state| {
+        let ants = sim.ants().iter();
+        ants.filter(|a| a.state == state && a.elapsed > 600.0)
+            .count()
+    };
+    (sim.time(), late(AntState::Carrying), late(AntState::Homing))
 }
 
 #[test]
 fn double_bridge_is_emptied() {
-    let (time, lost) = deliver(bundled_maps().remove(0), 0.98, 1);
-    assert!(time < 600.0 && lost == 0, "{time} s, {lost} lost");
+    let (time, laden, empty) = deliver(bundled_maps().remove(0), 0.98, 1);
+    assert!(
+        time < 600.0 && laden + empty == 0,
+        "{time} s, {laden} and {empty} late"
+    );
 }
 
 #[test]
 fn ants_get_home_through_the_maze() {
-    let (_, lost) = deliver(bundled_maps().remove(1), 0.5, 1);
-    // From 18 to 98 with eight seeds.
-    assert!(lost < 120, "{lost} lost");
+    // Those that gave up have no route to retrace: they may search for long.
+    let (_, laden, _) = deliver(bundled_maps().remove(1), 0.5, 1);
+    // From 7 to 36 of 2,000 ants with eight seeds.
+    assert!(laden < 60, "{laden} late");
 }
 
 /// With seed 2, trails to two sources merge beside the nest: ants must not
 /// follow them past it, from one source to the other.
 #[test]
 fn trails_are_not_followed_past_the_nest() {
-    let (time, lost) = deliver(bundled_maps().remove(2), 0.98, 2);
-    assert!(time < 300.0 && lost == 0, "{time} s, {lost} lost");
+    let (time, laden, empty) = deliver(bundled_maps().remove(2), 0.98, 2);
+    assert!(
+        time < 300.0 && laden + empty == 0,
+        "{time} s, {laden} and {empty} late"
+    );
 }
 
 #[test]
@@ -599,7 +611,8 @@ fn u_turns_depend_on_the_way_and_on_the_trail() {
     let rate = |degrees: f32, level| forage_core::u_turn_rate(degrees.to_radians(), level, &p);
     assert_eq!(rate(0.0, 1.0), 0.0);
     assert!(rate(45.0, 1.0) < rate(90.0, 1.0) && rate(90.0, 1.0) < rate(180.0, 1.0));
-    assert!(rate(180.0, 100.0) < 0.5 * rate(180.0, 1.0));
+    let crowded = 2.0 * p.pheromones.crowding;
+    assert!(rate(180.0, crowded) < 0.5 * rate(180.0, 1.0));
     assert!(rate(180.0, 0.0) <= p.ants.u_turn_rate);
 }
 
@@ -651,7 +664,10 @@ fn scouts_leave_one_by_one() {
 #[test]
 fn foragers_back_with_food_recruit_others() {
     let delivered = |recruits: f32, sugar: f32| {
-        let mut sim = colony(|p| p.ants.recruits = recruits);
+        let mut sim = colony(|p| {
+            p.ants.recruits = recruits;
+            p.ants.scout_rate = 1.0;
+        });
         sim.apply(forage_core::Edit::RemoveFood {
             position: sim.world().food[0].position,
         })

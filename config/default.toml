@@ -254,9 +254,9 @@ cell_size = 4.0             # pheromone / wall grid resolution, in millimetres
 [ants]
 count = 2000
 forager_share = 0.2         # measured: 20 % of the workers bring food
-scout_rate = 1.0            # trips per hour of a forager that nobody recruits
+scout_rate = 2.0            # trips per hour of a forager that nobody recruits
 recruits = 0.4              # foragers that leave with an ant back from rich food, while all wait
-recruitment_time = 60.0     # seconds before recruited foragers calm down
+recruitment_time = 20.0     # seconds before recruited foragers calm down
 drink_time = 60.0           # measured: 38 to 94 s, depending on the size of the drop
 unload_time = 60.0          # in the nest, as in a published model
 full_loads = 2.0            # loads per worker of a full colony: 1.8 µl held, 0.9 µl per trip; 0 = never full
@@ -281,12 +281,12 @@ contact_time = 0.45         # measured: seconds lost by an ant that meets anothe
 contact_distance = 4.0      # about the length of an ant
 crowded_marks = 0.55        # measured: 45 % fewer marks after 10 contacts over 20 cm
 drinking_space = 2.0        # edge of a food source taken by each ant drinking there
-u_turn_rate = 0.5           # per second, on a faint trail that leads the wrong way
+u_turn_rate = 1.1           # per second, on a faint trail that leads the wrong way
 u_turn_time = 1.5           # seconds before the ant can change its mind
 give_up_time = 400.0        # long enough to walk through the maze
 
 [pheromones]
-deposit = 3.0               # most an ant adds to a cell: leaving rich and far food
+deposit = 2.3               # most an ant adds to a cell: leaving rich and far food
 sugar_effect = 0.43         # measured: 43 % more marks for rich food than for poor food
 poor_sugar = 0.1            # moles per litre
 rich_sugar = 1.0
@@ -296,9 +296,9 @@ near = 200.0                # millimetres
 far = 1000.0
 outbound = 0.41             # measured: marks of ants going back to food, relative to ants coming home
 silent_share = 0.3          # trips without any mark (14 to 70 % in the studies)
-crowding = 30.0             # trail level that halves new marks and U-turns
+crowding = 140.0            # trail level that halves new marks and U-turns
 threshold = 0.5             # ants hardly perceive lower levels
-choice_offset = 1.0         # added to both sides when an ant compares them
+choice_offset = 0.5         # added to both sides when an ant compares them
 choice_power = 2.0          # measured: ants favour the stronger side with its square
 lifetime = 2820.0           # 47 min; 37 % of an unused trail is left after this time
 diffusion = 0.0             # per second, 0 disables it
