@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: ./packaging/windows.ps1
-      - run: cargo test --release --locked -p forage_viz --features desktop
+      - run: cargo test --release --locked --no-fail-fast -p forage_viz --features desktop
       - uses: actions/upload-artifact@v7
         with:
           name: AntColony-windows

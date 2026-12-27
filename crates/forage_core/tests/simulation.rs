@@ -905,10 +905,10 @@ fn a_lone_ant_never_stops() {
 
 #[test]
 fn crowded_ants_lay_fewer_marks() {
-    let trail = |crowded_marks: f32| {
+    let trail = |crowded_marks: f32, seed: u64| {
         let mut p = params();
         p.ants.crowded_marks = crowded_marks;
-        let mut sim = Simulation::new(corridor(), CELL, p, Some(SEED)).unwrap();
+        let mut sim = Simulation::new(corridor(), CELL, p, Some(seed)).unwrap();
         run(&mut sim, 200.0);
         let field = sim.trail();
         (0..50)
@@ -916,8 +916,10 @@ fn crowded_ants_lay_fewer_marks() {
             .map(|p| field.sample(p))
             .sum::<f32>()
     };
-    let (usual, fewer) = (trail(1.0), trail(0.2));
-    assert!(fewer < 0.8 * usual, "{usual} {fewer}");
+    // One run says little: 0.5 to 0.9 times the usual marks over 24 seeds, 0.7 on average.
+    let total = |crowded_marks| (0..8).map(|seed| trail(crowded_marks, seed)).sum::<f32>();
+    let (usual, fewer) = (total(1.0), total(0.2));
+    assert!(fewer < 0.85 * usual, "{usual} {fewer}");
 }
 
 #[test]
@@ -1190,9 +1192,9 @@ fn ants_are_pushed_from_a_narrow_branch_to_the_other() {
         "{crossed} of {}",
         narrow.len()
     );
-    // There is room to pass in wide ones.
+    // There is room to pass in wide ones: 1 to 5 % as many over 24 seeds.
     let wide = pushes(&mut fork(10.0, &sides)).len();
-    assert!(wide * 50 < narrow.len(), "{wide} {}", narrow.len());
+    assert!(wide * 10 < narrow.len(), "{wide} {}", narrow.len());
 }
 
 #[test]

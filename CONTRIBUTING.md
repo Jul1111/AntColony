@@ -8,7 +8,8 @@ Open an issue first for anything larger than a fix, so that we agree on the idea
 
 ## Rules of the code
 
-- **`forage_core` has no graphics** and gives the same run for the same seed.
+- **`forage_core` has no graphics** and gives the same run for the same seed. Other systems round
+  sines differently, so their run differs: a test must not depend on one lucky seed.
 - **`forage_viz` is made of independent plugins** that only share resources and messages.
 - **No hardcoded values:** parameters, sizes, colors and keys are in
   [`config/default.toml`](config/default.toml).
