@@ -5,6 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.97"   # required by the dependencies
 license = "MIT"
 repository = "https://github.com/Jul1111/AntColony"
 

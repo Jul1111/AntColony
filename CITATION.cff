@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use AntColony in your work, please cite it, along with the articles its rules come from (see README.md)."
+title: AntColony
+abstract: "A simulation of the black garden ant, Lasius niger, looking for food, built from published experiments and compared with them."
+type: software
+authors:
+  - alias: Jul1111
+    name: Jul1111
+version: 0.1.0
+date-released: 2026-12-27
+license: MIT
+repository-code: "https://github.com/Jul1111/AntColony"
+keywords:
+  - ants
+  - Lasius niger
+  - stigmergy
+  - simulation
