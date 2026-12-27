@@ -2946,6 +2946,7 @@ dependencies = [
  "serde",
  "thiserror 2.0.24",
  "toml",
+ "winit",
 ]
 
 [[package]]

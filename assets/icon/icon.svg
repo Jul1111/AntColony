@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- An ant on its trail, on a card bridge above the bench. -->
+  <defs>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2322" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#1c2322" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="#fbfbf8"/>
+    <rect x="292" y="60" width="440" height="230" rx="14" fill="#9aaba7"/>
+    <rect x="292" y="734" width="440" height="230" rx="14" fill="#9aaba7"/>
+    <rect x="292" y="734" width="440" height="60" rx="14" fill="url(#shade)"/>
+    <path d="M60 512H964" stroke="#df5a30" stroke-width="74"/>
+  </g>
+  <g fill="none" stroke="#231a16" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M500 500L440 400L352 352M540 495L548 385L500 318M580 500L640 405L716 372"/>
+    <path d="M500 524L440 624L352 672M540 529L548 639L500 706M580 524L640 619L716 652"/>
+    <path d="M730 488L788 432L846 440M730 536L788 592L846 584"/>
+  </g>
+  <g fill="#231a16">
+    <ellipse cx="336" cy="512" rx="126" ry="84"/>
+    <circle cx="468" cy="512" r="24"/>
+    <ellipse cx="560" cy="512" rx="86" ry="46"/>
+    <ellipse cx="694" cy="512" rx="66" ry="60"/>
+  </g>
+</svg>

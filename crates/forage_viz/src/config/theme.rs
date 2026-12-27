@@ -83,6 +83,9 @@ pub struct Palette {
     /// Replaces `[theme] text`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<HexColor>,
+    /// Palette that the button of the top bar switches to: the same by day or by night.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pair: Option<String>,
     /// Replaces `[theme] error`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<HexColor>,

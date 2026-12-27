@@ -149,3 +149,17 @@ fn a_ground_is_saved_with_its_colors_and_old_palettes_still_load() {
     assert_eq!(palettes::load(&path).unwrap(), [glow]);
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn day_and_night_switch_to_each_other() {
+    let library = PaletteLibrary {
+        built_in: built_in(),
+        user: Vec::new(),
+    };
+    let night = library.find("Card · Night").unwrap();
+    let day = library.pair(night).unwrap();
+    assert_eq!(day.name, "Card · Day");
+    assert_eq!(library.pair(day), Some(night));
+    let glow = library.iter().find(|p| p.ground.is_glow()).unwrap();
+    assert_eq!(library.pair(glow), None);
+}

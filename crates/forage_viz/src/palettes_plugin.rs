@@ -38,6 +38,11 @@ impl PaletteLibrary {
         self.iter().find(|p| p.name == name)
     }
 
+    /// The other version, by day or by night, of `palette`.
+    pub fn pair(&self, palette: &Palette) -> Option<&Palette> {
+        self.find(palette.pair.as_deref()?)
+    }
+
     /// Whether `name` is one of the user's palettes.
     pub fn is_user(&self, name: &str) -> bool {
         self.user.iter().any(|p| p.name == name)

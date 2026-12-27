@@ -30,7 +30,8 @@ pub struct CameraView {
     pub target_zoom: f32,
     /// Centre eased toward.
     pub target_center: Vec2,
-    /// Logical pixels hidden by a panel on the right: the map is shown beside it.
+    /// Logical pixels hidden by a panel on the right, or on the left if negative: the map
+    /// is shown beside it.
     pub covered: f32,
     /// Covered width eased toward.
     pub target_covered: f32,

@@ -217,3 +217,10 @@ fn palettes_saved_with_a_home_color_still_load() {
     let without_walls = palette.replace("walls = \"#010203\"\n", "");
     assert!(parse(&without_walls).is_err(), "missing colors are errors");
 }
+
+#[test]
+fn the_pair_of_a_palette_must_exist() {
+    let text = with("pair = \"Card · Day\"", "pair = \"Nope\"");
+    let error = parse(&text).unwrap_err();
+    assert!(error.to_string().contains("Nope"), "{error}");
+}

@@ -951,3 +951,26 @@ Format: `D-<number> — <title>` · date · status.
 - **Alternatives:** soil with raised walls, and the dark look before in plain colors (both
   built, then dropped by the owner for the two cards); a separate "style" setting beside the
   palette (most palettes would be unreadable on white).
+
+## D-47 — Home screen, menus and buttons
+2026-12-27 · Accepted · Completes D-30, D-44 and D-46
+
+- **Decision:**
+  - **Home:** the menu is on the left and the map on the right, without veil. The view already
+    makes room for a panel on the right (`CameraView::covered`); a negative width makes it on
+    the left. The Look page also stays beside the map.
+  - **One main button** per menu, Play or Resume, filled with the accent. The others are lines
+    whose frame shows under the cursor. What leaves (Main menu, Quit) is apart, at the end.
+  - **What is selected** is filled with the accent, its text black or white, whichever has the
+    best contrast (WCAG 2). Buttons take the tint of their panel; panels have a neutral edge.
+  - **Day or night:** a palette may name its `pair`; a sun or moon button of the top bar
+    switches to it. It is hidden for palettes without a pair.
+  - **Font:** Instrument Sans (OFL, embedded) replaces Inter.
+  - **Icon:** an ant on its trail, on the card bridge (`assets/icon`).
+- **Why:** the menu was laid over the walls of the map, Play looked like Quit, and the selected
+  speed or tool was hard to see on light panels.
+- **Known limits:** macOS shows no icon: the Dock takes it from an application bundle, or from a
+  system call that needs `unsafe`, which the workspace forbids. The icon needs `winit` as a
+  direct dependency, in the version of Bevy.
+- **Alternatives:** a veil or a panel behind a centred menu (hides the map); following the
+  light or dark mode of the system (the choice of the user would be lost at each start).

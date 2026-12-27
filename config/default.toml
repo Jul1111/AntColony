@@ -29,8 +29,13 @@ slider_width = 80.0
 [ui.menu]
 show_home = true            # false starts directly in the simulation
 title_size = 56.0
+home_margin = 64.0          # on the left of the home menu
+home_width = 380.0          # taken from the scene by the home menu, margin included
+primary_size = 18.0         # text of the main button
+row_height = 36.0           # of the other lines
+entry_padding = 16.0        # on the left of their icons
 button_width = 240.0
-button_height = 38.0
+button_height = 50.0        # of the main button
 maps_width = 760.0          # map selection page
 maps_height = 560.0         # at most
 preview_size = [228.0, 142.0]
@@ -122,10 +127,12 @@ user_palettes = "palettes.toml" # palettes saved from the palette editor
 # background hue (its lightness comes from background_grey).
 # With ground = "card", tint is the background itself, floor is where ants
 # walk, there is no glow, and trail, panel, text and error replace the common colors.
+# The sun or moon button of the top bar switches to the palette named by pair.
 
 [[theme.palettes]]
 name = "Card · Night"
 ground = "card"
+pair = "Card · Day"
 food = "#FF7A4D"
 walls = "#151B1A"            # not used: walls show the background
 nest = "#EDE9E1"
@@ -140,6 +147,7 @@ text = "#E8ECE9"
 [[theme.palettes]]
 name = "Card · Day"
 ground = "card"
+pair = "Card · Night"
 food = "#C93F1D"
 walls = "#9AABA7"            # not used: walls show the background
 nest = "#231A16"

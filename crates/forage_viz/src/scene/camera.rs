@@ -20,7 +20,7 @@ pub fn fit_world(window: Vec2, margin: f32, world: Vec2) -> (Vec2, f32) {
 
 /// Camera translation and scale showing `center` in the middle of the free part of the
 /// window, `zoom` times closer than [`fit_world`]. A panel hides `covered` logical pixels
-/// on the right.
+/// on the right, or on the left if it is negative.
 pub fn frame_view(
     window: Vec2,
     margin: f32,
@@ -29,7 +29,7 @@ pub fn frame_view(
     zoom: f32,
     center: Vec2,
 ) -> (Vec2, f32) {
-    let free = window - Vec2::new(covered, 0.0);
+    let free = window - Vec2::new(covered.abs(), 0.0);
     let usable = (free - 2.0 * margin).max(Vec2::ONE);
     let scale = (world / usable).max_element() / zoom;
     (center + Vec2::new(covered / 2.0 * scale, 0.0), scale)

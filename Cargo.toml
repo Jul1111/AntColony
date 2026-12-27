@@ -19,6 +19,7 @@ rand = "0.10"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 toml = "1"
+winit = "0.30"   # the version of Bevy: only for the window icon
 
 # Bevy is slow in debug builds: optimize dependencies, keep our crates fast to compile.
 [profile.dev.package."*"]

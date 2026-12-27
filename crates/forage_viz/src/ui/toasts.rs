@@ -105,7 +105,7 @@ pub(super) fn show(ctx: &egui::Context, bottom: f32, data: &HudData, out: &mut H
             for toast in data.toasts.iter().filter(shown) {
                 let fade = toast.remaining as f32 / data.config.animation_time;
                 let (glyph, color) = match toast.notification.level {
-                    Level::Info => (icons::CHECK_CIRCLE, ui.visuals().selection.stroke.color),
+                    Level::Info => (icons::CHECK_CIRCLE, ui.visuals().hyperlink_color),
                     Level::Error => (icons::WARNING_CIRCLE, ui.visuals().error_fg_color),
                 };
                 ui.scope(|ui| {
