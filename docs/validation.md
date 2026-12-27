@@ -3,7 +3,8 @@
 Published experiments on *Lasius niger*, replayed by the simulation. Written by
 `cargo run --release -p forage_bench -- --report docs/validation.md`: do not edit.
 
-**7 of 10 published results are reproduced.**
+**7 of 10 published results are reproduced.** Some parameters were
+chosen with these experiments.
 
 | Experiment | Published | Simulated | Agrees |
 |---|---|---|---|
@@ -17,6 +18,18 @@ Published experiments on *Lasius niger*, replayed by the simulation. Written by
 | T-maze, 3 drinking holes per feeder | [On average 59 ± 4 % of the ants at the leading feeder](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0044501) | 52 % | **no** |
 | T-maze, 9 drinking holes per feeder | [On average 62 ± 5 % of the ants at the leading feeder](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0044501) | 65 % | yes |
 | T-maze, 27 drinking holes per feeder | [On average 63 ± 6 % of the ants at the leading feeder](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0044501) | 66 % | yes |
+
+## Exam
+
+**3 of 4 published results are predicted.** These experiments must
+never be used to choose parameters.
+
+| Experiment | Published | Simulated | Agrees |
+|---|---|---|---|
+| Equal branches, 6 mm wide | [Most runs: at most 2/3 of the traffic on one branch](https://arxiv.org/pdf/cond-mat/0403142) | 4 of 12 runs | **no** |
+| Equal branches, 3 mm wide | [Most runs: at most 2/3 of the traffic on one branch](https://arxiv.org/pdf/cond-mat/0403142) | 12 of 12 runs | yes |
+| T-maze, 1 hole, then 3 on the other side | [Most ants move to the new feeder](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0044501) | 24 of 24 runs | yes |
+| T-maze, 9 holes, then 27 on the other side | [Most ants stay at the first feeder](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0044501) | 24 of 24 runs | yes |
 
 ## Details
 
@@ -73,3 +86,27 @@ Published experiments on *Lasius niger*, replayed by the simulation. Written by
 - 40 runs of 125 minutes with 2500 ants, counted from minute 0.
 - Percentage on the first side, run by run: 64, 68, 75, 74, 56, 76, 75, 61, 69, 61, 75, 22, 70, 72, 53, 80, 55, 70, 59, 53, 77, 71, 56, 68, 73, 63, 68, 51, 74, 76, 54, 60, 72, 76, 73, 70, 58, 76, 70, 69.
 - Assumptions: 2,500 workers (2,400 to 4,700 in the study), and the size of both ends. The feeder that leads is the one with more ants 5 minutes after the first drink, as in the study.
+
+### Equal branches, 6 mm wide
+
+- 12 runs of 60 minutes with 500 ants, counted from minute 0.
+- Percentage on the first side, run by run: 18, 65, 16, 56, 81, 83, 64, 37, 76, 16, 31, 96.
+- Assumptions: branches of 21 cm at 30° from the axis, and the size of both ends (the text read gives no lengths).
+
+### Equal branches, 3 mm wide
+
+- 12 runs of 60 minutes with 500 ants, counted from minute 0.
+- Percentage on the first side, run by run: 42, 46, 52, 49, 51, 51, 47, 46, 53, 56, 48, 52.
+- Assumptions: branches of 21 cm at 30° from the axis, and the size of both ends (the text read gives no lengths).
+
+### T-maze, 1 hole, then 3 on the other side
+
+- 24 runs of 95 minutes with 2500 ants, counted from minute 45.
+- Percentage on the first side, run by run: 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 76, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75.
+- Assumptions: 2,500 workers (2,400 to 4,700 in the study), and the size of both ends. Ants are counted over the last 50 minutes, as in the study.
+
+### T-maze, 9 holes, then 27 on the other side
+
+- 24 runs of 95 minutes with 2500 ants, counted from minute 45.
+- Percentage on the first side, run by run: 78, 71, 77, 69, 72, 62, 70, 66, 81, 73, 80, 78, 72, 73, 75, 70, 80, 69, 70, 68, 70, 68, 76, 65.
+- Assumptions: 2,500 workers (2,400 to 4,700 in the study), and the size of both ends. Ants are counted over the last 50 minutes, as in the study.

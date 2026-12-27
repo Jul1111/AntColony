@@ -30,6 +30,8 @@ pub enum Edit {
         amount: u32,
         /// Sugar content, in moles per litre.
         sugar: f32,
+        /// Most ants drinking at once; from its size when `None`.
+        places: Option<u32>,
     },
     /// Removes the food source containing `position`, if any.
     RemoveFood {

@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use forage_core::{Ant, AntState, Edit, ForageParams, Simulation, Vec2};
 
 use crate::error::BenchError;
-use crate::experiment::{Count, Experiment};
+use crate::experiment::{Count, Experiment, LateFood};
 
 /// What one run counted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,17 +94,30 @@ pub fn run_once(
         second: 0,
     };
     let mut drinkers = Drinkers::default();
+    let mut first_drink = None;
     let mut before: Vec<(Vec2, AntState)> = Vec::new();
     let steps = (experiment.minutes * 60.0 / experiment.step).round() as u64;
     for i in 0..steps {
         let minute = i as f32 * experiment.step / 60.0;
-        while let Some(index) = late.iter().position(|l| l.minute <= minute) {
+        if first_drink.is_none() && sim.ants().iter().any(Ant::is_drinking) {
+            first_drink = Some(minute);
+        }
+        let is_due = |late: &LateFood| {
+            let from = if late.after_first_drink {
+                first_drink
+            } else {
+                Some(0.0)
+            };
+            from.is_some_and(|from| from + late.minute <= minute)
+        };
+        while let Some(index) = late.iter().position(is_due) {
             let food = late.remove(index).food;
             sim.apply(Edit::AddFood {
                 position: food.position,
                 radius: food.radius,
                 amount: food.amount,
                 sugar: food.sugar,
+                places: food.places,
             })
             .map_err(failed)?;
         }
@@ -118,13 +131,18 @@ pub fn run_once(
             drinkers.count(&sim, [first, second], &mut result);
             continue;
         }
+        if let Count::DrinkingAt { first, second } = experiment.count {
+            drinkers.leader = Some(0);
+            drinkers.count(&sim, [first, second], &mut result);
+            continue;
+        }
         for (ant, &(position, state)) in sim.ants().iter().zip(&before) {
             let (first, second) = match experiment.count {
                 Count::Crossings { first, second } => {
                     let step = [position, ant.position];
                     (cross(step, first), cross(step, second))
                 }
-                Count::Drinking { .. } => (false, false),
+                Count::Drinking { .. } | Count::DrinkingAt { .. } => (false, false),
                 Count::Loads { first, second } => {
                     let loaded = state == AntState::Searching && ant.state == AntState::Carrying;
                     let nearer_first =

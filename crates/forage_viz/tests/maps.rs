@@ -169,6 +169,7 @@ fn new_empty_then_save_then_reload() {
             radius: 15.0,
             amount: 300,
             sugar: 1.0,
+            places: None,
         }));
     app.update();
     request(&mut app, MapRequest::Save("Drawn".into()));

@@ -178,6 +178,7 @@ impl Simulation {
                 radius,
                 amount,
                 sugar,
+                places,
             } => {
                 positive("food radius", radius)?;
                 if amount == 0 {
@@ -194,7 +195,7 @@ impl Simulation {
                     amount,
                     capacity: amount,
                     sugar,
-                    places: None,
+                    places,
                     drinking: 0,
                 };
                 self.world.food.push(source.clone());
