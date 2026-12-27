@@ -2,7 +2,7 @@
 # 9 drinking holes each, for up to 8 ants per hole.
 name = "T-maze, 9 drinking holes per feeder"
 assumptions = "2,500 workers (2,400 to 4,700 in the study), and the size of both ends. The feeder that leads is the one with more ants 5 minutes after the first drink, as in the study."
-runs = 12
+runs = 40
 ants = 2500
 minutes = 125.0
 count_from = 0.0

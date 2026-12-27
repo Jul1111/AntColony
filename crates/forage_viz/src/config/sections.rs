@@ -156,6 +156,12 @@ pub struct Sliders {
     pub drink_time: Bounds<f32>,
     /// `ants.unload_time`.
     pub unload_time: Bounds<f32>,
+    /// `ants.full_loads`.
+    pub full_loads: Bounds<f32>,
+    /// `ants.start_fullness`.
+    pub start_fullness: Bounds<f32>,
+    /// `ants.digestion_days`.
+    pub digestion_days: Bounds<f32>,
     /// `pheromones.choice_power`.
     pub choice_power: Bounds<f32>,
     /// `ants.speed`.
@@ -221,6 +227,9 @@ impl Sliders {
             ("recruits", self.recruits),
             ("drink_time", self.drink_time),
             ("unload_time", self.unload_time),
+            ("full_loads", self.full_loads),
+            ("start_fullness", self.start_fullness),
+            ("digestion_days", self.digestion_days),
             ("choice_power", self.choice_power),
             ("speed", self.speed),
             ("turn_rate_deg", self.turn_rate_deg),
