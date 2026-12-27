@@ -1000,3 +1000,27 @@ Format: `D-<number> — <title>` · date · status.
   - Walls drawn with large cells make widths imprecise.
 - **Alternatives:** a U-turn of the pushed ant (the study shows that it does not share the
   traffic); full collisions between bodies (slower, and no published figure to check them).
+
+## D-49 — Births and deaths of workers
+2026-12-27 · Accepted · Completes D-40
+
+- **Decision:** a new section `[colony]`.
+  - **Deaths:** a worker lives 550 days on average (one to two years for this species), and
+    three times less while it is outside. The place of a dead forager is taken by another
+    worker, as long as there are enough of them.
+  - **Births:** the queen lays 20 eggs a day when the colony is full, fewer when it is hungry.
+    An egg takes 35 days on average to become a worker. A run starts with the brood of a colony
+    that was fed until then.
+  - The number of workers changes the number of foragers and the food needed to fill the
+    colony. The panel shows workers, brood, births and deaths.
+- **Why:** a colony lives with what its foragers bring. Until now, food changed nothing to its
+  size.
+- **Known limits:**
+  - Only the lifespan comes from a source on this species (AnAge). The risk outside is known to
+    be higher, but no figure was found. The number of eggs is chosen so that a colony of about
+    10,000 workers is stable. The duration of the brood comes from an observation at 25 °C.
+  - These changes are slow: a few workers a day out of 2,000. They show in long runs only.
+  - Temperature does not change the brood, and there is no winter rest. Real larvae need
+    protein; here, all food is sugar.
+- **Alternatives:** faster births and deaths to see them in minutes (not real; the settings
+  allow it); a death by age (needs the age of each worker, and its distribution was not found).

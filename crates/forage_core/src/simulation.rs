@@ -9,6 +9,7 @@ use crate::ant::{Ant, AntState, KnownFood};
 use crate::behavior::{deposit, steer, walk};
 use crate::climate;
 use crate::contacts::{fade, marks_left, Contacts};
+use crate::demography::Demography;
 use crate::edit::Edit;
 use crate::error::{positive, ForageError, ForageResult};
 use crate::hunger::{self, eagerness, unload_time};
@@ -33,6 +34,12 @@ pub struct Stats {
     pub homing: usize,
     /// Workers in the nest.
     pub resting: usize,
+    /// Workers born since the start.
+    pub born: u64,
+    /// Workers dead since the start.
+    pub died: u64,
+    /// Eggs, larvae and pupae.
+    pub brood: u64,
 }
 
 impl Stats {
@@ -71,6 +78,7 @@ pub struct Simulation {
     recruitment: f32,
     /// How full the colony is, 0 to 1.
     fullness: f64,
+    demography: Demography,
     contacts: Contacts,
 }
 
@@ -85,6 +93,7 @@ pub struct PastRun {
     time: f64,
     recruitment: f32,
     fullness: f64,
+    demography: Demography,
 }
 
 impl Simulation {
@@ -102,6 +111,7 @@ impl Simulation {
         let world = map.build(cell_size)?;
         let seed = seed.unwrap_or_else(rand::random);
         let fullness = hunger::at_start(&params.ants);
+        let demography = Demography::new(&params, seed);
         Ok(Self {
             trail: PheromoneField::new(world.size(), cell_size),
             rng: SimRng::seed_from_u64(seed),
@@ -121,6 +131,7 @@ impl Simulation {
             time: 0.0,
             recruitment: 0.0,
             fullness,
+            demography,
             contacts: Contacts::default(),
         })
     }
@@ -134,6 +145,7 @@ impl Simulation {
         self.time = 0.0;
         self.recruitment = 0.0;
         self.fullness = hunger::at_start(&self.params.ants);
+        self.demography = Demography::new(&self.params, self.seed);
     }
 
     /// Restarts like [`Simulation::reset`]; the run that ends can go on later, see
@@ -149,6 +161,10 @@ impl Simulation {
             time: self.time,
             recruitment: self.recruitment,
             fullness: self.fullness,
+            demography: std::mem::replace(
+                &mut self.demography,
+                Demography::new(&self.params, self.seed),
+            ),
         };
         self.reset();
         run
@@ -160,7 +176,8 @@ impl Simulation {
         self.seed = run.seed;
         self.world = run.world;
         self.ants = run.ants;
-        self.ants.truncate(self.params.ants.foragers());
+        self.demography = run.demography;
+        self.ants.truncate(self.foragers());
         self.trail = run.trail;
         self.rng = run.rng;
         self.time = run.time;
@@ -435,8 +452,8 @@ impl Simulation {
     /// Applies new parameters. Extra ants are removed when the count drops.
     pub fn set_params(&mut self, params: ForageParams) -> ForageResult<()> {
         params.validate()?;
-        self.ants.truncate(params.ants.foragers());
         self.params = params;
+        self.ants.truncate(self.foragers());
         Ok(())
     }
 
@@ -444,7 +461,11 @@ impl Simulation {
     pub fn step(&mut self, dt: f32) {
         self.settle();
         let temperature = self.temperature();
-        let params = &climate::adapt(&self.params, temperature);
+        let mut params = climate::adapt(&self.params, temperature);
+        params.ants.count = self.workers();
+        let params = &params;
+        self.demography
+            .update(&mut self.ants, self.fullness, params, dt);
         let Self {
             world,
             ants,
@@ -512,10 +533,21 @@ impl Simulation {
         self.time += f64::from(dt);
     }
 
+    /// Workers alive.
+    pub fn workers(&self) -> usize {
+        self.demography.workers(self.params.ants.count)
+    }
+
+    /// Workers alive that go out for food.
+    fn foragers(&self) -> usize {
+        self.params.ants.foragers_among(self.workers())
+    }
+
     /// Adds the missing foragers, waiting in the nest.
     fn settle(&mut self) {
+        let foragers = self.foragers();
         let ants = &self.params.ants;
-        while self.ants.len() < ants.foragers() {
+        while self.ants.len() < foragers {
             let nest = &self.world.nest;
             let angle = self.rng.random_range(0.0..std::f32::consts::TAU);
             let distance = nest.radius * self.rng.random::<f32>().sqrt();
@@ -590,7 +622,10 @@ impl Simulation {
             searching: count(AntState::Searching),
             carrying: count(AntState::Carrying),
             homing: count(AntState::Homing),
-            resting: self.params.ants.count.saturating_sub(outside),
+            resting: self.workers().saturating_sub(outside),
+            born: self.demography.born,
+            died: self.demography.died,
+            brood: self.demography.brood as u64,
         }
     }
 }

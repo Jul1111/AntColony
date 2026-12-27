@@ -156,13 +156,24 @@ fn statistics(ui: &mut egui::Ui, data: &HudData) {
         ("Delivery rate", format!("{:.0} / min", rate * 60.0)),
         ("Colony fed", fed),
     ];
+    let colony = vec![
+        ("Workers", sim.workers().to_string()),
+        ("Brood", stats.brood.to_string()),
+        ("Born", stats.born.to_string()),
+        ("Dead", stats.died.to_string()),
+    ];
     let ants = vec![
         ("In the nest", stats.resting.to_string()),
         ("Searching", stats.searching.to_string()),
         ("Carrying food", stats.carrying.to_string()),
         ("Back empty", stats.homing.to_string()),
     ];
-    for (subject, rows) in [("Time", time), ("Food", food), ("Ants", ants)] {
+    for (subject, rows) in [
+        ("Time", time),
+        ("Food", food),
+        ("Colony", colony),
+        ("Ants", ants),
+    ] {
         ui.heading(subject);
         egui::Grid::new(subject)
             .num_columns(2)
