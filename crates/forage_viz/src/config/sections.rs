@@ -178,6 +178,12 @@ pub struct Sliders {
     pub recall_first: Bounds<f32>,
     /// `ants.recall_third`.
     pub recall_third: Bounds<f32>,
+    /// `ants.contact_time`.
+    pub contact_time: Bounds<f32>,
+    /// `ants.crowded_marks`.
+    pub crowded_marks: Bounds<f32>,
+    /// `ants.drinking_space`.
+    pub drinking_space: Bounds<f32>,
     /// `ants.give_up_time`.
     pub give_up_time: Bounds<f32>,
     /// `pheromones.deposit`.
@@ -226,6 +232,9 @@ impl Sliders {
             ("ignore_trail", self.ignore_trail),
             ("recall_first", self.recall_first),
             ("recall_third", self.recall_third),
+            ("contact_time", self.contact_time),
+            ("crowded_marks", self.crowded_marks),
+            ("drinking_space", self.drinking_space),
             ("give_up_time", self.give_up_time),
             ("deposit", self.deposit),
             ("threshold", self.threshold),

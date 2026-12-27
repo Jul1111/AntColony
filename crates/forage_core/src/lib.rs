@@ -25,7 +25,8 @@
 //!         recruitment_time: 60.0, drink_time: 60.0, unload_time: 60.0, speed: 25.0, turn_rate_deg: 340.0,
 //!         compass_rate_deg: 100.0, wander_deg: 30.0, sensor_angle_deg: 45.0,
 //!         sensor_distance: 10.0, path_error: 10.0, ignore_trail: 0.13, recall_first: 0.746,
-//!         recall_third: 0.953, route_step: 15.0, route_sight: 150.0, route_patience: 15.0, u_turn_rate: 0.5,
+//!         recall_third: 0.953, route_step: 15.0, route_sight: 150.0, route_patience: 15.0,
+//!         contact_time: 0.45, contact_distance: 4.0, crowded_marks: 0.55, drinking_space: 2.0, u_turn_rate: 0.5,
 //!         u_turn_time: 1.5, give_up_time: 60.0,
 //!     },
 //!     pheromones: PheromoneParams {
@@ -43,6 +44,7 @@
 
 pub mod ant;
 pub mod behavior;
+mod contacts;
 pub mod edit;
 pub mod error;
 pub mod grid;

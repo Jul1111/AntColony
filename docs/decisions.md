@@ -720,3 +720,43 @@ Format: `D-<number> — <title>` · date · status.
   - Experienced ants also walk faster on a trail; this is not simulated.
 - **Alternatives:** always retracing the route home (in a draft, about 20 % slower on the
   double bridge); straight home only, without the route (no gain in the maze).
+
+## D-39 — Contacts and crowding
+2026-12-27 · Accepted · Completes D-35 and D-37
+
+- **Decision:**
+  - **Room at the food.** Each ant drinking takes 2 mm of the edge of the source
+    (`drinking_space`); a map can set the number of `places` instead. An ant that finds no
+    room wanders for the rest of its trip, without following or laying any trail. It drinks
+    if a place frees up where it is.
+  - **Contacts.** Two ants that meet head-on both stop for 0.45 s.
+  - **Marks.** An ant lays 45 % fewer marks after 10 contacts over 20 cm, and fewer still as it
+    meets more ants.
+  - **Bench.** The T-maze is now run with 1, 3, 9 and 27 drinking holes per feeder, for 8
+    ants each, and measured as in the study: the share of the ants drinking at the feeder
+    that led 5 minutes after the first drink.
+- **Why:**
+  - 8 ants per hole, and ants that leave a full feeder without food:
+    [Grüter et al., 2012](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0044501).
+    Wandering without a trail is the rule of their model.
+  - 0.43 to 0.48 s lost per contact:
+    [Dussutour et al., 2005](https://journals.biologists.com/jeb/article/208/15/2903/15758/Temporal-organization-of-bi-directional-traffic-in).
+  - 45 % fewer ants laying marks after 10 contacts over 20 cm:
+    [Czaczkes et al., 2013](https://www.socialinsect-research.com/resources/Publications/Czaczkesetal.2013b.pdf).
+- **Results:**
+  - T-maze: 50, 51, 54 and 80 % at the leading feeder, for 51, 59, 62 and 63 % published.
+    The more room, the more ants gather on one side, as in the study, but only the first
+    value agrees.
+  - 4 of 10 published results are reproduced: see `docs/validation.md`. It was 5 of 7
+    before. The T-maze adds three checks, of which one agrees; two results that must
+    "always" happen now have exceptions.
+- **Known limits:**
+  - Crowding does not explain the 63 % with 27 holes: such feeders are hardly ever full.
+    What is missing is not known.
+  - Over 40 runs, ants stay on the poor source 35 times (38 before) and choose one of two
+    identical sources 39 times (36 before): these differences may be due to chance.
+  - 2 mm per ant and 4 mm for a contact are assumptions, as is the way the effect of
+    contacts fades (over 20 cm).
+  - The study counts ants that lay marks or not; here every ant lays fewer.
+  - Ants do not push each other aside nor form lanes, and do not follow walls on purpose.
+- **Alternatives:** 3 mm per ant (in a draft, the double bridge took about 30 % longer).

@@ -840,3 +840,131 @@ fn a_new_wall_across_the_route_does_not_stop_the_colony() {
     let after = sim.stats().delivered;
     assert!(after > before + 50, "{before} {after}");
 }
+
+/// Whether an ant that is out of the nest and not drinking stands still. It only
+/// starts walking one step after it leaves (`elapsed` is still 0).
+fn is_halted(ant: &forage_core::Ant) -> bool {
+    ant.state != AntState::Resting
+        && ant.elapsed > 0.0
+        && !ant.is_drinking()
+        && ant.pose_at(0.0) == ant.pose_at(1.0)
+}
+
+#[test]
+fn ants_that_meet_stop_for_a_moment() {
+    let halted = |contact_time: f32| {
+        let mut p = params();
+        p.ants.contact_time = contact_time;
+        let mut sim = Simulation::new(corridor(), CELL, p, Some(SEED)).unwrap();
+        let (mut halted, mut walking) = (0, 0);
+        for _ in 0..(300.0 / DT) as usize {
+            sim.step(DT);
+            for ant in sim.ants() {
+                halted += usize::from(is_halted(ant));
+                walking += usize::from(!is_halted(ant));
+            }
+        }
+        halted as f32 / (halted + walking) as f32
+    };
+    let (without, short, long) = (halted(0.0), halted(0.45), halted(1.5));
+    assert!(without < 0.001, "{without}");
+    assert!(short > 0.02, "{short}");
+    assert!(long > short, "{short} {long}");
+}
+
+#[test]
+fn a_lone_ant_never_stops() {
+    let mut sim = colony(|p| {
+        p.ants.count = 1;
+        everyone_out(p);
+    });
+    for _ in 0..(300.0 / DT) as usize {
+        sim.step(DT);
+        assert!(!sim.ants().iter().any(is_halted));
+    }
+    assert!(sim.stats().delivered > 0);
+}
+
+#[test]
+fn crowded_ants_lay_fewer_marks() {
+    let trail = |crowded_marks: f32| {
+        let mut p = params();
+        p.ants.crowded_marks = crowded_marks;
+        let mut sim = Simulation::new(corridor(), CELL, p, Some(SEED)).unwrap();
+        run(&mut sim, 200.0);
+        let field = sim.trail();
+        (0..50)
+            .flat_map(|x| (0..20).map(move |y| Vec2::new(x as f32 + 0.5, y as f32 + 0.5) * CELL))
+            .map(|p| field.sample(p))
+            .sum::<f32>()
+    };
+    let (usual, fewer) = (trail(1.0), trail(0.2));
+    assert!(fewer < 0.8 * usual, "{usual} {fewer}");
+}
+
+#[test]
+fn a_food_source_has_limited_room() {
+    let mut map = corridor();
+    map.food[0].places = Some(5);
+    let mut p = params();
+    p.ants.drink_time = 30.0;
+    let mut sim = Simulation::new(map, CELL, p, Some(SEED)).unwrap();
+    let (mut most, mut turned_away) = (0, false);
+    for _ in 0..(300.0 / DT) as usize {
+        sim.step(DT);
+        most = most.max(sim.ants().iter().filter(|a| a.is_drinking()).count());
+        turned_away |= sim.ants().iter().any(|a| a.is_turned_away());
+        for ant in sim.ants().iter().filter(|a| a.is_turned_away()) {
+            assert!(ant.ignores_trail && !ant.is_following_route());
+        }
+    }
+    assert_eq!(most, 5);
+    assert!(turned_away);
+}
+
+#[test]
+fn room_depends_on_the_size_of_the_source() {
+    let world = corridor().build(CELL).unwrap();
+    let mut food = world.food[0].clone();
+    // 75.4 mm around.
+    food.drinking = 37;
+    assert!(food.is_full(2.0));
+    assert!(!food.is_full(1.0));
+    assert!(!food.is_full(0.0), "no limit");
+    food.places = Some(8);
+    assert!(food.is_full(0.0), "the map decides");
+    food.drinking = 7;
+    assert!(!food.is_full(100.0));
+    food.places = None;
+    food.drinking = 0;
+    assert!(!food.is_full(1000.0), "always room for one");
+}
+
+#[test]
+fn crowding_settings_are_checked() {
+    let wrong: [fn(&mut ForageParams); 5] = [
+        |p| p.ants.contact_time = -1.0,
+        |p| p.ants.contact_distance = 0.0,
+        |p| p.ants.contact_distance = f32::NAN,
+        |p| p.ants.crowded_marks = 1.5,
+        |p| p.ants.drinking_space = -1.0,
+    ];
+    for (index, edit) in wrong.iter().enumerate() {
+        let mut p = params();
+        edit(&mut p);
+        assert!(p.validate().is_err(), "{index}");
+    }
+}
+
+#[test]
+fn edited_maps_keep_the_room_of_their_sources() {
+    let mut map = corridor();
+    map.food[0].places = Some(12);
+    let sim = Simulation::new(map, CELL, params(), Some(SEED)).unwrap();
+    let text = toml::to_string(&sim.edited_map("Copy")).unwrap();
+    let copy: Map = toml::from_str(&text).unwrap();
+    assert_eq!(copy.food[0].places, Some(12));
+    let plain = Simulation::new(corridor(), CELL, params(), Some(SEED)).unwrap();
+    let text = toml::to_string(&plain.edited_map("Copy")).unwrap();
+    assert!(!text.contains("places"), "{text}");
+}

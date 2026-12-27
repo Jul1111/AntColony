@@ -251,6 +251,27 @@ fn parameters(
     );
     changed |= slider(
         ui,
+        &mut ants.contact_time,
+        sliders.contact_time,
+        "contact s",
+        "Time lost by two ants that meet head-on. Measured: 0.45. 0 turns contacts off.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.crowded_marks,
+        sliders.crowded_marks,
+        "marks if crowded",
+        "Share of its usual marks that an ant lays after 10 contacts over 20 cm. Measured: 0.55.",
+    );
+    changed |= slider(
+        ui,
+        &mut ants.drinking_space,
+        sliders.drinking_space,
+        "drinking mm",
+        "Edge of a food source taken by each ant drinking there. Ants that find no room look elsewhere. 0 for no limit.",
+    );
+    changed |= slider(
+        ui,
         &mut ants.u_turn_rate,
         sliders.u_turn_rate,
         "U-turns /s",

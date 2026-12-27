@@ -84,6 +84,15 @@ pub enum Count {
         /// Second source.
         second: Vec2,
     },
+    /// Ants drinking nearest to one of two places, every 5 minutes from the first
+    /// drink. The first side is the one that leads at the first count without a tie;
+    /// each count weighs the same.
+    Drinking {
+        /// One source.
+        first: Vec2,
+        /// The other source.
+        second: Vec2,
+    },
 }
 
 /// A published result.
@@ -116,7 +125,8 @@ pub enum Expectation {
         /// How many runs must do so.
         runs: Runs,
     },
-    /// Share of the events on the busier side, on average over the runs.
+    /// Share of the events on the first side, on average over the runs: the side that
+    /// led at the start with [`Count::Drinking`].
     Leader {
         /// Least.
         min: f32,
@@ -194,6 +204,9 @@ impl Experiment {
             if !(0.0..self.minutes).contains(&food.minute) {
                 return Err("late_food.minute must be in [0, minutes)".into());
             }
+            if food.food.places.is_some() {
+                return Err("late_food does not support places".into());
+            }
         }
         for check in &self.checks {
             match check.expect {
@@ -267,11 +280,7 @@ impl Check {
             }
             Expectation::FirstSide { share, runs } => sided(&|first| first > share, runs),
             Expectation::Leader { min, max } => {
-                let shares: Vec<f32> = results
-                    .iter()
-                    .filter_map(RunResult::first_share)
-                    .map(|first| first.max(1.0 - first))
-                    .collect();
+                let shares: Vec<f32> = results.iter().filter_map(RunResult::first_share).collect();
                 let mean = shares.iter().sum::<f32>() / shares.len().max(1) as f32;
                 Verdict {
                     agrees: (min..=max).contains(&mean),

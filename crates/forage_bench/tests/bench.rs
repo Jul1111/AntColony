@@ -1,7 +1,7 @@
 //! Bench: loading, counting, verdicts and report.
 
 use forage_bench::{report, run_all, run_once, Check, Expectation, Experiment, RunResult, Runs};
-use forage_core::ForageParams;
+use forage_core::{ForageParams, Vec2};
 
 const SMALL: &str = r#"
 name = "Small"
@@ -34,6 +34,8 @@ fn params() -> ForageParams {
     params.ants.scout_rate = 1e6;
     params.ants.drink_time = 0.0;
     params.ants.unload_time = 0.0;
+    params.ants.contact_time = 0.0;
+    params.ants.drinking_space = 0.0;
     params
 }
 
@@ -58,7 +60,7 @@ fn experiments_of_the_repository_load() {
         assert!(experiment.runs >= 12, "{}", experiment.name);
         count += 1;
     }
-    assert_eq!(count, 6);
+    assert_eq!(count, 9);
 }
 
 #[test]
@@ -154,10 +156,10 @@ fn verdicts_follow_the_publication() {
     // Half of the runs is not most of them; a run without events agrees with nothing.
     assert!(!first_side(Runs::Most).verdict(&runs[..2], 1.0).agrees);
     assert!(!one_side(Runs::All).verdict(&[result(0, 0)], 1.0).agrees);
-    // 90, 90 and 50 %: 77 % on average.
+    // 90, 10 and 50 %: 50 % on average.
     let leader = |min, max| check(Expectation::Leader { min, max });
-    assert!(leader(0.7, 0.8).verdict(&runs, 1.0).agrees);
-    assert!(!leader(0.5, 0.7).verdict(&runs, 1.0).agrees);
+    assert!(leader(0.49, 0.51).verdict(&runs, 1.0).agrees);
+    assert!(!leader(0.55, 0.7).verdict(&runs, 1.0).agrees);
     let rate = check(Expectation::Rate {
         min: 40.0,
         max: 60.0,
@@ -179,4 +181,21 @@ fn the_report_shows_failures() {
     assert!(page.contains("1 of 2 published results"), "{page}");
     assert!(page.contains("| 0 of 2 runs | **no** |"), "{page}");
     assert!(page.contains("run by run: 10, none"), "{page}");
+}
+
+#[test]
+fn drinking_ants_are_counted_at_the_leading_source() {
+    let mut experiment = Experiment::parse(SMALL).unwrap();
+    let mut params = params();
+    params.ants.drink_time = 30.0;
+    let ends = (Vec2::new(0.0, 0.0), Vec2::new(1.0e6, 0.0));
+    experiment.minutes = 12.0;
+    let share = |first: Vec2, second: Vec2| {
+        let mut experiment = experiment.clone();
+        experiment.count = forage_bench::Count::Drinking { first, second };
+        run_once(&experiment, &params, 1).unwrap().first_share()
+    };
+    // Every ant drinks near the same place: it leads, whichever side it is on.
+    assert_eq!(share(ends.0, ends.1), Some(1.0));
+    assert_eq!(share(ends.1, ends.0), Some(1.0));
 }

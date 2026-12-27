@@ -55,6 +55,15 @@ pub struct AntParams {
     /// Seconds without reaching the next remembered place before an ant gives up its
     /// route.
     pub route_patience: f32,
+    /// Seconds lost by both ants when they meet head-on; 0 for no contact.
+    pub contact_time: f32,
+    /// Distance at which two ants touch, in millimetres.
+    pub contact_distance: f32,
+    /// Share of its usual marks that an ant lays after 10 contacts over 20 cm, 0 to 1.
+    pub crowded_marks: f32,
+    /// Room taken by an ant drinking at the edge of a food source, in millimetres;
+    /// 0 for no limit.
+    pub drinking_space: f32,
     /// U-turns per second of an ant on a faint trail that leads the wrong way.
     pub u_turn_rate: f32,
     /// Seconds during which an ant keeps to its new way after a U-turn.
@@ -120,12 +129,22 @@ impl AntParams {
         for (name, chance) in [
             ("ants.recall_first", self.recall_first),
             ("ants.recall_third", self.recall_third),
+            ("ants.crowded_marks", self.crowded_marks),
         ] {
             if !(0.0..=1.0).contains(&chance) {
                 return Err(ForageError::param(name, "must be in [0, 1]"));
             }
         }
         positive("ants.route_step", self.route_step)?;
+        non_negative("ants.contact_time", self.contact_time)?;
+        // Smaller ones would need a huge grid to find the ants that meet.
+        if !(self.contact_distance.is_finite() && self.contact_distance >= 0.5) {
+            return Err(ForageError::param(
+                "ants.contact_distance",
+                "must be at least 0.5",
+            ));
+        }
+        non_negative("ants.drinking_space", self.drinking_space)?;
         positive("ants.route_sight", self.route_sight)?;
         positive("ants.route_patience", self.route_patience)?;
         non_negative("ants.u_turn_rate", self.u_turn_rate)?;

@@ -6,7 +6,7 @@ use glam::Vec2;
 use rand::RngExt;
 
 use crate::ant::{Ant, AntState, Detour, Search};
-use crate::params::{ForageParams, PheromoneParams};
+use crate::params::{AntParams, ForageParams, PheromoneParams};
 use crate::pheromone::PheromoneField;
 use crate::world::World;
 use crate::SimRng;
@@ -20,7 +20,8 @@ const ROUTE_CHECKS: f32 = 2.0;
 
 /// What the ant is heading for, if it is within `sensor_distance` of it:
 /// the nest for carrying and homing ants, the nearest food source for searching ants.
-fn perceived_target(ant: &Ant, world: &World, reach: f32) -> Option<Vec2> {
+fn perceived_target(ant: &Ant, world: &World, params: &AntParams) -> Option<Vec2> {
+    let reach = params.sensor_distance;
     let within = |centre: Vec2, radius: f32| ant.position.distance(centre) <= reach + radius;
     match ant.state {
         AntState::Carrying | AntState::Homing => {
@@ -32,6 +33,8 @@ fn perceived_target(ant: &Ant, world: &World, reach: f32) -> Option<Vec2> {
             .food
             .iter()
             .filter(|f| f.amount > 0 && within(f.position, f.radius))
+            // It does not wait where it was turned away.
+            .filter(|f| !(ant.turned_away && f.is_full(params.drinking_space)))
             .min_by(|a, b| {
                 ant.position
                     .distance_squared(a.position)
@@ -100,7 +103,7 @@ pub(crate) fn steer(
 ) {
     let ants = &params.ants;
     let wander = noise(rng) * ants.wander() * dt.sqrt();
-    if let Some(target) = perceived_target(ant, world, ants.sensor_distance) {
+    if let Some(target) = perceived_target(ant, world, ants) {
         ant.detour = None;
         let error = wrap_angle((target - ant.position).to_angle() - ant.heading);
         let most = ants.turn_rate() * dt;

@@ -148,6 +148,9 @@ pub struct FoodSpec {
     /// Sugar content, in moles per litre; 1 when left out.
     #[serde(default = "default_sugar")]
     pub sugar: f32,
+    /// Most ants drinking at once; from its size when left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub places: Option<u32>,
 }
 
 /// Sugar content of the food in maps that do not tell it.
@@ -228,6 +231,8 @@ impl Map {
                     amount: f.amount,
                     capacity: f.amount,
                     sugar: f.sugar,
+                    places: f.places,
+                    drinking: 0,
                 })
                 .collect(),
         );

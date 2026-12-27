@@ -7,6 +7,7 @@ use rand::{RngExt, SeedableRng};
 
 use crate::ant::{Ant, AntState, KnownFood};
 use crate::behavior::{deposit, steer, walk};
+use crate::contacts::{fade, marks_left, Contacts};
 use crate::edit::Edit;
 use crate::error::{positive, ForageError, ForageResult};
 use crate::map::{FoodSpec, Map, NestSpec, Shape};
@@ -66,6 +67,7 @@ pub struct Simulation {
     time: f64,
     /// Chance per second that recruitment makes a waiting forager leave.
     recruitment: f32,
+    contacts: Contacts,
 }
 
 impl Simulation {
@@ -100,6 +102,7 @@ impl Simulation {
             ants: Vec::new(),
             time: 0.0,
             recruitment: 0.0,
+            contacts: Contacts::default(),
         })
     }
 
@@ -185,6 +188,8 @@ impl Simulation {
                     amount,
                     capacity: amount,
                     sugar,
+                    places: None,
+                    drinking: 0,
                 };
                 self.world.food.push(source.clone());
                 self.base.food.push(source);
@@ -346,6 +351,7 @@ impl Simulation {
                     radius: f.radius,
                     amount: f.capacity,
                     sugar: f.sugar,
+                    places: f.places,
                 })
                 .collect(),
             walls: if base.walls().cells().iter().any(|&w| w) {
@@ -390,6 +396,7 @@ impl Simulation {
             trail,
             rng,
             recruitment,
+            contacts,
             ..
         } = self;
         *recruitment *= (-dt / params.ants.recruitment_time).exp();
@@ -398,6 +405,10 @@ impl Simulation {
         let pheromones = &params.pheromones;
         // Marks do not depend on the length of the step: they are for a whole cell.
         let crossed = params.ants.speed * dt / self.cell_size;
+        count_drinkers(world, ants);
+        if params.ants.contact_time > 0.0 {
+            contacts.update(ants, world, &params.ants, dt);
+        }
         for ant in ants.iter_mut() {
             ant.previous = (ant.position, ant.heading);
             if ant.pause > 0.0 {
@@ -414,14 +425,22 @@ impl Simulation {
                 }
                 continue;
             }
+            ant.elapsed += dt;
+            if ant.halt > 0.0 {
+                ant.halt -= dt;
+                continue;
+            }
             steer(ant, trail, world, params, dt, rng);
             walk(ant, world, params, dt, rng);
             if ant.state == AntState::Searching {
                 ant.memory.record(ant.position, world, &params.ants);
             }
             let laid = deposit(ant, trail.sample(ant.position), params);
-            trail.add(ant.position, laid * crossed);
-            ant.elapsed += dt;
+            trail.add(
+                ant.position,
+                laid * marks_left(ant.contacts, &params.ants) * crossed,
+            );
+            ant.contacts = fade(ant.contacts, params.ants.speed * dt);
             interact(ant, world, params, rng);
             if ant.state == AntState::Resting && ant.pause <= 0.0 && ant.food.is_some() {
                 leave_unloaded(ant, params, recruitment, rng);
@@ -516,7 +535,14 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
     match ant.state {
         AntState::Resting => {}
         AntState::Searching => {
-            if let Some(index) = world.food_at(ant.position) {
+            let found = world.food_at(ant.position);
+            let full = found.is_some_and(|i| world.food[i].is_full(params.ants.drinking_space));
+            if full && !ant.turned_away {
+                ant.turned_away = true;
+                ant.ignores_trail = true;
+                ant.memory.stop();
+            }
+            if let (Some(index), false) = (found, full) {
                 let FoodSource {
                     position,
                     radius,
@@ -524,6 +550,7 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
                     ..
                 } = world.food[index];
                 if world.take_food(index) {
+                    world.food[index].drinking += 1;
                     ant.food = Some(KnownFood {
                         sugar,
                         distance: ant.home.length(),
@@ -557,6 +584,18 @@ fn interact(ant: &mut Ant, world: &mut World, params: &ForageParams, rng: &mut S
     }
 }
 
+/// Counts the ants drinking at each food source.
+fn count_drinkers(world: &mut World, ants: &[Ant]) {
+    for source in &mut world.food {
+        source.drinking = 0;
+    }
+    for ant in ants.iter().filter(|a| a.is_drinking()) {
+        if let Some(index) = world.food_source_at(ant.position) {
+            world.food[index].drinking += 1;
+        }
+    }
+}
+
 /// Removes from `sources` the first one at the same place, of the same size,
 /// capacity and sugar content as `wanted`, whatever it still holds.
 fn take_same(sources: &mut Vec<FoodSource>, wanted: &FoodSource) -> Option<FoodSource> {
@@ -565,6 +604,7 @@ fn take_same(sources: &mut Vec<FoodSource>, wanted: &FoodSource) -> Option<FoodS
             && s.radius == wanted.radius
             && s.capacity == wanted.capacity
             && s.sugar == wanted.sugar
+            && s.places == wanted.places
     })?;
     Some(sources.remove(index))
 }

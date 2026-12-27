@@ -3,7 +3,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-use forage_core::{AntState, Edit, ForageParams, Simulation, Vec2};
+use forage_core::{Ant, AntState, Edit, ForageParams, Simulation, Vec2};
 
 use crate::error::BenchError;
 use crate::experiment::{Count, Experiment};
@@ -31,6 +31,49 @@ fn cross(a: [Vec2; 2], b: [Vec2; 2]) -> bool {
     side(a, b[0]) != side(a, b[1]) && side(b, a[0]) != side(b, a[1])
 }
 
+/// Time between two counts of the ants drinking, in seconds.
+const COUNT_EVERY: f64 = 300.0;
+/// What each count weighs in a [`RunResult`].
+const COUNT_WEIGHT: u32 = 1000;
+
+/// Counts the ants drinking at two sources, see [`Count::Drinking`].
+#[derive(Default)]
+struct Drinkers {
+    /// Time of the next count, once an ant has drunk.
+    next: Option<f64>,
+    /// Which source led first.
+    leader: Option<usize>,
+}
+
+impl Drinkers {
+    fn count(&mut self, sim: &Simulation, sources: [Vec2; 2], result: &mut RunResult) {
+        let Some(next) = self.next else {
+            if sim.ants().iter().any(Ant::is_drinking) {
+                self.next = Some(sim.time() + COUNT_EVERY);
+            }
+            return;
+        };
+        if sim.time() < next {
+            return;
+        }
+        self.next = Some(next + COUNT_EVERY);
+        let mut drinking = [0u32; 2];
+        for ant in sim.ants().iter().filter(|a| a.is_drinking()) {
+            let [first, second] = sources.map(|s| ant.position.distance(s));
+            drinking[usize::from(second < first)] += 1;
+        }
+        let total = drinking[0] + drinking[1];
+        if self.leader.is_none() && drinking[0] != drinking[1] {
+            self.leader = Some(usize::from(drinking[1] > drinking[0]));
+        }
+        let leading = COUNT_WEIGHT * drinking[self.leader.unwrap_or(0)];
+        if let Some(leading) = leading.checked_div(total) {
+            result.first += leading;
+            result.second += COUNT_WEIGHT - leading;
+        }
+    }
+}
+
 /// Runs `experiment` once with the random `seed`.
 pub fn run_once(
     experiment: &Experiment,
@@ -50,6 +93,7 @@ pub fn run_once(
         first: 0,
         second: 0,
     };
+    let mut drinkers = Drinkers::default();
     let mut before: Vec<(Vec2, AntState)> = Vec::new();
     let steps = (experiment.minutes * 60.0 / experiment.step).round() as u64;
     for i in 0..steps {
@@ -70,12 +114,17 @@ pub fn run_once(
         if minute < experiment.count_from {
             continue;
         }
+        if let Count::Drinking { first, second } = experiment.count {
+            drinkers.count(&sim, [first, second], &mut result);
+            continue;
+        }
         for (ant, &(position, state)) in sim.ants().iter().zip(&before) {
             let (first, second) = match experiment.count {
                 Count::Crossings { first, second } => {
                     let step = [position, ant.position];
                     (cross(step, first), cross(step, second))
                 }
+                Count::Drinking { .. } => (false, false),
                 Count::Loads { first, second } => {
                     let loaded = state == AntState::Searching && ant.state == AntState::Carrying;
                     let nearer_first =
