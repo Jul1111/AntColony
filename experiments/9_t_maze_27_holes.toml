@@ -1,9 +1,10 @@
-# Grüter et al., PLoS ONE 2012: a T-maze between the nest and two identical feeders.
-name = "T-maze with two identical feeders"
-assumptions = "the published mean, 0.63 ± 0.06 with 27 drinking holes, is the share of the feeder that led after 5 minutes; here it is the share of the one that led at the end, which is a little higher. 2,500 workers (2,400 to 4,700 in the study), and the size of both ends."
+# Grüter et al., PLoS ONE 2012: a T-maze between the nest and two identical feeders with
+# 27 drinking holes each, for up to 8 ants per hole.
+name = "T-maze, 27 drinking holes per feeder"
+assumptions = "2,500 workers (2,400 to 4,700 in the study), and the size of both ends. The feeder that leads is the one with more ants 5 minutes after the first drink, as in the study."
 runs = 12
 ants = 2500
-minutes = 120.0
+minutes = 125.0
 count_from = 0.0
 step = 0.05
 cell_size = 4.0
@@ -13,8 +14,8 @@ width = 340.0
 height = 320.0
 nest = { position = [170.0, 50.0], radius = 25.0 }
 food = [
-    { position = [40.0, 260.0], radius = 15.0, amount = 1000000, sugar = 1.0 },
-    { position = [300.0, 260.0], radius = 15.0, amount = 1000000, sugar = 1.0 },
+    { position = [40.0, 260.0], radius = 15.0, amount = 1000000, sugar = 1.0, places = 216 },
+    { position = [300.0, 260.0], radius = 15.0, amount = 1000000, sugar = 1.0, places = 216 },
 ]
 open = [
     { kind = "circle", center = [170.0, 50.0], radius = 40.0 },
@@ -25,11 +26,11 @@ open = [
 ]
 
 [count]
-kind = "loads"
+kind = "drinking"
 first = [40.0, 260.0]
 second = [300.0, 260.0]
 
 [[checks]]
-published = "On average 63 % of the ants at the leading feeder"
+published = "On average 63 ± 6 % of the ants at the leading feeder"
 source = "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0044501"
 expect = { kind = "leader", min = 0.57, max = 0.69 }

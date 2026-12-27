@@ -35,6 +35,10 @@ pub struct FoodSource {
     pub capacity: u32,
     /// Sugar content, in moles per litre.
     pub sugar: f32,
+    /// Most ants drinking at once; from its size when `None`.
+    pub places: Option<u32>,
+    /// Ants drinking now.
+    pub drinking: u32,
 }
 
 impl FoodSource {
@@ -45,6 +49,17 @@ impl FoodSource {
         } else {
             self.amount as f32 / self.capacity as f32
         }
+    }
+
+    /// Whether no other ant can drink, when each takes `space` millimetres of its edge
+    /// (0 for no limit).
+    pub fn is_full(&self, space: f32) -> bool {
+        let places = match self.places {
+            Some(places) => places,
+            None if space > 0.0 => ((std::f32::consts::TAU * self.radius / space) as u32).max(1),
+            None => return false,
+        };
+        self.drinking >= places
     }
 
     /// Whether `point` is inside the source.

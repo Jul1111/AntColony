@@ -72,6 +72,15 @@ pub struct Ant {
     pub food: Option<KnownFood>,
     /// This trip, the ant lays no trail.
     pub silent: bool,
+    /// This trip, the ant found a food source with no room left: it wanders, without
+    /// following nor laying any trail.
+    pub(crate) turned_away: bool,
+    /// Recent head-on contacts, fading as the ant walks.
+    pub(crate) contacts: f32,
+    /// Seconds left standing still after a contact.
+    pub(crate) halt: f32,
+    /// Seconds before the ant can meet another one.
+    pub(crate) contact_rest: f32,
     /// Seconds left standing still, drinking or unloading.
     pub(crate) pause: f32,
     /// Seconds during which it still goes on the way it turned back to.
@@ -96,6 +105,10 @@ impl Ant {
             ignores_trail: false,
             food: None,
             silent: false,
+            turned_away: false,
+            contacts: 0.0,
+            halt: 0.0,
+            contact_rest: 0.0,
             pause: 0.0,
             turned_back: 0.0,
             detour: None,
@@ -146,6 +159,11 @@ impl Ant {
         self.memory.is_following()
     }
 
+    /// Whether the ant was turned away from a crowded food source on this trip.
+    pub fn is_turned_away(&self) -> bool {
+        self.turned_away
+    }
+
     /// Records a move, as the ant feels it.
     pub(crate) fn integrate(&mut self, felt: Vec2) {
         self.home -= felt;
@@ -164,6 +182,8 @@ impl Ant {
         self.turned_back = 0.0;
         self.detour = None;
         self.search = None;
+        self.turned_away = false;
+        self.contacts = 0.0;
         self.memory.stop();
     }
 
