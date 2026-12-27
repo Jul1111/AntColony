@@ -4,8 +4,8 @@
 //! - Middle drag, or `[keys] pan` held with a left drag: move the view.
 //! - `[keys] fit_view`, or a new map: frame the whole map again.
 //!
-//! The view is a zoom factor and the world point shown at the centre of the
-//! window; the scene turns it into a camera transform (see `scene::fit_world`).
+//! The view is a zoom factor and the world point shown at the centre of the part
+//! of the window that no panel covers; the scene turns it into a camera transform (see `scene::fit_world`).
 
 use bevy::input::gestures::PinchGesture;
 use bevy::input::mouse::MouseWheel;
@@ -18,7 +18,7 @@ use crate::input::{wheel_lines, KeyboardCaptured};
 use crate::simulation::{MapChanged, Sim};
 
 /// What the camera shows: `zoom` (1 frames the whole map) and `center`, the
-/// world point at the centre of the window. `target_*` are where the view
+/// world point at the centre of the free part of the window. `target_*` are where the view
 /// eases to.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct CameraView {
@@ -30,6 +30,10 @@ pub struct CameraView {
     pub target_zoom: f32,
     /// Centre eased toward.
     pub target_center: Vec2,
+    /// Logical pixels hidden by a panel on the right: the map is shown beside it.
+    pub covered: f32,
+    /// Covered width eased toward.
+    pub target_covered: f32,
 }
 
 impl CameraView {
@@ -40,6 +44,8 @@ impl CameraView {
             center: size / 2.0,
             target_zoom: 1.0,
             target_center: size / 2.0,
+            covered: 0.0,
+            target_covered: 0.0,
         }
     }
 }
@@ -117,7 +123,11 @@ fn reset_on_map_change(
     mut view: ResMut<CameraView>,
 ) {
     if changes.read().count() > 0 {
-        *view = CameraView::fit(sim.world().size());
+        *view = CameraView {
+            covered: view.covered,
+            target_covered: view.target_covered,
+            ..CameraView::fit(sim.world().size())
+        };
     }
 }
 
@@ -136,7 +146,7 @@ fn fit_key(
 }
 
 /// World point under the cursor for the current view, from window geometry
-/// alone: the camera keeps the centre of the window on `view.center`.
+/// alone.
 fn cursor_world(window: &Window, camera: &Camera, transform: &GlobalTransform) -> Option<Vec2> {
     let cursor = window.cursor_position()?;
     camera.viewport_to_world_2d(transform, cursor).ok()
@@ -238,6 +248,15 @@ fn ease(
         center + (view.target_center - center) * t
     };
     let next_center = clamp_center(eased, next_zoom, sim.world().size());
+    let covered = view.covered;
+    let next_covered = if (view.target_covered - covered).abs() < 0.5 {
+        view.target_covered
+    } else {
+        covered + (view.target_covered - covered) * t
+    };
+    if next_covered != covered {
+        view.covered = next_covered;
+    }
     if next_zoom != zoom || next_center != center {
         view.zoom = next_zoom;
         view.center = next_center;

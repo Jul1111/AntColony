@@ -125,3 +125,27 @@ pub fn strong(text: impl Into<String>, style: &UiStyle) -> egui::RichText {
         FontFamily::Name(SEMI_BOLD_FAMILY.into()),
     ))
 }
+
+/// A check box with an outline, visible on the panels when it is not checked.
+pub fn checkbox(
+    ui: &mut egui::Ui,
+    style: &UiStyle,
+    value: &mut bool,
+    text: &str,
+) -> egui::Response {
+    ui.scope(|ui| {
+        let visuals = ui.visuals_mut();
+        let outline = visuals.text_color().gamma_multiply(0.6);
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, outline);
+        let widgets = &mut visuals.widgets;
+        for widget in [
+            &mut widgets.inactive,
+            &mut widgets.hovered,
+            &mut widgets.active,
+        ] {
+            widget.corner_radius = corner(style.check_radius);
+        }
+        ui.checkbox(value, text)
+    })
+    .inner
+}

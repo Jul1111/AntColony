@@ -169,6 +169,8 @@ impl AppConfig {
             ("editor.brush_step", self.editor.brush_step),
             ("settings.save_interval", self.settings.save_interval),
             ("ui.drawer_width", self.ui.drawer_width),
+            ("ui.name_width", self.ui.name_width),
+            ("ui.slider_width", self.ui.slider_width),
             ("ui.animation_time", self.ui.animation_time),
             ("ui.toast_duration", self.ui.toast_duration as f32),
             ("ui.menu.title_size", self.ui.menu.title_size),

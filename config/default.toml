@@ -21,6 +21,8 @@ toast_duration = 4.0        # seconds a notification stays on screen
 speed_presets = [1.0, 10.0, 30.0, 60.0]
 scale_bar_width = 120.0     # at most, in logical pixels
 chart_height = 110.0        # height of each chart, in logical pixels
+name_width = 132.0          # names of the settings and statistics in the drawer
+slider_width = 80.0
 
 # Home screen and pause menu.
 [ui.menu]
@@ -36,6 +38,7 @@ veil_opacity = 0.5          # darkening of the scene behind the menus
 # Widget look.
 [ui.style]
 corner_radius = 6.0
+check_radius = 3.0          # corners of the check boxes
 panel_radius = 12.0
 panel_opacity = 0.95        # floating panels, 0 = transparent .. 1 = opaque
 item_spacing = 8.0          # also the padding of the panels

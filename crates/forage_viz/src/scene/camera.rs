@@ -15,15 +15,24 @@ use crate::view::CameraView;
 /// Camera translation and orthographic scale (world units per logical pixel)
 /// that fit `world` inside the window, with `margin` pixels around.
 pub fn fit_world(window: Vec2, margin: f32, world: Vec2) -> (Vec2, f32) {
-    frame_view(window, margin, world, 1.0, world / 2.0)
+    frame_view(window, margin, 0.0, world, 1.0, world / 2.0)
 }
 
-/// Camera translation and scale showing `center` in the middle of the window,
-/// `zoom` times closer than [`fit_world`].
-pub fn frame_view(window: Vec2, margin: f32, world: Vec2, zoom: f32, center: Vec2) -> (Vec2, f32) {
-    let usable = (window - 2.0 * margin).max(Vec2::ONE);
+/// Camera translation and scale showing `center` in the middle of the free part of the
+/// window, `zoom` times closer than [`fit_world`]. A panel hides `covered` logical pixels
+/// on the right.
+pub fn frame_view(
+    window: Vec2,
+    margin: f32,
+    covered: f32,
+    world: Vec2,
+    zoom: f32,
+    center: Vec2,
+) -> (Vec2, f32) {
+    let free = window - Vec2::new(covered, 0.0);
+    let usable = (free - 2.0 * margin).max(Vec2::ONE);
     let scale = (world / usable).max_element() / zoom;
-    (center, scale)
+    (center + Vec2::new(covered / 2.0 * scale, 0.0), scale)
 }
 
 /// Bloom strength for the current palette and effects switch.
@@ -93,6 +102,7 @@ pub(super) fn fit(
     let (translation, scale) = frame_view(
         window.size(),
         render.margin,
+        view.covered,
         sim.world().size(),
         view.zoom,
         view.center,

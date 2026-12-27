@@ -76,6 +76,8 @@ impl<T: PartialOrd + Copy> Bounds<T> {
 pub struct UiStyle {
     /// Widget corner radius, in pixels.
     pub corner_radius: f32,
+    /// Corner radius of the check boxes, in logical pixels.
+    pub check_radius: f32,
     /// Corner radius of the floating panels, in pixels.
     pub panel_radius: f32,
     /// Opacity of the floating panels, 0 to 1.
@@ -132,6 +134,10 @@ pub struct UiConfig {
     pub scale_bar_width: f32,
     /// Height of each chart, in logical pixels.
     pub chart_height: f32,
+    /// Width of the names of the settings and statistics, in logical pixels.
+    pub name_width: f32,
+    /// Width of the sliders of the settings, in logical pixels.
+    pub slider_width: f32,
     /// Home screen and menus.
     pub menu: MenuConfig,
     /// Widget look.
