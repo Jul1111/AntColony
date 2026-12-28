@@ -9,7 +9,7 @@ use forage_core::Stats;
 use crate::capture::free_path;
 use crate::config::StatsConfig;
 use crate::notify::Notification;
-use crate::simulation::{PreviousRun, RunResumed, Sim};
+use crate::simulation::{CommandSet, PreviousRun, RunResumed, Sim};
 
 /// One chart point.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -171,7 +171,7 @@ impl Plugin for StatsPlugin {
             .add_message::<ExportStats>()
             .add_message::<Notification>()
             .init_resource::<PreviousRun>()
-            .add_systems(Update, (record, export).chain());
+            .add_systems(Update, (record, export).chain().after(CommandSet));
     }
 }
 
