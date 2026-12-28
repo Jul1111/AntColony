@@ -55,6 +55,7 @@ text_size = 14.0
 small_size = 12.0
 heading_size = 17.0
 icon_size = 20.0
+scroll_bar_opacity = 0.4    # of lists that the mouse is not over
 
 # Slider bounds, written [min, max].
 [ui.sliders]
