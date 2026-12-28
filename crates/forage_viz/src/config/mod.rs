@@ -231,6 +231,7 @@ impl AppConfig {
             ("render.ant_stride", render.ant_stride),
             ("render.max_gait_rate", render.max_gait_rate),
             ("render.pheromone_intensity", render.pheromone_intensity),
+            ("render.traffic_contrast", render.traffic_contrast),
             ("render.grid_spacing", render.grid_spacing),
             (
                 "render.wall_pixels_per_cell",
@@ -320,6 +321,7 @@ impl AppConfig {
         let unit = [
             ("editor.preview_opacity", self.editor.preview_opacity),
             ("ui.well_fed", self.ui.well_fed),
+            ("render.traffic_opacity", render.traffic_opacity),
             ("ui.menu.veil_opacity", self.ui.menu.veil_opacity),
             ("ui.style.panel_opacity", style.panel_opacity),
             ("render.bloom_threshold", render.bloom_threshold),

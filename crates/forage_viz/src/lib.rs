@@ -22,6 +22,7 @@ pub mod scene;
 pub mod settings;
 pub mod simulation;
 pub mod stats;
+pub mod traffic;
 pub mod ui;
 pub mod units;
 pub mod view;
@@ -44,6 +45,7 @@ use scene::ScenePlugin;
 use settings::SettingsPlugin;
 use simulation::{Sim, SimulationPlugin};
 use stats::StatsPlugin;
+use traffic::TrafficPlugin;
 use ui::UiPlugin;
 use view::ViewPlugin;
 use window::WindowModePlugin;
@@ -95,7 +97,7 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
         InputPlugin,
         SimulationPlugin,
         MapsPlugin,
-        StatsPlugin,
+        (StatsPlugin, TrafficPlugin),
         ViewPlugin,
         ScenePlugin,
         PalettesPlugin,

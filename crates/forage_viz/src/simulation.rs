@@ -94,6 +94,10 @@ pub struct MapChanged;
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CommandSet;
 
+/// Advances the simulation, in `FixedUpdate`: what must see each step runs after it.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct StepSet;
+
 /// Steps [`Sim`] at `[simulation] ticks_per_second` and applies [`SimCommand`]s.
 ///
 /// Requires the [`Sim`] and [`SimulationConfig`] resources.
@@ -114,7 +118,7 @@ impl Plugin for SimulationPlugin {
             .add_message::<Notification>()
             .init_resource::<CurrentReplay>()
             .add_systems(Startup, (apply_start_settings, keep_defaults))
-            .add_systems(FixedUpdate, step)
+            .add_systems(FixedUpdate, step.in_set(StepSet))
             .add_systems(Update, apply_commands.in_set(CommandSet));
     }
 }

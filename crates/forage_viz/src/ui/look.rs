@@ -14,6 +14,7 @@ use crate::palettes;
 use crate::palettes_plugin::PaletteRequest;
 use crate::scene::ActivePalette;
 use crate::settings::ResetSettings;
+use crate::traffic::GroundLayer;
 
 /// Draws the page. The active palette is only written when a value changes, so
 /// the scene redraws its textures only then.
@@ -53,7 +54,16 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
             "Effects (bloom, vignette)",
         );
     }
-    checkbox(ui, &data.config.style, &mut out.trail.0, "Trail");
+    ui.horizontal(|ui| {
+        ui.label("Ground");
+        for layer in GroundLayer::ALL {
+            let shown = *out.layer == layer;
+            let button = ui.selectable_label(shown, layer.name());
+            if button.on_hover_text(layer.hint()).clicked() {
+                *out.layer = layer;
+            }
+        }
+    });
     checkbox(
         ui,
         &data.config.style,

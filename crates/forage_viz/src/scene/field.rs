@@ -13,16 +13,7 @@ use super::palette::ActivePalette;
 use super::{layer, MapScoped};
 use crate::config::{Ground, RenderConfig};
 use crate::simulation::Sim;
-
-/// Whether the trail is drawn.
-#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ShowTrail(pub bool);
-
-impl Default for ShowTrail {
-    fn default() -> Self {
-        Self(true)
-    }
-}
+use crate::traffic::{GroundLayer, Traffic};
 
 /// sRGBA pixel of a trail cell: `color`, more and more opaque with `level`, 63 %
 /// at `intensity`. Levels have no upper limit: busy trails stay distinct.
@@ -31,6 +22,27 @@ pub fn trail_pixel(level: f32, color: LinearRgba, intensity: f32) -> [u8; 4] {
         return [0; 4];
     }
     let opacity = 1.0 - (-level / intensity).exp();
+    Color::from(color.with_alpha(color.alpha * opacity))
+        .to_srgba()
+        .to_u8_array()
+}
+
+/// sRGBA pixel of a cell that ants entered `entered` times, when the busiest one was `most`
+/// times. The scale is logarithmic: a few ants show beside thousands. A higher `contrast`
+/// makes quiet places fainter; `opacity` is that of the busiest cell.
+pub fn traffic_pixel(
+    entered: u32,
+    most: u32,
+    color: LinearRgba,
+    contrast: f32,
+    opacity: f32,
+) -> [u8; 4] {
+    if entered == 0 {
+        return [0; 4];
+    }
+    let scale = |count: u32| (1.0 + count as f32).ln();
+    let busy = scale(entered) / scale(most.max(entered));
+    let opacity = opacity * busy.powf(contrast);
     Color::from(color.with_alpha(color.alpha * opacity))
         .to_srgba()
         .to_u8_array()
@@ -328,9 +340,11 @@ fn floor_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalett
     )
 }
 
-pub(super) fn update_pheromones(
+/// Draws what the [`GroundLayer`] shows.
+pub(super) fn update_ground(
     sim: Res<Sim>,
-    shown: Res<ShowTrail>,
+    layer: Res<GroundLayer>,
+    traffic: Res<Traffic>,
     palette: Res<ActivePalette>,
     render: Res<RenderConfig>,
     handle: Res<PheromoneImage>,
@@ -339,7 +353,11 @@ pub(super) fn update_pheromones(
     let Some(mut image) = images.get_mut(&handle.0) else {
         return;
     };
-    let color = LinearRgba::from(palette.palette.trail_color());
+    let color = LinearRgba::from(match *layer {
+        GroundLayer::Traffic => palette.palette.ants.into(),
+        GroundLayer::Trail | GroundLayer::Nothing => palette.palette.trail_color(),
+    });
+    let entered = traffic.entered();
     let trail = sim.trail().grid();
     let (width, height) = (trail.width(), trail.height());
     let Some(data) = image.data.as_mut() else {
@@ -349,11 +367,26 @@ pub(super) fn update_pheromones(
         // The map just changed: the new image is not in place yet.
         return;
     }
+    if (entered.width(), entered.height()) != (width, height) {
+        // Nor are the counts.
+        return;
+    }
     for row in 0..height {
         let y = height - 1 - row;
         for x in 0..width {
-            let level = if shown.0 { *trail.get(x, y) } else { 0.0 };
-            let pixel = trail_pixel(level, color, render.pheromone_intensity);
+            let pixel = match *layer {
+                GroundLayer::Trail => {
+                    trail_pixel(*trail.get(x, y), color, render.pheromone_intensity)
+                }
+                GroundLayer::Traffic => traffic_pixel(
+                    *entered.get(x, y),
+                    traffic.most(),
+                    color,
+                    render.traffic_contrast,
+                    render.traffic_opacity,
+                ),
+                GroundLayer::Nothing => [0; 4],
+            };
             let at = (row * width + x) * 4;
             data[at..at + 4].copy_from_slice(&pixel);
         }

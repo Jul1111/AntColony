@@ -79,6 +79,7 @@ beside the result obtained with real ones.
 
 You can also:
 
+- **see where ants walked** since the start, instead of the trail (`G`);
 - **draw your own world** with the mouse: walls, food and nest, with undo and redo;
 - **change the rules while it runs:** speed, memory, trails, contacts, hunger, temperature, births and deaths;
 - **go up to 120 times** faster than real life;

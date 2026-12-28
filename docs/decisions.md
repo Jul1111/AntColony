@@ -1161,3 +1161,19 @@ Format: `D-<number> — <title>` · date · status.
   `ticks_per_second`, a replay is no longer the exact run of the report.
 - **Alternatives:** showing the report only (nothing to watch); several runs at once in the
   application (slow, and the bench does it).
+
+## D-59 — Traffic map
+2026-12-28 · Accepted
+
+- **Decision:** the ground shows the trail, the traffic or nothing (key `G`, or the Look page). The
+  traffic is how many times ants entered each cell of the trail grid since the start of the run.
+- **Why:** the trail is what ants smell now. It evaporates, so it hides where they walked before,
+  and the searches that found nothing.
+- **Counting entries, not time:** an ant that waits or drinks would otherwise make its cell look busy.
+  Each step is counted, at every speed.
+- **Scale:** logarithmic, then contrasted (`[render] traffic_contrast`), against the busiest cell. Only
+  the busiest roads are bright, and a few ants still show.
+- **Known limits:** the scale follows the busiest cell, so two runs cannot be compared by their
+  brightness. The layer is not remembered at the next start.
+- **Alternatives:** both layers at once (their colors mix); a map of the last minutes only (close to
+  the trail).

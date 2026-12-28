@@ -18,7 +18,7 @@ pub use ant_atlas::{
 };
 pub use camera::{bloom_intensity, fit_world, frame_view, MainCamera};
 pub(crate) use field::shadow_reach;
-pub use field::{trail_pixel, wall_distance, wall_pixel, ShowTrail};
+pub use field::{traffic_pixel, trail_pixel, wall_distance, wall_pixel};
 pub use ground::{card_wall_pixel, shade};
 pub use markers::{draw_drop, draw_food, draw_hole, draw_nest};
 pub use night::darkness;
@@ -59,7 +59,6 @@ impl Plugin for ScenePlugin {
         );
         app.insert_resource(ClearColor(palette.background()))
             .insert_resource(palette)
-            .init_resource::<ShowTrail>()
             .init_resource::<Followed>()
             .add_systems(
                 Startup,
@@ -82,7 +81,7 @@ impl Plugin for ScenePlugin {
                 (
                     camera::fit,
                     camera::sync_effects,
-                    field::update_pheromones,
+                    field::update_ground,
                     field::update_walls,
                     markers::update,
                     palette::apply_background,
