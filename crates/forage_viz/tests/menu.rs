@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use bevy::prelude::*;
+use bevy::window::WindowCloseRequested;
 use forage_core::{Edit, Vec2};
 use forage_viz::config::AppConfig;
 use forage_viz::input::KeyboardCaptured;
@@ -247,4 +248,20 @@ fn help_opens_from_the_simulation_and_goes_back() {
     assert_eq!(menu(&app).page, Page::Root);
     press_menu_key(&mut app);
     assert!(!paused(&app));
+}
+
+#[test]
+fn closing_the_window_asks_about_unsaved_edits() {
+    let mut app = app("close", |c| c.ui.menu.show_home = false);
+    paint(&mut app);
+    let window = Entity::PLACEHOLDER;
+    send(&mut app, WindowCloseRequested { window });
+    assert_eq!(menu(&app).pending, Some(Leave::Quit));
+    assert_eq!(app.should_exit(), None);
+    // Closing again changes nothing: the question is still there.
+    send(&mut app, WindowCloseRequested { window });
+    assert_eq!(menu(&app).pending, Some(Leave::Quit));
+    app.world_mut().write_message(MenuRequest::Discard);
+    app.update();
+    assert_eq!(app.should_exit(), Some(AppExit::Success));
 }

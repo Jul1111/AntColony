@@ -4,6 +4,7 @@
 //! in [`Menu::pending`] until the edits are saved or discarded.
 
 use bevy::prelude::*;
+use bevy::window::WindowCloseRequested;
 
 use crate::config::{KeysConfig, SimulationConfig, UiConfig};
 use crate::input::KeyboardCaptured;
@@ -138,8 +139,9 @@ impl Plugin for MenuPlugin {
             .init_resource::<KeyboardCaptured>()
             .add_message::<MenuRequest>()
             .add_message::<MapRequest>()
+            .add_message::<WindowCloseRequested>()
             .add_systems(Startup, wake_the_colony)
-            .add_systems(Update, (menu_key, handle_requests).chain());
+            .add_systems(Update, (menu_key, close_window, handle_requests).chain());
     }
 }
 
@@ -176,6 +178,17 @@ fn menu_key(
         }
     } else if keys.just_pressed(bindings.help) && menu.pending.is_none() {
         requests.write(MenuRequest::Show(Page::Controls));
+    }
+}
+
+/// The close button of the window quits like the menu does: not without a word when the
+/// map has unsaved edits.
+fn close_window(
+    mut closed: MessageReader<WindowCloseRequested>,
+    mut requests: MessageWriter<MenuRequest>,
+) {
+    if closed.read().count() > 0 {
+        requests.write(MenuRequest::Leave(Leave::Quit));
     }
 }
 
