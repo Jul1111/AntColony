@@ -37,13 +37,13 @@ never be used to choose parameters.
 ### Equal branches, 6 mm wide
 
 - 12 runs of 60 minutes with 500 ants, counted from minute 0.
-- Percentage on the first side, run by run: 28, 40, 64, 50, 44, 71, 52, 64, 44, 79, 68, 71.
+- Percentage on the first side, run by run: 74, 33, 35, 67, 39, 70, 70, 33, 37, 42, 41, 64.
 - Assumptions: branches of 21 cm at 30° from the axis, and the size of both ends (the text read gives no lengths).
 
 ### Equal branches, 3 mm wide
 
 - 12 runs of 60 minutes with 500 ants, counted from minute 0.
-- Percentage on the first side, run by run: 51, 52, 47, 52, 43, 51, 53, 51, 51, 51, 47, 55.
+- Percentage on the first side, run by run: 51, 57, 52, 46, 38, 38, 51, 49, 47, 58, 46, 51.
 - Assumptions: branches of 21 cm at 30° from the axis, and the size of both ends (the text read gives no lengths).
 
 ### Bridge with two equal branches
@@ -103,7 +103,7 @@ never be used to choose parameters.
 ### Equal branches, 3 and 10 mm wide
 
 - 12 runs of 60 minutes with 500 ants, counted from minute 0.
-- Percentage on the first side, run by run: 99, 99, 98, 99, 95, 96, 99, 97, 99, 98, 95, 98.
+- Percentage on the first side, run by run: 99, 98, 96, 96, 98, 96, 93, 97, 97, 97, 96, 94.
 - Assumptions: the size of the bridge, the number of ants and the duration are those of the study of 2004; the study of 2006 was only read through a review, that gives no number of runs. Agreeing means more than half of the traffic on the wide branch.
 
 ### T-maze, 1 hole, then 3 on the other side
