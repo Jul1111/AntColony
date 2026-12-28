@@ -50,6 +50,9 @@ use window::WindowModePlugin;
 /// Why the application could not start.
 #[derive(Debug, Error)]
 pub enum StartupError {
+    /// The command line is not understood.
+    #[error("{0}")]
+    Arguments(String),
     /// The configuration file is missing or invalid.
     #[error(transparent)]
     Config(#[from] ConfigError),

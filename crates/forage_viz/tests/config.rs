@@ -1,6 +1,8 @@
 //! Configuration loading and validation.
 
-use forage_viz::config::{AppConfig, ConfigError, ConfigOrigin, DEFAULT_CONFIG};
+use std::path::PathBuf;
+
+use forage_viz::config::{config_path, AppConfig, ConfigError, ConfigOrigin, DEFAULT_CONFIG};
 
 fn with(original: &str, replacement: &str) -> String {
     assert!(
@@ -223,4 +225,23 @@ fn the_pair_of_a_palette_must_exist() {
     let text = with("pair = \"Card · Day\"", "pair = \"Nope\"");
     let error = parse(&text).unwrap_err();
     assert!(error.to_string().contains("Nope"), "{error}");
+}
+
+#[test]
+fn command_line_gives_the_configuration_or_an_error() {
+    let path = |args: &[&str]| config_path(args.iter().map(Into::into));
+    assert_eq!(path(&[]), Ok(None));
+    let mine = Ok(Some(PathBuf::from("my.toml")));
+    assert_eq!(path(&["--config", "my.toml"]), mine);
+    assert_eq!(path(&["--config=my.toml"]), mine);
+    assert_eq!(path(&["-psn_0_12345", "--config", "my.toml"]), mine);
+    for wrong in [
+        &["--config"][..],
+        &["--config="],
+        &["--confg", "my.toml"],
+        &["my.toml"],
+    ] {
+        let error = path(wrong).expect_err("must be refused");
+        assert!(error.contains("usage:"), "{error}");
+    }
 }
