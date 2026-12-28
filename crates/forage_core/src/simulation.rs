@@ -252,6 +252,7 @@ impl Simulation {
                 places,
             } => {
                 positive("food radius", radius)?;
+                positive("food sugar", sugar)?;
                 if amount == 0 {
                     return Err(ForageError::InvalidEdit("food amount must be > 0".into()));
                 }
@@ -378,13 +379,18 @@ impl Simulation {
         self.base = target;
     }
 
-    /// Moves the nest and the ants in it.
+    /// Moves the nest and the ants in it. Its edge may lie in a wall or out of the
+    /// world: the ants that would stand there go to its centre.
     fn move_nest(&mut self, position: Vec2) {
         let moved = position - self.world.nest.position;
         self.world.nest.position = position;
         for ant in &mut self.ants {
             if ant.state == AntState::Resting {
                 ant.position += moved;
+                if self.world.is_blocked(ant.position) {
+                    ant.position = position;
+                }
+                ant.home = position - ant.position;
                 ant.previous.0 = ant.position;
             }
         }

@@ -1,6 +1,6 @@
 //! Editing a running simulation.
 
-use forage_core::{Edit, ForageError, ForageParams, Map, Simulation, Vec2};
+use forage_core::{Edit, ForageError, ForageParams, Map, Shape, Simulation, Vec2};
 
 const CELL: f32 = 4.0;
 const DT: f32 = 1.0 / 60.0;
@@ -330,4 +330,79 @@ fn undo_depth_is_limited() {
     }
     assert!(sim.undo() && sim.undo());
     assert!(!sim.undo());
+}
+
+/// A colony whose ants all wait in the nest.
+fn resting() -> Simulation {
+    let mut params = params();
+    params.ants.scout_rate = 0.0;
+    let mut sim = Simulation::new(sim().map().clone(), CELL, params, Some(3)).unwrap();
+    sim.step(DT);
+    sim
+}
+
+/// Ants standing in a wall or out of the world: they could never leave.
+fn stuck(sim: &Simulation) -> usize {
+    let blocked = |position| sim.world().is_blocked(position);
+    sim.ants().iter().filter(|a| blocked(a.position)).count()
+}
+
+#[test]
+fn moving_the_nest_beside_a_wall_leaves_no_ant_in_it() {
+    let mut sim = resting();
+    paint(&mut sim, 100.0);
+    sim.apply(Edit::MoveNest {
+        position: Vec2::new(91.0, 40.0),
+    })
+    .unwrap();
+    assert_eq!(stuck(&sim), 0);
+}
+
+#[test]
+fn moving_the_nest_to_the_edge_of_the_map_keeps_the_ants_inside() {
+    let mut sim = resting();
+    sim.apply(Edit::MoveNest {
+        position: Vec2::new(2.0, 100.0),
+    })
+    .unwrap();
+    assert_eq!(stuck(&sim), 0);
+    // Undoing takes them back, and redoing must be as safe.
+    assert!(sim.undo());
+    assert!(sim.redo());
+    assert_eq!(stuck(&sim), 0);
+}
+
+#[test]
+fn food_needs_a_sugar_content() {
+    let mut sim = sim();
+    for sugar in [0.0, -1.0, f32::NAN] {
+        let food = Edit::AddFood {
+            position: Vec2::new(100.0, 40.0),
+            radius: 10.0,
+            amount: 10,
+            sugar,
+            places: None,
+        };
+        assert!(sim.apply(food).is_err(), "{sugar} is accepted");
+    }
+}
+
+#[test]
+fn fast_ants_do_not_jump_over_thin_walls() {
+    let mut params = params();
+    params.ants.speed = 100.0;
+    params.climate.temperature = 40.0;
+    let mut map = sim().map().clone();
+    // One cell thick, from the bottom to the top.
+    map.walls = vec![Shape::Rect {
+        min: Vec2::new(100.0, 0.0),
+        max: Vec2::new(104.0, 200.0),
+    }];
+    let mut sim = Simulation::new(map, CELL, params, Some(3)).unwrap();
+    for _ in 0..4000 {
+        // The step of `ticks_per_second` in `config/default.toml`.
+        sim.step(1.0 / 20.0);
+        let crossed = sim.ants().iter().filter(|a| a.position.x > 104.0).count();
+        assert_eq!(crossed, 0, "after {} s", sim.time());
+    }
 }
