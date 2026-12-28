@@ -1157,3 +1157,20 @@ Format: `D-<number> — <title>` · date · status.
   scroll bar always shows (`[ui.style] scroll_bar_opacity`).
 - **Alternatives:** opaque panels, no fades and other disabled buttons in light palettes (as many
   exceptions to remember); another shader (a copy of the one of `bevy_egui` to maintain).
+
+## D-61 — One way to each page
+2026-12-28 · Accepted · Changes D-24, D-26 and D-54
+
+- **Decision:**
+  - One button of the top bar opens the panel; its tabs choose the page. Stats is the first one.
+  - Maps are chosen in the Maps page only. The Map tab names the map, tells whether it has
+    unsaved edits, and opens that page.
+  - A page of the menus opened from the simulation (help key, "All maps") goes back to it, paused
+    or not as before. Opened from a menu, it goes back to the menu.
+  - "Revert map" needs an edit. The button of the parameters says "Reset parameters".
+  - The color editor of the Look page is folded at first.
+- **Why:** two buttons and four tabs led to the same panel, and "Settings" was lit for pages that
+  are not settings. Maps had two lists, one without previews. F1 pressed twice did not resume.
+- **Known limits:** changing map from the panel takes one more click than with the former list.
+- **Alternatives:** a button per page (the smallest window has no room for them); keeping the list
+  in the panel (two places to keep alike).

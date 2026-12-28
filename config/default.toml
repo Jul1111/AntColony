@@ -308,7 +308,7 @@ rate_window = 60.0          # seconds over which the delivery rate is averaged
 exports = "exports"         # directory of the CSV files
 
 [maps]
-directory = "maps"          # .toml maps listed in the drawer; "Save as" writes here
+directory = "maps"          # .toml maps listed in the Maps page; "Save as" writes here
 
 # "New empty" map.
 [maps.empty]

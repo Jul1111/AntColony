@@ -103,7 +103,7 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
                 for (index, entry) in data.catalog.entries.iter().enumerate() {
                     let tile = out.previews.tiles.get(index).and_then(Option::as_ref);
                     let selected = data.catalog.selected == Some(index);
-                    let detail = tile.map_or("cannot be read", |(_, size)| size);
+                    let detail = tile.map_or("Cannot be read", |(_, size)| size);
                     let picture = tile.map(|(texture, _)| texture);
                     let response = draw_tile(
                         ui,
@@ -125,7 +125,7 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
                     None,
                     icons::PLUS,
                     "New empty",
-                    "draw your own",
+                    "Draw your own",
                     false,
                 )
                 .clicked()

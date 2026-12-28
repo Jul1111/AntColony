@@ -7,6 +7,10 @@ Versions follow [semantic versioning](https://semver.org).
 - Light palettes are no longer greyish: panels, disabled buttons and fades have their true color.
 - Messages that are not errors no longer look like errors with red palettes.
 - Previews of maps show walls as the map does.
+- One button opens the panel, and its tabs choose the page.
+- Maps are chosen in one place, with their previews. The panel tells whether the map has unsaved edits.
+- Going back from the controls or the maps returns to the simulation when they were opened from it.
+- "Revert map" no longer restarts a map without edits.
 
 ## 0.1.1 — 2026-12-28
 
