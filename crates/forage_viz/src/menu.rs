@@ -31,6 +31,8 @@ pub enum Page {
     Root,
     /// Map selection.
     Maps,
+    /// Published experiments to replay.
+    Experiments,
     /// Palettes, background and glow.
     Look,
     /// Mouse and keyboard controls.
@@ -44,6 +46,8 @@ pub enum Leave {
     MainMenu,
     /// Play another map.
     Load(MapSource),
+    /// Replay the experiment of this name.
+    Replay(String),
     /// Play an empty map.
     NewEmpty,
     /// Close the application.
@@ -121,7 +125,9 @@ impl Menu {
             (Screen::Paused, page) if self.direct && page != Page::Root => {
                 Some(MenuRequest::Resume)
             }
-            (_, Page::Maps | Page::Look | Page::Controls) => Some(MenuRequest::Show(Page::Root)),
+            (_, Page::Maps | Page::Experiments | Page::Look | Page::Controls) => {
+                Some(MenuRequest::Show(Page::Root))
+            }
             (Screen::Paused, Page::Root) => Some(MenuRequest::Resume),
             (Screen::Home, Page::Root) => None,
         }
@@ -297,6 +303,10 @@ fn leave(menu: &mut Menu, action: Leave, out: &mut Outbox) {
         Leave::Load(source) => {
             menu.loading = true;
             out.maps.write(MapRequest::Load(source));
+        }
+        Leave::Replay(name) => {
+            menu.loading = true;
+            out.maps.write(MapRequest::Replay(name));
         }
         Leave::NewEmpty => {
             menu.loading = true;

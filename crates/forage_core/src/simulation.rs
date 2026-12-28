@@ -224,6 +224,37 @@ impl Simulation {
         Ok(())
     }
 
+    /// Puts food in the running world only: it is not an edit of the map, and
+    /// [`Simulation::reset`] takes it away.
+    pub fn bring_food(&mut self, food: &FoodSpec) -> ForageResult<()> {
+        let source = self.new_source(food)?;
+        self.world.food.push(source);
+        Ok(())
+    }
+
+    /// The full source that `food` describes, if it can be put in the running world.
+    fn new_source(&self, food: &FoodSpec) -> ForageResult<FoodSource> {
+        positive("food radius", food.radius)?;
+        positive("food sugar", food.sugar)?;
+        if food.amount == 0 {
+            return Err(ForageError::InvalidEdit("food amount must be > 0".into()));
+        }
+        if self.world.is_blocked(food.position) {
+            return Err(ForageError::InvalidEdit(
+                "food must be placed outside walls".into(),
+            ));
+        }
+        Ok(FoodSource {
+            position: food.position,
+            radius: food.radius,
+            amount: food.amount,
+            capacity: food.amount,
+            sugar: food.sugar,
+            places: food.places,
+            drinking: 0,
+        })
+    }
+
     fn apply_to_worlds(&mut self, edit: Edit) -> ForageResult<()> {
         match edit {
             Edit::PaintWalls { center, radius } | Edit::EraseWalls { center, radius } => {
@@ -247,25 +278,13 @@ impl Simulation {
                 sugar,
                 places,
             } => {
-                positive("food radius", radius)?;
-                positive("food sugar", sugar)?;
-                if amount == 0 {
-                    return Err(ForageError::InvalidEdit("food amount must be > 0".into()));
-                }
-                if self.world.is_blocked(position) {
-                    return Err(ForageError::InvalidEdit(
-                        "food must be placed outside walls".into(),
-                    ));
-                }
-                let source = FoodSource {
+                let source = self.new_source(&FoodSpec {
                     position,
                     radius,
                     amount,
-                    capacity: amount,
                     sugar,
                     places,
-                    drinking: 0,
-                };
+                })?;
                 self.world.food.push(source.clone());
                 self.base.food.push(source);
             }

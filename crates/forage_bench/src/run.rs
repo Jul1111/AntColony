@@ -3,13 +3,13 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-use forage_core::{Ant, AntState, Edit, ForageParams, Simulation, Vec2};
+use forage_core::{Ant, AntState, ForageParams, ForageResult, Simulation, Vec2};
 
 use crate::error::BenchError;
 use crate::experiment::{Count, Experiment, LateFood};
 
 /// What one run counted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct RunResult {
     /// Events on the first side.
     pub first: u32,
@@ -52,7 +52,7 @@ const COUNT_EVERY: f64 = 300.0;
 const COUNT_WEIGHT: u32 = 1000;
 
 /// Counts the ants drinking at two sources, see [`Count::Drinking`].
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Drinkers {
     /// Time of the next count, once an ant has drunk.
     next: Option<f64>,
@@ -89,6 +89,101 @@ impl Drinkers {
     }
 }
 
+/// Runs an experiment step by step, and counts what its publication counts.
+#[derive(Debug)]
+pub struct Observer {
+    experiment: Experiment,
+    /// Food still to bring.
+    late: Vec<LateFood>,
+    result: RunResult,
+    drinkers: Drinkers,
+    /// When an ant first drank, in minutes.
+    first_drink: Option<f32>,
+    steps: u64,
+    before: Vec<(u32, Vec2, AntState)>,
+}
+
+impl Observer {
+    /// Ready to count from the start of a run of `experiment`.
+    pub fn new(experiment: &Experiment) -> Self {
+        Self {
+            late: experiment.late_food.clone(),
+            experiment: experiment.clone(),
+            result: RunResult::default(),
+            drinkers: Drinkers::default(),
+            first_drink: None,
+            steps: 0,
+            before: Vec::new(),
+        }
+    }
+
+    /// What was counted so far.
+    pub fn result(&self) -> RunResult {
+        self.result
+    }
+
+    /// Advances `sim`, which [`Experiment::start`] made, by a step of `dt` seconds. Brings
+    /// the food that comes late.
+    pub fn step(&mut self, sim: &mut Simulation, dt: f32) -> ForageResult<()> {
+        let minute = self.steps as f32 * dt / 60.0;
+        self.steps += 1;
+        if self.first_drink.is_none() && sim.ants().iter().any(Ant::is_drinking) {
+            self.first_drink = Some(minute);
+        }
+        let first_drink = self.first_drink;
+        let is_due = |late: &LateFood| {
+            let from = if late.after_first_drink {
+                first_drink
+            } else {
+                Some(0.0)
+            };
+            from.is_some_and(|from| from + late.minute <= minute)
+        };
+        while let Some(index) = self.late.iter().position(is_due) {
+            sim.bring_food(&self.late.remove(index).food)?;
+        }
+        self.before.clear();
+        self.before
+            .extend(sim.ants().iter().map(|a| (a.id, a.position, a.state)));
+        sim.step(dt);
+        if minute >= self.experiment.count_from {
+            self.count(sim);
+        }
+        Ok(())
+    }
+
+    /// Counts what the last step of `sim` did.
+    fn count(&mut self, sim: &Simulation) {
+        let result = &mut self.result;
+        match self.experiment.count {
+            Count::Drinking { first, second } => self.drinkers.count(sim, [first, second], result),
+            Count::DrinkingAt { first, second } => {
+                self.drinkers.leader = Some(0);
+                self.drinkers.count(sim, [first, second], result);
+            }
+            Count::Crossings { first, second } => {
+                for (ant, position, _) in moves(&self.before, sim.ants()) {
+                    let step = [position, ant.position];
+                    result.first += u32::from(cross(step, first));
+                    result.second += u32::from(cross(step, second));
+                }
+            }
+            Count::Loads { first, second } => {
+                for (ant, _, state) in moves(&self.before, sim.ants()) {
+                    if state != AntState::Searching || ant.state != AntState::Carrying {
+                        continue;
+                    }
+                    if ant.position.distance(first) <= ant.position.distance(second) {
+                        result.first += 1;
+                    } else {
+                        result.second += 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Runs `experiment` once with the random `seed`.
 pub fn run_once(
     experiment: &Experiment,
@@ -99,77 +194,13 @@ pub fn run_once(
         name: experiment.name.clone(),
         source,
     };
-    let mut params = params.clone();
-    params.ants.count = experiment.ants;
-    let map = experiment.map().map_err(failed)?;
-    let mut sim = Simulation::new(map, experiment.cell_size, params, Some(seed)).map_err(failed)?;
-    let mut late = experiment.late_food.clone();
-    let mut result = RunResult {
-        first: 0,
-        second: 0,
-    };
-    let mut drinkers = Drinkers::default();
-    let mut first_drink = None;
-    let mut before: Vec<(u32, Vec2, AntState)> = Vec::new();
+    let mut sim = experiment.start(params, Some(seed)).map_err(failed)?;
+    let mut observer = Observer::new(experiment);
     let steps = (experiment.minutes * 60.0 / experiment.step).round() as u64;
-    for i in 0..steps {
-        let minute = i as f32 * experiment.step / 60.0;
-        if first_drink.is_none() && sim.ants().iter().any(Ant::is_drinking) {
-            first_drink = Some(minute);
-        }
-        let is_due = |late: &LateFood| {
-            let from = if late.after_first_drink {
-                first_drink
-            } else {
-                Some(0.0)
-            };
-            from.is_some_and(|from| from + late.minute <= minute)
-        };
-        while let Some(index) = late.iter().position(is_due) {
-            let food = late.remove(index).food;
-            sim.apply(Edit::AddFood {
-                position: food.position,
-                radius: food.radius,
-                amount: food.amount,
-                sugar: food.sugar,
-                places: food.places,
-            })
-            .map_err(failed)?;
-        }
-        before.clear();
-        before.extend(sim.ants().iter().map(|a| (a.id, a.position, a.state)));
-        sim.step(experiment.step);
-        if minute < experiment.count_from {
-            continue;
-        }
-        if let Count::Drinking { first, second } = experiment.count {
-            drinkers.count(&sim, [first, second], &mut result);
-            continue;
-        }
-        if let Count::DrinkingAt { first, second } = experiment.count {
-            drinkers.leader = Some(0);
-            drinkers.count(&sim, [first, second], &mut result);
-            continue;
-        }
-        for (ant, position, state) in moves(&before, sim.ants()) {
-            let (first, second) = match experiment.count {
-                Count::Crossings { first, second } => {
-                    let step = [position, ant.position];
-                    (cross(step, first), cross(step, second))
-                }
-                Count::Drinking { .. } | Count::DrinkingAt { .. } => (false, false),
-                Count::Loads { first, second } => {
-                    let loaded = state == AntState::Searching && ant.state == AntState::Carrying;
-                    let nearer_first =
-                        ant.position.distance(first) <= ant.position.distance(second);
-                    (loaded && nearer_first, loaded && !nearer_first)
-                }
-            };
-            result.first += u32::from(first);
-            result.second += u32::from(second);
-        }
+    for _ in 0..steps {
+        observer.step(&mut sim, experiment.step).map_err(failed)?;
     }
-    Ok(result)
+    Ok(observer.result())
 }
 
 /// Runs every experiment with seeds 1, 2, 3..., on `threads` threads. The results

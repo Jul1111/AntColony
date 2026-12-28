@@ -8,6 +8,8 @@ mod ant_card;
 mod blend;
 mod controls;
 mod drawer;
+mod experiment_card;
+mod experiments_page;
 mod fields;
 mod look;
 mod maps_page;
@@ -35,6 +37,7 @@ use bevy_egui::{
 use crate::capture::{CaptureRequest, Capturing};
 use crate::config::{DefaultParams, FollowConfig, KeysConfig, Palette, Theme, UiConfig};
 use crate::editor::{EditorState, PointerCaptured};
+use crate::experiments::{CurrentReplay, Experiments};
 use crate::follow::Followed;
 use crate::input::KeyboardCaptured;
 use crate::maps_plugin::{MapCatalog, MapRequest};
@@ -95,6 +98,8 @@ struct HudData<'w> {
     menu: Res<'w, Menu>,
     capturing: Res<'w, Capturing>,
     follow: Res<'w, FollowConfig>,
+    experiments: Res<'w, Experiments>,
+    replay: Res<'w, CurrentReplay>,
 }
 
 /// Everything the HUD changes or sends.
@@ -206,7 +211,8 @@ fn draw_hud(
     if playing {
         let top = top_bar::show(&ctx, &data, &mut out);
         story::show(&ctx, top, &data, &out);
-        let card = ant_card::show(&ctx, top, &data, &mut out);
+        let card = ant_card::show(&ctx, top, &data, &mut out)
+            .or_else(|| experiment_card::show(&ctx, top, &data, &out.palette));
         let tools = tool_bar::show(&ctx, &data, &mut out);
         covered.y = tools.height() + 2.0 * margin;
         drawer::show(&ctx, top, tools, &data, &mut out);

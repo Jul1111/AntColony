@@ -6,7 +6,7 @@ use egui_phosphor::regular as icons;
 
 use super::fields::name_field;
 use super::style::{icon, panel_frame, title, to_egui};
-use super::{controls, look, maps_page, HudData, HudOutput};
+use super::{controls, experiments_page, look, maps_page, HudData, HudOutput};
 use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest, Page, Screen};
 use crate::scene::ActivePalette;
@@ -21,6 +21,19 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
                     header(ui, "Maps", data, out);
                     maps_page::show(ui, data, out);
                 });
+            }
+            Page::Experiments => {
+                modal(
+                    ctx,
+                    data,
+                    veil(data, &out.palette),
+                    "menu_experiments",
+                    |ui| {
+                        scrolling_page(ui, data, out, "Experiments", |ui, out| {
+                            experiments_page::show(ui, data, out);
+                        });
+                    },
+                );
             }
             Page::Look => look_page(ctx, data, out),
             Page::Controls => {
@@ -143,6 +156,7 @@ fn entries(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
         }
         for (glyph, name, page) in [
             (icons::MAP_TRIFOLD, "Maps", Page::Maps),
+            (icons::FLASK, "Experiments", Page::Experiments),
             (icons::PALETTE, "Look", Page::Look),
             (icons::KEYBOARD, "Controls", Page::Controls),
         ] {
