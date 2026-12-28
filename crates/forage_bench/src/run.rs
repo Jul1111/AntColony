@@ -31,6 +31,21 @@ fn cross(a: [Vec2; 2], b: [Vec2; 2]) -> bool {
     side(a, b[0]) != side(a, b[1]) && side(b, a[0]) != side(b, a[1])
 }
 
+/// The ants there before and after a step, with their former position and state. An ant
+/// that dies shifts the next ones in the list: they are told apart by their id, which only
+/// grows along the list.
+fn moves<'a>(
+    before: &'a [(u32, Vec2, AntState)],
+    ants: &'a [Ant],
+) -> impl Iterator<Item = (&'a Ant, Vec2, AntState)> {
+    let mut before = before.iter().peekable();
+    ants.iter().filter_map(move |ant| {
+        while before.next_if(|(id, ..)| *id < ant.id).is_some() {}
+        let &(_, position, state) = before.next_if(|(id, ..)| *id == ant.id)?;
+        Some((ant, position, state))
+    })
+}
+
 /// Time between two counts of the ants drinking, in seconds.
 const COUNT_EVERY: f64 = 300.0;
 /// What each count weighs in a [`RunResult`].
@@ -95,7 +110,7 @@ pub fn run_once(
     };
     let mut drinkers = Drinkers::default();
     let mut first_drink = None;
-    let mut before: Vec<(Vec2, AntState)> = Vec::new();
+    let mut before: Vec<(u32, Vec2, AntState)> = Vec::new();
     let steps = (experiment.minutes * 60.0 / experiment.step).round() as u64;
     for i in 0..steps {
         let minute = i as f32 * experiment.step / 60.0;
@@ -122,7 +137,7 @@ pub fn run_once(
             .map_err(failed)?;
         }
         before.clear();
-        before.extend(sim.ants().iter().map(|a| (a.position, a.state)));
+        before.extend(sim.ants().iter().map(|a| (a.id, a.position, a.state)));
         sim.step(experiment.step);
         if minute < experiment.count_from {
             continue;
@@ -136,7 +151,7 @@ pub fn run_once(
             drinkers.count(&sim, [first, second], &mut result);
             continue;
         }
-        for (ant, &(position, state)) in sim.ants().iter().zip(&before) {
+        for (ant, position, state) in moves(&before, sim.ants()) {
             let (first, second) = match experiment.count {
                 Count::Crossings { first, second } => {
                     let step = [position, ant.position];
@@ -190,4 +205,27 @@ pub fn run_all(
         results[i].push(result?);
     }
     Ok(results)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ant(id: u32, x: f32) -> Ant {
+        let mut ant = Ant::new(Vec2::new(x, 0.0), 0.0, Vec2::ZERO);
+        ant.id = id;
+        ant
+    }
+
+    #[test]
+    fn a_death_does_not_mix_up_the_ants() {
+        let state = AntState::Searching;
+        let before = [0, 1, 2, 3].map(|id| (id, Vec2::new(id as f32, 0.0), state));
+        // Ant 1 died, ant 4 was born.
+        let after = [ant(0, 0.1), ant(2, 2.1), ant(3, 3.1), ant(4, 0.0)];
+        let moved: Vec<(u32, f32)> = moves(&before, &after)
+            .map(|(ant, from, _)| (ant.id, from.x))
+            .collect();
+        assert_eq!(moved, [(0, 0.0), (2, 2.0), (3, 3.0)]);
+    }
 }
