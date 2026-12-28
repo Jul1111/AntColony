@@ -345,7 +345,7 @@ fn map(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     ui.horizontal(|ui| {
         if ui
             .button(format!("{} Revert map", icons::ARROW_COUNTER_CLOCKWISE))
-            .on_hover_text("Drop every edit and restart from the original map")
+            .on_hover_text("Drop the edits made since the map was loaded or saved, and restart")
             .clicked()
         {
             out.commands.write(SimCommand::RevertMap);

@@ -1130,3 +1130,12 @@ Format: `D-<number> — <title>` · date · status.
   10 mm ahead on both sides. Faint trails are drawn stronger than they are, to be visible.
 - **Removed:** the second camera, its image and its settings (`magnifier_*`).
 - **Alternatives:** a written diary of its trips (needs reading, while the ant walks on).
+
+## D-57 — Reverting goes back to the last save
+2026-12-28 · Accepted · Changes D-25
+
+- **Decision:** `revert_map()`, "Revert map" and "Discard" drop the edits made since the map was
+  loaded **or saved**. They used to rebuild the map that was loaded, whatever was saved since.
+- **Why:** after "Save as", the saved map is the one selected in the catalog. Discarding later
+  edits brought back the map it was drawn from, under the name of the saved one.
+- **Known limits:** going back to the first map after a save takes selecting it in the list.

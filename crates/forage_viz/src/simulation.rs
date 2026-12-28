@@ -73,7 +73,7 @@ pub enum SimCommand {
     Redo,
     /// The edited map was written to a file.
     MarkSaved,
-    /// Drop every edit and restart from the original map.
+    /// Drop the edits made since the map was loaded or saved, and restart.
     RevertMap,
     /// Replace the map, keeping the current parameters. The map must build
     /// with `[world] cell_size` (the maps plugin checks it before sending).

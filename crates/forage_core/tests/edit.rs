@@ -258,6 +258,8 @@ fn map_edits_are_unsaved_until_saved_or_reverted() {
     assert!(sim.has_unsaved_edits());
     sim.revert_map();
     assert!(!sim.has_unsaved_edits());
+    assert!(sim.world().is_blocked(center), "back to the saved map");
+    assert_eq!(sim.world().nest.position, Vec2::new(50.0, 100.0));
 }
 
 fn paint(sim: &mut Simulation, x: f32) -> Vec2 {
