@@ -33,6 +33,12 @@ impl Previews {
         let colors = PreviewColors {
             background: rgb(palette.floor()),
             walls: rgb(palette.walls()),
+            // As in the scene, where card has holes instead of walls.
+            wall_opacity: if palette.glows() {
+                preview::WALL_OPACITY
+            } else {
+                1.0
+            },
             nest: rgb(palette.palette.nest.0),
             food: rgb(palette.palette.food.0),
         };

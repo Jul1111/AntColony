@@ -1139,3 +1139,21 @@ Format: `D-<number> — <title>` · date · status.
 - **Why:** after "Save as", the saved map is the one selected in the catalog. Discarding later
   edits brought back the map it was drawn from, under the name of the saved one.
 - **Known limits:** going back to the first map after a save takes selecting it in the list.
+
+## D-60 — True colors of translucent panels
+2026-12-28 · Accepted · Completes D-30 and D-46
+
+- **Decision:**
+  - The colors that egui hands to the renderer are corrected in one place (`ui/blend.rs`):
+    translucent ones are multiplied by their opacity in linear light, the way the camera blends.
+  - The mark of an information message has the color of the text. The accent is left to what is
+    selected or measured, since it is red in "Card · Day", like errors.
+  - Previews of maps fill the walls of card with their color, as in the scene.
+- **Why:** egui multiplies sRGB values. Any translucent light color came out darker: the panels
+  of "Card · Day" were grey, disabled buttons were darker than the others, and lists ended with a
+  dirty band.
+- **Known limits:** colors are corrected at the corners of the shapes and interpolated between
+  them, which is wrong in the middle of a fade. Lists therefore end without a fade, and their
+  scroll bar always shows (`[ui.style] scroll_bar_opacity`).
+- **Alternatives:** opaque panels, no fades and other disabled buttons in light palettes (as many
+  exceptions to remember); another shader (a copy of the one of `bevy_egui` to maintain).

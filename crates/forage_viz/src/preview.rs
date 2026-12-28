@@ -5,16 +5,18 @@ use forage_core::{Map, Vec2};
 /// Smallest radius of the nest and food sources, in pixels, so they stay visible.
 const MIN_MARKER_PIXELS: f32 = 3.0;
 
-/// Opacity of the inside of walls; their outline is opaque.
-const WALL_FILL: f32 = 0.35;
+/// Opacity of the inside of walls that stand on the floor.
+pub const WALL_OPACITY: f32 = 0.35;
 
 /// Colors of a preview, as sRGB bytes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PreviewColors {
     /// Floor.
     pub background: [u8; 3],
     /// Walls.
     pub walls: [u8; 3],
+    /// Opacity of the inside of walls, 0 to 1; their outline is opaque.
+    pub wall_opacity: f32,
     /// The nest.
     pub nest: [u8; 3],
     /// Food sources.
@@ -71,7 +73,7 @@ pub fn draw(map: &Map, colors: &PreviewColors, max_width: usize, max_height: usi
             } else if is_edge(x, y) {
                 colors.walls
             } else {
-                mix(colors.background, colors.walls, WALL_FILL)
+                mix(colors.background, colors.walls, colors.wall_opacity)
             }
         })
         .collect();
