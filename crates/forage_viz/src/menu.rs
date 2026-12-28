@@ -65,7 +65,7 @@ pub enum MenuRequest {
     Resume,
     /// Close the pause menu and restart the map, keeping its edits.
     Restart,
-    /// Show another page, opening the pause menu if needed.
+    /// Show another page. From the simulation, going back from it returns there.
     Show(Page),
     /// Leave the map, after a confirmation when it has unsaved edits.
     Leave(Leave),
@@ -89,6 +89,8 @@ pub struct Menu {
     loading: bool,
     /// Whether the simulation was paused when the pause menu opened.
     was_paused: bool,
+    /// The page was opened from the simulation: going back returns there.
+    direct: bool,
 }
 
 impl Menu {
@@ -104,6 +106,7 @@ impl Menu {
             pending: None,
             loading: false,
             was_paused: false,
+            direct: false,
         }
     }
 
@@ -119,6 +122,9 @@ impl Menu {
         }
         match (self.screen, self.page) {
             (Screen::Playing, _) => Some(MenuRequest::Open),
+            (Screen::Paused, page) if self.direct && page != Page::Root => {
+                Some(MenuRequest::Resume)
+            }
             (_, Page::Maps | Page::Experiments | Page::Look | Page::Controls) => {
                 Some(MenuRequest::Show(Page::Root))
             }
@@ -234,7 +240,10 @@ fn handle_requests(
                 }
             }
             MenuRequest::Show(page) => {
-                pause(&mut menu, &time, &mut out);
+                if menu.screen == Screen::Playing {
+                    pause(&mut menu, &time, &mut out);
+                    menu.direct = true;
+                }
                 menu.page = *page;
             }
             MenuRequest::Leave(action) => {
@@ -271,6 +280,7 @@ fn pause(menu: &mut Menu, time: &Time<Virtual>, out: &mut Outbox) {
         menu.was_paused = time.is_paused();
         menu.screen = Screen::Paused;
         menu.page = Page::Root;
+        menu.direct = false;
         out.commands.write(SimCommand::SetPaused(true));
     }
 }

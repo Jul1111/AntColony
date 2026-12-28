@@ -5,6 +5,7 @@
 //! `MapRequest`, `PaletteRequest`); it never changes the simulation directly.
 
 mod ant_card;
+mod blend;
 mod controls;
 mod drawer;
 mod experiment_card;
@@ -29,7 +30,8 @@ pub use toasts::{Toast, Toasts};
 
 use bevy::prelude::*;
 use bevy_egui::{
-    egui, EguiContexts, EguiGlobalSettings, EguiPlugin, EguiPrimaryContextPass, PrimaryEguiContext,
+    egui, EguiContexts, EguiGlobalSettings, EguiPlugin, EguiPostUpdateSet, EguiPrimaryContextPass,
+    PrimaryEguiContext,
 };
 
 use crate::capture::{CaptureRequest, Capturing};
@@ -149,6 +151,10 @@ impl Plugin for UiPlugin {
             .add_message::<CaptureRequest>()
             .init_resource::<Capturing>()
             .add_systems(Update, toasts::collect)
+            .add_systems(
+                PostUpdate,
+                blend::correct.in_set(EguiPostUpdateSet::PostProcessOutput),
+            )
             .add_systems(EguiPrimaryContextPass, (apply_style, draw_hud).chain());
     }
 }

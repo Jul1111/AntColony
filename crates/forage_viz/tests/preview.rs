@@ -7,6 +7,7 @@ use forage_viz::preview::{draw, PreviewColors};
 const COLORS: PreviewColors = PreviewColors {
     background: [0, 0, 0],
     walls: [200, 200, 200],
+    wall_opacity: 0.35,
     nest: [255, 0, 0],
     food: [0, 255, 0],
 };
@@ -42,4 +43,22 @@ fn bundled_maps_show_nest_food_and_walls() {
             assert!(preview.pixels.contains(&color), "{name}: {color:?}");
         }
     }
+}
+
+#[test]
+fn opaque_walls_are_filled_with_their_color() {
+    let map = maps::load("double_bridge").unwrap();
+    let opaque = PreviewColors {
+        wall_opacity: 1.0,
+        ..COLORS
+    };
+    let count = |colors: &PreviewColors| {
+        let preview = draw(&map, colors, 120, 80);
+        preview
+            .pixels
+            .iter()
+            .filter(|p| **p == colors.walls)
+            .count()
+    };
+    assert!(count(&opaque) > 4 * count(&COLORS));
 }
