@@ -7,6 +7,7 @@
 mod ant_card;
 mod controls;
 mod drawer;
+mod fields;
 mod look;
 mod maps_page;
 mod menus;

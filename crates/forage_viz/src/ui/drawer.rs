@@ -5,6 +5,7 @@ use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 use egui_plot::{AxisHints, Line, Plot, PlotPoints};
 
+use super::fields::name_field;
 use super::parameters::{self, Row};
 use super::style::{panel_frame, strong, to_egui};
 use super::{look, DrawerTab, HudData, HudOutput};
@@ -363,17 +364,13 @@ fn map(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     ui.separator();
     ui.heading("Save as");
     let name = &mut out.hud.map_name;
-    ui.add(
-        egui::TextEdit::singleline(name)
-            .hint_text("map name")
-            .desired_width(f32::INFINITY),
-    );
+    let entered = name_field(ui, name, "map name", false);
     let save = egui::Button::new(format!("{} Save", icons::FLOPPY_DISK));
-    if ui
+    let clicked = ui
         .add_enabled(!name.trim().is_empty(), save)
         .on_hover_text("Save the edited map in the maps folder (never overwrites)")
-        .clicked()
-    {
+        .clicked();
+    if clicked || entered {
         out.maps.write(MapRequest::Save(name.clone()));
     }
 }

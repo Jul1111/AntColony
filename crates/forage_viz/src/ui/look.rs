@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
+use super::fields::name_field;
 use super::parameters::Row;
 use super::style::checkbox;
 use super::{HudData, HudOutput};
@@ -140,21 +141,17 @@ fn palette_editor(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput, palett
             }
         });
     let name = &mut out.hud.palette_name;
-    ui.add(
-        egui::TextEdit::singleline(name)
-            .hint_text("name of your palette")
-            .desired_width(f32::INFINITY),
-    );
+    let entered = name_field(ui, name, "name of your palette", false);
     ui.horizontal(|ui| {
         let save = egui::Button::new(format!("{} Save", icons::FLOPPY_DISK));
-        if ui
+        let clicked = ui
             .add_enabled(!name.trim().is_empty(), save)
             .on_hover_text(format!(
                 "Save in {} (updates your palette of the same name)",
                 data.theme.user_palettes.display()
             ))
-            .clicked()
-        {
+            .clicked();
+        if clicked || entered {
             out.palettes.write(PaletteRequest::Save(Box::new(Palette {
                 name: name.trim().to_owned(),
                 ..palette.clone()
