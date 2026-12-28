@@ -68,6 +68,10 @@ fn sections(ui: &mut egui::Ui, keys: &KeysConfig) {
         ui,
         "Map",
         [
+            (
+                name(keys.ground_layer),
+                "Show the trail, the traffic or nothing",
+            ),
             (tools, "Walls, food, nest, pheromone eraser, follow an ant"),
             (undo_keys(keys, false), "Undo"),
             (undo_keys(keys, true), "Redo"),

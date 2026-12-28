@@ -44,10 +44,11 @@ use crate::maps_plugin::{MapCatalog, MapRequest};
 use crate::menu::{Menu, MenuRequest, Page, Screen};
 use crate::notify::Notification;
 use crate::palettes_plugin::{PaletteLibrary, PaletteRequest};
-use crate::scene::{ActivePalette, MainCamera, ShowTrail};
+use crate::scene::{ActivePalette, MainCamera};
 use crate::settings::ResetSettings;
 use crate::simulation::{PreviousRun, Sim, SimCommand};
 use crate::stats::{ExportStats, StatsHistory};
+use crate::traffic::GroundLayer;
 use crate::view::CameraView;
 use crate::window::FullScreen;
 
@@ -106,7 +107,7 @@ struct HudData<'w> {
 #[derive(bevy::ecs::system::SystemParam)]
 struct HudOutput<'w> {
     hud: ResMut<'w, HudState>,
-    trail: ResMut<'w, ShowTrail>,
+    layer: ResMut<'w, GroundLayer>,
     view: ResMut<'w, CameraView>,
     palette: ResMut<'w, ActivePalette>,
     editor: ResMut<'w, EditorState>,

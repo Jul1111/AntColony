@@ -55,7 +55,7 @@ A set of independent [Bevy](https://bevyengine.org) plugins. They never call eac
 | `view`, `follow`, `editor`, `input` | Mouse and keyboard: move the view, follow an ant, edit the map |
 | `experiments` | The published experiment being replayed, counted by `forage_bench` |
 | `maps_plugin`, `palettes_plugin`, `settings` | What is saved from one session to the next |
-| `stats`, `capture` | Charts, CSV files and pictures |
+| `stats`, `traffic`, `capture` | Charts, CSV files, where ants walked, and pictures |
 | `menu`, `window` | Home screen, pause and full screen |
 
 For example, the button that restarts a run writes `SimCommand::Reset`. It does not know who answers.

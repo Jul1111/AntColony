@@ -351,6 +351,8 @@ pub struct KeysConfig {
     pub fullscreen: KeyCode,
     /// Save a picture of the scene.
     pub screenshot: KeyCode,
+    /// Show the trail, where ants walked, or neither.
+    pub ground_layer: KeyCode,
     /// Select the wall tool.
     pub tool_walls: KeyCode,
     /// Select the food tool.
@@ -475,6 +477,10 @@ pub struct RenderConfig {
     pub homing_opacity: f32,
     /// Trail level drawn 63 % opaque; stronger trails get closer to full color.
     pub pheromone_intensity: f32,
+    /// Contrast of the traffic map: higher makes quiet places fainter.
+    pub traffic_contrast: f32,
+    /// Opacity of the traffic map where most ants walked, 0 to 1.
+    pub traffic_opacity: f32,
     /// Opacity of poor food; rich food is opaque.
     pub poor_food_opacity: f32,
     /// Bloom and vignette on, at startup (the drawer can switch them off).
