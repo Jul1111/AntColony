@@ -26,7 +26,7 @@ speed_presets = [1.0, 10.0, 30.0, 60.0]
 scale_bar_width = 120.0     # at most, in logical pixels
 chart_height = 110.0        # height of each chart, in logical pixels
 chart_axis_width = 40.0      # kept for the labels at the left of a chart
-name_width = 132.0          # names of the settings and statistics in the drawer
+name_width = 132.0          # names of the settings in the drawer
 slider_width = 80.0
 
 # Home screen and pause menu.
@@ -57,6 +57,7 @@ text_size = 14.0
 small_size = 12.0
 heading_size = 17.0
 icon_size = 20.0
+scroll_bar_opacity = 0.4    # of lists that the mouse is not over
 
 # Slider bounds, written [min, max].
 [ui.sliders]
@@ -309,7 +310,7 @@ rate_window = 60.0          # seconds over which the delivery rate is averaged
 exports = "exports"         # directory of the CSV files
 
 [maps]
-directory = "maps"          # .toml maps listed in the drawer; "Save as" writes here
+directory = "maps"          # .toml maps listed in the Maps page; "Save as" writes here
 
 # "New empty" map.
 [maps.empty]

@@ -21,7 +21,9 @@ pub fn show(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     let mut next = (*out.palette).clone();
     ui.heading("Palette");
     palette_list(ui, data, &mut out.hud.palette_name, &mut next);
-    palette_editor(ui, data, out, &mut next.palette);
+    // Most people only choose a palette.
+    egui::CollapsingHeader::new("Colors")
+        .show_unindented(ui, |ui| palette_editor(ui, data, out, &mut next.palette));
     ui.separator();
     ui.heading("Scene");
     // Bounds are the ones `[theme]` validates: grey 0..=100, glow 0..=1.
@@ -141,7 +143,7 @@ fn palette_editor(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput, palett
             }
         });
     let name = &mut out.hud.palette_name;
-    let entered = name_field(ui, name, "name of your palette", false);
+    let entered = name_field(ui, name, "Name of your palette", false);
     ui.horizontal(|ui| {
         let save = egui::Button::new(format!("{} Save", icons::FLOPPY_DISK));
         let clicked = ui

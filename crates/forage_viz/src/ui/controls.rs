@@ -78,7 +78,7 @@ fn sections(ui: &mut egui::Ui, keys: &KeysConfig) {
         "Window",
         [
             (name(keys.fit_view), "Frame the whole map"),
-            (name(keys.drawer), "Settings and statistics"),
+            (name(keys.drawer), "Stats, parameters, map and look"),
             (name(keys.menu), "Menu, or back"),
             (name(keys.help), "This list"),
             (name(keys.fullscreen), "Full screen"),

@@ -92,6 +92,8 @@ pub struct UiStyle {
     pub heading_size: f32,
     /// Size of the icons of the bars.
     pub icon_size: f32,
+    /// Opacity of the scroll bar of the lists that the mouse is not over, 0 to 1.
+    pub scroll_bar_opacity: f32,
 }
 
 /// `[ui.menu]`: home screen and pause menu.

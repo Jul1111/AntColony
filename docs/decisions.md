@@ -1161,3 +1161,54 @@ Format: `D-<number> — <title>` · date · status.
   `ticks_per_second`, a replay is no longer the exact run of the report.
 - **Alternatives:** showing the report only (nothing to watch); several runs at once in the
   application (slow, and the bench does it).
+
+## D-60 — True colors of translucent panels
+2026-12-28 · Accepted · Completes D-30 and D-46
+
+- **Decision:**
+  - The colors that egui hands to the renderer are corrected in one place (`ui/blend.rs`):
+    translucent ones are multiplied by their opacity in linear light, the way the camera blends.
+  - The mark of an information message has the color of the text. The accent is left to what is
+    selected or measured, since it is red in "Card · Day", like errors.
+  - Previews of maps fill the walls of card with their color, as in the scene.
+- **Why:** egui multiplies sRGB values. Any translucent light color came out darker: the panels
+  of "Card · Day" were grey, disabled buttons were darker than the others, and lists ended with a
+  dirty band.
+- **Known limits:** colors are corrected at the corners of the shapes and interpolated between
+  them, which is wrong in the middle of a fade. Lists therefore end without a fade, and their
+  scroll bar always shows (`[ui.style] scroll_bar_opacity`).
+- **Alternatives:** opaque panels, no fades and other disabled buttons in light palettes (as many
+  exceptions to remember); another shader (a copy of the one of `bevy_egui` to maintain).
+
+## D-61 — One way to each page
+2026-12-28 · Accepted · Changes D-24, D-26 and D-54
+
+- **Decision:**
+  - One button of the top bar opens the panel; its tabs choose the page. Stats is the first one.
+  - Maps are chosen in the Maps page only. The Map tab names the map, tells whether it has
+    unsaved edits, and opens that page.
+  - A page of the menus opened from the simulation (help key, "All maps") goes back to it, paused
+    or not as before. Opened from a menu, it goes back to the menu.
+  - "Revert map" needs an edit. The button of the parameters says "Reset parameters".
+  - The color editor of the Look page is folded at first.
+- **Why:** two buttons and four tabs led to the same panel, and "Settings" was lit for pages that
+  are not settings. Maps had two lists, one without previews. F1 pressed twice did not resume.
+- **Known limits:** changing map from the panel takes one more click than with the former list.
+- **Alternatives:** a button per page (the smallest window has no room for them); keeping the list
+  in the panel (two places to keep alike).
+
+## D-62 — Layout beside the panel
+2026-12-28 · Accepted · Completes D-44 and D-54
+
+- **Decision:**
+  - With the panel open, the tool bar moves to the middle of the space left, like the map and the
+    line that tells the story. It stays in the middle of the window when it does not fit there
+    (food tool in a small window); the panel then ends above it.
+  - The top bar shows the current speed among the presets when it is another one. When the
+    window is too narrow, it drops the names of the counters, then the temperature.
+  - Statistics are in two columns, numbers aligned on the right.
+- **Why:** at 900 × 600 the tool bar cut the panel for a few pixels. A speed set with the slider lit
+  no button, so the bar no longer told it. The charts were below the bottom of the panel.
+- **Known limits:** the tool bar moves when the panel opens.
+- **Alternatives:** a tool bar on the left edge (covers the nest of most maps); a slider in the top
+  bar (no room in the smallest window).
