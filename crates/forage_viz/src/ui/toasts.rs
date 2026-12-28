@@ -124,7 +124,8 @@ pub(super) fn show(ctx: &egui::Context, corner: egui::Pos2, data: &HudData, out:
             for toast in data.toasts.iter().filter(shown) {
                 let fade = toast.remaining as f32 / data.config.animation_time;
                 let (glyph, color) = match toast.notification.level {
-                    Level::Info => (icons::CHECK_CIRCLE, ui.visuals().hyperlink_color),
+                    // Not the accent: it is red in some palettes, like the errors.
+                    Level::Info => (icons::CHECK_CIRCLE, ui.visuals().text_color()),
                     Level::Error => (icons::WARNING_CIRCLE, ui.visuals().error_fg_color),
                 };
                 ui.scope(|ui| {

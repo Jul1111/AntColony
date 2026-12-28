@@ -13,7 +13,7 @@ use crate::config::{Palette, UiConfig};
 use crate::home;
 use crate::input::key_name;
 use crate::maps_plugin::MapRequest;
-use crate::menu::{Leave, MenuRequest};
+use crate::menu::{MenuRequest, Page};
 use crate::notify::Notification;
 use crate::simulation::SimCommand;
 use crate::stats::{ExportStats, Sample, StatsHistory};
@@ -85,6 +85,8 @@ fn tabs(ui: &mut egui::Ui, current: &mut DrawerTab) {
 fn page(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     match out.hud.tab {
         DrawerTab::Stats => {
+            // The numbers are at the right: leave them clear of the scroll bar.
+            ui.set_max_width(ui.available_width() - ui.spacing().item_spacing.x);
             statistics(ui, data);
             charts(ui, data, &out.palette.palette, &mut out.export);
         }
@@ -171,23 +173,31 @@ fn statistics(ui: &mut egui::Ui, data: &HudData) {
         ("Carrying food", stats.carrying.to_string()),
         ("Back empty", stats.homing.to_string()),
     ];
-    for (subject, rows) in [
-        ("Time", time),
-        ("Food", food),
-        ("Colony", colony),
-        ("Ants", ants),
+    // Two subjects side by side, so that the charts show without scrolling.
+    for pair in [
+        [("Time", time), ("Food", food)],
+        [("Colony", colony), ("Ants", ants)],
     ] {
-        ui.heading(subject);
-        egui::Grid::new(subject)
-            .num_columns(2)
-            .min_col_width(config.name_width)
-            .show(ui, |ui| {
+        let spacing = ui.spacing().item_spacing.x;
+        // The gap between columns is wider than the one between a name and its value.
+        let gap = 2.0 * spacing;
+        ui.spacing_mut().item_spacing.x = gap;
+        ui.columns_const(|columns: &mut [egui::Ui; 2]| {
+            for (ui, (subject, rows)) in columns.iter_mut().zip(pair) {
+                ui.spacing_mut().item_spacing.x = spacing;
+                ui.heading(subject);
                 for (name, value) in rows {
-                    ui.label(name);
-                    ui.label(strong(value, &config.style));
-                    ui.end_row();
+                    ui.horizontal(|ui| {
+                        ui.label(name);
+                        let right = egui::Layout::right_to_left(egui::Align::Center);
+                        ui.with_layout(right, |ui| {
+                            ui.label(strong(value, &config.style));
+                        });
+                    });
                 }
-            });
+            }
+        });
+        ui.spacing_mut().item_spacing.x = spacing;
     }
 }
 
@@ -307,49 +317,51 @@ fn chart(
     });
 }
 
-/// Map list, refresh, new empty map, save and revert.
+/// The current map: choosing another one, reverting and saving.
 fn map(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     let catalog = &data.catalog;
-    let selected_label = catalog
+    let name = catalog
         .selected
         .and_then(|i| catalog.entries.get(i))
         .map_or(data.sim.map().name.as_str(), |e| e.label.as_str());
-    ui.heading("Map");
-    egui::ComboBox::from_id_salt("map")
-        .selected_text(selected_label)
-        .width(ui.available_width())
-        .show_ui(ui, |ui| {
-            for (index, entry) in catalog.entries.iter().enumerate() {
-                let selected = catalog.selected == Some(index);
-                if ui.selectable_label(selected, &entry.label).clicked() && !selected {
-                    out.menu
-                        .write(MenuRequest::Leave(Leave::Load(entry.source.clone())));
-                }
-            }
-        });
-    ui.horizontal(|ui| {
-        if ui
-            .button(format!("{} Refresh", icons::ARROWS_CLOCKWISE))
-            .on_hover_text("Scan the maps folder again")
-            .clicked()
-        {
-            out.maps.write(MapRequest::Refresh);
-        }
-        if ui
-            .button(format!("{} New empty", icons::FILE_PLUS))
-            .on_hover_text("A map with only the nest: draw it with the tools")
-            .clicked()
-        {
-            out.menu.write(MenuRequest::Leave(Leave::NewEmpty));
-        }
+    let edited = data.sim.has_unsaved_edits();
+    ui.heading(name);
+    ui.label(if edited {
+        "Edited, not saved yet."
+    } else {
+        "Draw on it with the tools below the map."
     });
     ui.horizontal(|ui| {
         if ui
-            .button(format!("{} Revert map", icons::ARROW_COUNTER_CLOCKWISE))
+            .button(format!("{} All maps", icons::MAP_TRIFOLD))
+            .on_hover_text("Choose another map, or start from an empty one")
+            .clicked()
+        {
+            out.menu.write(MenuRequest::Show(Page::Maps));
+        }
+        let revert = format!("{} Revert map", icons::ARROW_COUNTER_CLOCKWISE);
+        if ui
+            .add_enabled(edited, egui::Button::new(revert))
             .on_hover_text("Drop the edits made since the map was loaded or saved, and restart")
+            .on_disabled_hover_text("No edit to drop")
             .clicked()
         {
             out.commands.write(SimCommand::RevertMap);
+        }
+    });
+    ui.separator();
+    ui.heading("Save as");
+    let name = &mut out.hud.map_name;
+    let entered = name_field(ui, name, "Map name", false);
+    ui.horizontal(|ui| {
+        let save = egui::Button::new(format!("{} Save", icons::FLOPPY_DISK));
+        let clicked = ui
+            .add_enabled(!name.trim().is_empty(), save)
+            .on_hover_text("Save the edited map in the maps folder (never overwrites)")
+            .on_disabled_hover_text("Give the map a name to save it")
+            .clicked();
+        if clicked || entered {
+            out.maps.write(MapRequest::Save(name.clone()));
         }
         if ui
             .button(format!("{} Files", icons::FOLDER_OPEN))
@@ -361,16 +373,4 @@ fn map(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
             }
         }
     });
-    ui.separator();
-    ui.heading("Save as");
-    let name = &mut out.hud.map_name;
-    let entered = name_field(ui, name, "map name", false);
-    let save = egui::Button::new(format!("{} Save", icons::FLOPPY_DISK));
-    let clicked = ui
-        .add_enabled(!name.trim().is_empty(), save)
-        .on_hover_text("Save the edited map in the maps folder (never overwrites)")
-        .clicked();
-    if clicked || entered {
-        out.maps.write(MapRequest::Save(name.clone()));
-    }
 }

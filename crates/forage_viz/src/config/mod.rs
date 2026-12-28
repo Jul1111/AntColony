@@ -324,6 +324,7 @@ impl AppConfig {
             ("render.traffic_opacity", render.traffic_opacity),
             ("ui.menu.veil_opacity", self.ui.menu.veil_opacity),
             ("ui.style.panel_opacity", style.panel_opacity),
+            ("ui.style.scroll_bar_opacity", style.scroll_bar_opacity),
             ("render.bloom_threshold", render.bloom_threshold),
             ("render.baked_glow_with_bloom", render.baked_glow_with_bloom),
             ("render.vignette_intensity", render.vignette_intensity),
