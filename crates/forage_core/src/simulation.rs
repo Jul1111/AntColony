@@ -58,7 +58,7 @@ pub struct Simulation {
     params: ForageParams,
     /// The world [`Simulation::reset`] restarts from: the map plus every edit.
     base: World,
-    /// `base` as it was when the map was loaded, reverted or saved.
+    /// `base` as it was when the map was loaded or saved.
     saved: World,
     /// Earlier versions of `base`, latest last, at most `undo_depth`.
     undo: VecDeque<World>,
@@ -199,13 +199,9 @@ impl Simulation {
         self.reset();
     }
 
-    /// Drops every edit and restarts from the original map.
+    /// Drops the edits made since the map was loaded or saved, and restarts.
     pub fn revert_map(&mut self) {
-        self.base = self
-            .map
-            .build(self.cell_size)
-            .expect("the map was valid at construction");
-        self.saved = self.base.clone();
+        self.base = self.saved.clone();
         self.undo.clear();
         self.redo.clear();
         self.walls_revision += 1;
@@ -446,8 +442,8 @@ impl Simulation {
         }
     }
 
-    /// Whether walls, food or the nest were edited since the map was loaded,
-    /// reverted or saved ([`Simulation::mark_saved`]).
+    /// Whether walls, food or the nest were edited since the map was loaded
+    /// or saved ([`Simulation::mark_saved`]).
     pub fn has_unsaved_edits(&self) -> bool {
         self.base != self.saved
     }

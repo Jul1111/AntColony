@@ -207,6 +207,25 @@ fn discarding_to_the_home_screen_reverts_the_map() {
 }
 
 #[test]
+fn discarding_after_a_save_goes_back_to_the_saved_map() {
+    let mut app = app("discard_saved", |c| c.ui.menu.show_home = false);
+    paint(&mut app);
+    send(&mut app, MapRequest::Save("Mine".into()));
+    assert!(!sim(&app).has_unsaved_edits());
+    let later = Vec2::new(200.0, 60.0);
+    let edit = Edit::PaintWalls {
+        center: later,
+        radius: 10.0,
+    };
+    send(&mut app, SimCommand::Edit(edit));
+    send(&mut app, MenuRequest::Leave(Leave::MainMenu));
+    send(&mut app, MenuRequest::Discard);
+    // The catalog shows the saved map as the current one.
+    assert!(sim(&app).world().is_blocked(WALL), "the saved wall is lost");
+    assert!(!sim(&app).world().is_blocked(later));
+}
+
+#[test]
 fn quit_closes_the_application() {
     let mut app = app("quit", |_| ());
     app.world_mut()
