@@ -19,24 +19,29 @@ pub struct MainCamera;
 /// Camera translation and orthographic scale (world units per logical pixel)
 /// that fit `world` inside the window, with `margin` pixels around.
 pub fn fit_world(window: Vec2, margin: f32, world: Vec2) -> (Vec2, f32) {
-    frame_view(window, margin, 0.0, world, 1.0, world / 2.0)
+    frame_view(window, margin, Vec2::ZERO, world, 1.0, world / 2.0)
 }
 
 /// Camera translation and scale showing `center` in the middle of the free part of the
-/// window, `zoom` times closer than [`fit_world`]. A panel hides `covered` logical pixels
-/// on the right, or on the left if it is negative.
+/// window, `zoom` times closer than [`fit_world`]. Panels hide `covered` logical pixels: `x`
+/// on the right, or on the left if it is negative, and `y` at the bottom, where the margin
+/// is part of them.
 pub fn frame_view(
     window: Vec2,
     margin: f32,
-    covered: f32,
+    covered: Vec2,
     world: Vec2,
     zoom: f32,
     center: Vec2,
 ) -> (Vec2, f32) {
-    let free = window - Vec2::new(covered.abs(), 0.0);
+    let covered = Vec2::new(covered.x, (covered.y - margin).max(0.0));
+    let free = window - covered.abs();
     let usable = (free - 2.0 * margin).max(Vec2::ONE);
     let scale = (world / usable).max_element() / zoom;
-    (center + Vec2::new(covered / 2.0 * scale, 0.0), scale)
+    (
+        center + Vec2::new(covered.x, -covered.y) / 2.0 * scale,
+        scale,
+    )
 }
 
 /// Bloom strength for the current palette and effects switch.

@@ -35,7 +35,7 @@ pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &HudOutput) {
     };
     let text = story(&sim.stats(), sim.workers(), fullness, config.well_fed);
     // In the middle of the part of the window that the drawer leaves free.
-    let shift = -out.view.covered / 2.0;
+    let shift = -out.view.covered.x / 2.0;
     egui::Area::new("story".into())
         .anchor(
             egui::Align2::CENTER_TOP,

@@ -181,35 +181,40 @@ fn draw_hud(
     if toggled {
         out.hud.drawer_open = !out.hud.drawer_open;
     }
+    let margin = data.config.hud_margin;
     // The map moves beside the drawer, and stays there under the pause menu.
     // It is also beside the home menu, and beside the Look page of the menus.
     let home = data.menu.screen == Screen::Home;
     let look = !playing && data.menu.page == Page::Look;
     let covered = if look || (out.hud.drawer_open && !home) {
-        data.config.drawer_width + data.config.hud_margin
+        data.config.drawer_width + margin
     } else if home {
         -data.config.menu.home_width
     } else {
         0.0
     };
-    if out.view.target_covered != covered {
-        out.view.target_covered = covered;
-    }
-    let mut toasts_bottom = ctx.viewport_rect().bottom() - data.config.hud_margin;
+    let mut toasts = egui::pos2(margin, ctx.viewport_rect().bottom() - margin);
+    // Above the tool bar, which stays in mind while a menu hides it.
+    let mut covered = Vec2::new(covered, if home { 0.0 } else { out.view.target_covered.y });
     if playing {
         let top = top_bar::show(&ctx, &data, &mut out);
         story::show(&ctx, top, &data, &out);
-        ant_card::show(&ctx, top, &data, &mut out);
+        let card = ant_card::show(&ctx, top, &data, &mut out);
         let tools = tool_bar::show(&ctx, &data, &mut out);
+        covered.y = tools.height() + 2.0 * margin;
         drawer::show(&ctx, top, tools, &data, &mut out);
-        toasts_bottom = toasts::bottom_beside(&data, tools).min(toasts_bottom);
+        toasts.y = toasts::bottom_beside(&data, tools).min(toasts.y);
         if let Ok(Projection::Orthographic(view)) = camera.single() {
-            let top = scale_bar::show(&ctx, toasts_bottom, view.scale, &data);
-            toasts_bottom = top - data.config.hud_margin;
+            let top = scale_bar::show(&ctx, toasts.y, view.scale, &data);
+            toasts.y = top - margin;
         }
+        toasts.x = toasts::left_beside(&ctx, toasts, card, margin);
+    }
+    if out.view.target_covered != covered {
+        out.view.target_covered = covered;
     }
     menus::show(&ctx, &data, &mut out);
-    toasts::show(&ctx, toasts_bottom, &data, &mut out);
+    toasts::show(&ctx, toasts, &data, &mut out);
 
     // Only text fields keep the keyboard: a focused button would react to Space
     // or Tab along with the shortcuts.

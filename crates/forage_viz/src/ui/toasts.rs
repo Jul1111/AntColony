@@ -10,6 +10,9 @@ use crate::config::UiConfig;
 use crate::notify::{Action, Level, Notification};
 use crate::simulation::{PreviousRun, SimCommand};
 
+/// Name of the area that holds the toasts.
+const AREA: &str = "toasts";
+
 /// A notification on screen.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Toast {
@@ -84,9 +87,25 @@ pub(super) fn bottom_beside(data: &HudData, tools: egui::Rect) -> f32 {
     }
 }
 
-/// Draws the toasts, the latest one ending at `bottom`.
-pub(super) fn show(ctx: &egui::Context, bottom: f32, data: &HudData, out: &mut HudOutput) {
-    let margin = data.config.hud_margin;
+/// Where toasts must start to leave the `card` of the followed ant readable: beside it when
+/// those of the last frame, moved to end at `corner`, would cover it.
+pub(super) fn left_beside(
+    ctx: &egui::Context,
+    corner: egui::Pos2,
+    card: Option<egui::Rect>,
+    margin: f32,
+) -> f32 {
+    let height = ctx
+        .memory(|memory| memory.area_rect(AREA))
+        .map_or(0.0, |area| area.height());
+    match card {
+        Some(card) if corner.y - height < card.bottom() => card.right() + margin,
+        _ => corner.x,
+    }
+}
+
+/// Draws the toasts, the latest one with its lower left corner at `corner`.
+pub(super) fn show(ctx: &egui::Context, corner: egui::Pos2, data: &HudData, out: &mut HudOutput) {
     // A run cannot go on any more once the map has changed.
     let can_resume = data.previous.0.is_some();
     let shown = |toast: &&Toast| toast.notification.action.is_none() || can_resume;
@@ -95,9 +114,9 @@ pub(super) fn show(ctx: &egui::Context, bottom: f32, data: &HudData, out: &mut H
         .iter()
         .filter(shown)
         .any(|t| t.notification.action.is_some());
-    egui::Area::new("toasts".into())
+    egui::Area::new(AREA.into())
         .pivot(egui::Align2::LEFT_BOTTOM)
-        .fixed_pos(egui::pos2(margin, bottom))
+        .fixed_pos(corner)
         .interactable(clickable)
         // Above the menus and their veil.
         .order(egui::Order::Tooltip)
