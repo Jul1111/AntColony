@@ -16,7 +16,9 @@ const ERROR_FILE: &str = "error.txt";
 
 fn main() -> ExitCode {
     // Read first: its path is relative to the folder that the user started from.
-    let config = AppConfig::load(config_path_from_env().as_deref());
+    let config = config_path_from_env()
+        .map_err(StartupError::Arguments)
+        .and_then(|path| Ok(AppConfig::load(path.as_deref())?));
     let packaged = cfg!(feature = "desktop");
     if packaged {
         if let Err(error) = forage_viz::home::enter() {
@@ -24,10 +26,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     }
-    match config
-        .map_err(StartupError::from)
-        .and_then(forage_viz::build_app)
-    {
+    match config.and_then(forage_viz::build_app) {
         Ok(mut app) => {
             app.run();
             ExitCode::SUCCESS

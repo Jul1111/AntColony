@@ -12,6 +12,7 @@ pub use sections::{
 };
 pub use theme::{Ground, HexColor, Palette, Theme};
 
+use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -24,6 +25,9 @@ pub const DEFAULT_CONFIG: &str = include_str!("../../../../config/default.toml")
 
 /// Environment variable naming a configuration file.
 pub const CONFIG_ENV_VAR: &str = "ACO_CONFIG";
+
+/// How to start the application.
+const USAGE: &str = "usage: forage_viz [--config <path>]";
 
 /// Where a configuration was read from, for error messages.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -396,16 +400,33 @@ fn merge_palettes(base: &mut Vec<toml::Value>, over: Vec<toml::Value>) {
     }
 }
 
-/// Configuration path from `--config <path>`, else from [`CONFIG_ENV_VAR`].
-pub fn config_path_from_env() -> Option<PathBuf> {
-    let mut args = std::env::args().skip(1);
+/// Path of the configuration given by `args`, the command line without the name of the
+/// program: `--config <path>` or `--config=<path>`. Any other argument is an error, which
+/// explains the usage: a misspelt option would otherwise start the default configuration.
+pub fn config_path(args: impl IntoIterator<Item = OsString>) -> Result<Option<PathBuf>, String> {
+    let mut args = args.into_iter();
+    let mut path = None;
     while let Some(arg) = args.next() {
-        if arg == "--config" {
-            return args.next().map(PathBuf::from);
-        }
-        if let Some(path) = arg.strip_prefix("--config=") {
-            return Some(PathBuf::from(path));
-        }
+        let text = arg.to_string_lossy();
+        let value = if text == "--config" {
+            args.next()
+        } else if let Some(value) = text.strip_prefix("--config=") {
+            Some(value.into())
+        } else if text.starts_with("-psn_") {
+            // Given by older versions of macOS to the applications opened from the Finder.
+            continue;
+        } else {
+            return Err(format!("unknown argument `{text}`\n{USAGE}"));
+        };
+        let value = value.filter(|v| !v.is_empty());
+        path = Some(value.ok_or_else(|| format!("--config needs a path\n{USAGE}"))?);
     }
-    std::env::var_os(CONFIG_ENV_VAR).map(PathBuf::from)
+    Ok(path.map(PathBuf::from))
+}
+
+/// Configuration path from the command line, see [`config_path`], else from
+/// [`CONFIG_ENV_VAR`].
+pub fn config_path_from_env() -> Result<Option<PathBuf>, String> {
+    let given = config_path(std::env::args_os().skip(1))?;
+    Ok(given.or_else(|| std::env::var_os(CONFIG_ENV_VAR).map(PathBuf::from)))
 }
