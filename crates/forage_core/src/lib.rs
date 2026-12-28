@@ -27,7 +27,7 @@
 //!         compass_rate_deg: 100.0, wander_deg: 30.0, sensor_angle_deg: 45.0,
 //!         sensor_distance: 10.0, path_error: 10.0, ignore_trail: 0.13, recall_first: 0.746,
 //!         accepted_half: 0.45, accepted_power: 1.44, usual_sugar: 1.0, recall_third: 0.953, route_step: 15.0, route_sight: 150.0, route_patience: 15.0,
-//!         contact_time: 0.45, contact_distance: 4.0, crowded_marks: 0.55, push_chance: 0.57, push_width: 8.0, drinking_space: 2.0, place_tries: 2, u_turn_rate: 0.5,
+//!         contact_time: 0.45, contact_distance: 4.0, crowded_marks: 0.55, push_chance: 0.57, push_width: 8.0, drinking_space: 2.0, place_tries: 2, turned_home: 0.47, u_turn_rate: 0.5,
 //!         u_turn_time: 1.5, give_up_time: 60.0,
 //!     },
 //!     pheromones: PheromoneParams {

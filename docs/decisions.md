@@ -1289,22 +1289,40 @@ Format: `D-<number> — <title>` · date · status.
     leaves that source alone for the rest of the trip. Until now, it left only when all were taken.
   - **T-maze.** The size of the platforms and feeders is the published one. 7 % of the workers
     bring food there (`forager_share` of an experiment), instead of 20 %.
-- **Values:** both come from figure 2, read by eye, not from the share at the leading feeder.
+- **Values:** all come from figure 2, read by eye, not from the share at the leading feeder.
   7 % is the best of 5, 6, 7 and 8 % for the ants drinking (2B). 2 places is the median of what the
   ants leaving without food (2D) give at 6 points, which range from 0.8 to 6.
-- **Ants drinking** at both feeders, 7 runs (published, then simulated):
+- **Ants drinking** at both feeders, 28 runs (published, then simulated):
 
   | Holes | 15 min | 30 min | 45 min | 60 min | 90 min | 120 min |
   |---|---|---|---|---|---|---|
-  | 3 | 20, 29 | 26, 35 | 24, 33 | 19, 27 | 14, 16 | 12, 10 |
-  | 9 | 40, 40 | 40, 43 | 33, 31 | 23, 21 | 13, 13 | 11, 10 |
-  | 27 | 39, 41 | 39, 45 | 35, 30 | 25, 25 | 13, 11 | 11, 10 |
+  | 3 | 20, 29 | 26, 34 | 24, 31 | 19, 26 | 14, 17 | 12, 10 |
+  | 9 | 40, 38 | 40, 45 | 33, 34 | 23, 24 | 13, 13 | 11, 10 |
+  | 27 | 39, 38 | 39, 45 | 35, 33 | 25, 24 | 13, 13 | 11, 9 |
 
-- **Results, worse:** 7 results of 12 instead of 9, and 2 of 3 in the exam instead of 3. The share at
-  the leading feeder is 50, 51, 53 and 58 % (published: 51, 59, 62 and 63). Ants leave 9 holes for 27
-  in 17 runs of 24, when real ones stay. The former agreement relied on twice too many ants.
+- **Going home.** 47 % of the ants that find no place go home (`turned_home`) and keep the memory of
+  their way; the others look for another source. It is the mean of the 9 points of figure 2F.
+- **Results, worse:** 7 results of 12 instead of 9. The exam stays at 3 of 3, but ants now stay at 9
+  holes in 14 runs of 24 instead of 24. The share at the leading feeder is 50, 50, 55 and 57 %
+  (published: 51, 59, 62 and 63). The former agreement relied on more than twice too many ants.
+- **Why no side leads:** one visit is enough to change the habit of an ant. With 9 holes, of the ants
+  turned away from the leading feeder that then drank, 91 % did so at the other one, and they go
+  back where they last drank in more than 9 trips out of 10.
+- **Tried, not kept**, 28 runs each (leading feeder with 3, 9 and 27 holes):
+
+  | Change | 3 | 9 | 27 |
+  |---|---|---|---|
+  | This decision | 50 | 54 | 55 |
+  | An ant changes its habit after 2 visits elsewhere | 51 | 55 | 59 |
+  | After 3 visits | 51 | 57 | 58 |
+  | After 3 visits, and every ant without a place goes home | 54 | 59 | 58 |
+
+  Ants that keep their habit explain a good part of the gap with 9 and 27 holes, but no study that
+  could be read tells after how many visits they change it.
 - **Known limits:**
-  - Something that keeps real ants at the leading feeder is missing. With 9 holes, 35 runs for each
-    of 8 changes of a parameter (marks, choice, recruitment, exploration) gave 50 to 54 %.
+  - Nothing tried explains the 59 % with 3 holes.
+  - With 9 holes, 8 changes of other parameters (marks, choice, recruitment, exploration), 35 runs
+    each, gave 50 to 54 %.
+  - With 1 hole, the feeders fill faster than in the study.
   - The exam files changed. Their results were not used, but they come from the same study.
 - **Alternatives:** keeping D-39, with better scores and too many ants; fitting to the leading share.

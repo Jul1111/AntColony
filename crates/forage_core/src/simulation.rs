@@ -745,6 +745,10 @@ fn interact(
                     ant.refused = Some(food.position);
                     ant.ignores_trail = true;
                     ant.memory.stop();
+                    // It still knows the way, for a later trip.
+                    if taken && rng.random::<f32>() < params.ants.turned_home {
+                        ant.turn_back_as(AntState::Homing);
+                    }
                 }
                 refuses
             });

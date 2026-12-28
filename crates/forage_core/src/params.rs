@@ -94,6 +94,9 @@ pub struct AntParams {
     pub drinking_space: f32,
     /// How many places an ant tries at a food source before it leaves without drinking.
     pub place_tries: u32,
+    /// Chance that an ant that found no place goes home, 0 to 1; the others look for
+    /// another source.
+    pub turned_home: f32,
     /// U-turns per second of an ant on a faint trail that leads the wrong way.
     pub u_turn_rate: f32,
     /// Seconds during which an ant keeps to its new way after a U-turn.
@@ -169,6 +172,7 @@ impl AntParams {
             ("ants.recall_third", self.recall_third),
             ("ants.crowded_marks", self.crowded_marks),
             ("ants.push_chance", self.push_chance),
+            ("ants.turned_home", self.turned_home),
             ("ants.start_fullness", self.start_fullness),
             ("ants.full_exits", self.full_exits),
         ] {
