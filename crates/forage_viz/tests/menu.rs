@@ -246,9 +246,24 @@ fn help_opens_from_the_simulation_and_goes_back() {
     assert_eq!(menu(&app).page, Page::Controls);
     assert!(paused(&app));
     press_key(&mut app, help);
-    assert_eq!(menu(&app).page, Page::Root);
-    press_menu_key(&mut app);
+    assert_eq!(menu(&app).screen, Screen::Playing);
     assert!(!paused(&app));
+}
+
+#[test]
+fn a_page_goes_back_to_where_it_was_opened() {
+    let mut app = app("direct", |c| c.ui.menu.show_home = false);
+    send(&mut app, SimCommand::SetPaused(true));
+    send(&mut app, MenuRequest::Show(Page::Maps));
+    press_menu_key(&mut app);
+    assert_eq!(menu(&app).screen, Screen::Playing);
+    assert!(paused(&app), "it was paused before");
+    // From the pause menu, back to the pause menu.
+    send(&mut app, MenuRequest::Open);
+    send(&mut app, MenuRequest::Show(Page::Maps));
+    press_menu_key(&mut app);
+    assert_eq!(menu(&app).screen, Screen::Paused);
+    assert_eq!(menu(&app).page, Page::Root);
 }
 
 #[test]

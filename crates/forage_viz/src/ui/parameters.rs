@@ -536,7 +536,10 @@ pub(super) fn show(ui: &mut egui::Ui, data: &HudData, commands: &mut MessageWrit
             });
     }
     ui.separator();
-    let all = egui::Button::new(format!("{} Reset all", icons::ARROW_COUNTER_CLOCKWISE));
+    let all = egui::Button::new(format!(
+        "{} Reset parameters",
+        icons::ARROW_COUNTER_CLOCKWISE
+    ));
     if ui
         .add_enabled(data.sim.params() != defaults, all)
         .on_hover_text("Every parameter back to the configuration")

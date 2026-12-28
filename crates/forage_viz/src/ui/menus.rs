@@ -18,7 +18,7 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
             Page::Root => root(ctx, data, out),
             Page::Maps => {
                 modal(ctx, data, veil(data, &out.palette), "menu_maps", |ui| {
-                    header(ui, "Maps", out);
+                    header(ui, "Maps", data, out);
                     maps_page::show(ui, data, out);
                 });
             }
@@ -74,7 +74,7 @@ fn scrolling_page(
     let height = ui.ctx().viewport_rect().height() - around;
     // The menu keeps its last size: let this page use all the room again.
     ui.set_max_height(height);
-    header(ui, name, out);
+    header(ui, name, data, out);
     let used = ui.min_rect().height() + ui.spacing().item_spacing.y;
     egui::ScrollArea::vertical()
         .max_height(height - used)
@@ -82,10 +82,12 @@ fn scrolling_page(
 }
 
 /// Back button and title of a page.
-fn header(ui: &mut egui::Ui, name: &str, out: &mut HudOutput) {
+fn header(ui: &mut egui::Ui, name: &str, data: &HudData, out: &mut HudOutput) {
     ui.horizontal(|ui| {
         if ui.button(icons::ARROW_LEFT).on_hover_text("Back").clicked() {
-            out.menu.write(MenuRequest::Show(Page::Root));
+            if let Some(request) = data.menu.back() {
+                out.menu.write(request);
+            }
         }
         ui.heading(name);
     });
@@ -231,7 +233,7 @@ fn unsaved_dialog(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
             data.sim.map().name
         ));
         let name = &mut out.hud.map_name;
-        let entered = name_field(ui, name, "map name", true);
+        let entered = name_field(ui, name, "Map name", true);
         ui.horizontal(|ui| {
             let save = egui::Button::new(format!("{} Save", icons::FLOPPY_DISK));
             let clicked = ui
