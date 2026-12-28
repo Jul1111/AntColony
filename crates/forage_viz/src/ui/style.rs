@@ -119,6 +119,9 @@ pub fn apply(ctx: &egui::Context, theme: &Theme, palette: &Palette, style: &UiSt
     ctx.all_styles_mut(|s| {
         s.visuals = visuals.clone();
         s.spacing.item_spacing = egui::vec2(style.item_spacing, style.item_spacing);
+        // A bar tells that a list goes on; a fade would leave a band on light panels.
+        s.spacing.scroll.fade.strength = 0.0;
+        s.spacing.scroll.dormant_handle_opacity = style.scroll_bar_opacity;
         s.text_styles = [
             (TextStyle::Body, FontId::proportional(style.text_size)),
             (TextStyle::Button, FontId::proportional(style.text_size)),

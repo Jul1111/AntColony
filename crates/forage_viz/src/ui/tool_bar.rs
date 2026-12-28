@@ -11,6 +11,9 @@ use crate::config::EditTool;
 use crate::input::key_name;
 use crate::simulation::SimCommand;
 
+/// Name of the area that holds the bar.
+const AREA: &str = "tool_bar";
+
 /// Icon, name and mouse buttons of a tool.
 fn describe(tool: EditTool) -> (&'static str, &'static str, &'static str) {
     match tool {
@@ -38,15 +41,34 @@ fn describe(tool: EditTool) -> (&'static str, &'static str, &'static str) {
     }
 }
 
-/// Draws the tool bar; returns the area it covers.
+/// How far the bar moves to be in the middle of the window left free by the drawer, which
+/// covers `covered`: not at all when the bar, `width` wide, has no room beside it.
+pub fn shift(window: f32, covered: f32, width: f32, margin: f32) -> f32 {
+    if covered > 0.0 && width + 2.0 * margin <= window - covered {
+        -covered / 2.0
+    } else {
+        0.0
+    }
+}
+
+/// Draws the tool bar; returns the area it covers once the drawer has stopped moving.
 pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::Rect {
     let (style, sliders) = (&data.config.style, &data.config.sliders);
+    let margin = data.config.hud_margin;
+    // The drawer slides: follow it, but decide from the place where it will stop.
+    let window = ctx.viewport_rect().width();
+    let width = ctx
+        .memory(|memory| memory.area_rect(AREA))
+        .map_or(0.0, |area| area.width());
+    let end = shift(window, out.view.target_covered.x, width, margin);
+    let now = if out.view.target_covered.x > 0.0 && end == 0.0 {
+        0.0
+    } else {
+        -out.view.covered.x.max(0.0) / 2.0
+    };
     let editor = &mut out.editor;
-    egui::Area::new("tool_bar".into())
-        .anchor(
-            egui::Align2::CENTER_BOTTOM,
-            egui::vec2(0.0, -data.config.hud_margin),
-        )
+    egui::Area::new(AREA.into())
+        .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(now, -margin))
         .show(ctx, |ui| {
             panel_frame(ctx, style).show(ui, |ui| {
                 let row = ui.horizontal(|ui| {
@@ -166,4 +188,18 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
         })
         .response
         .rect
+        .translate(egui::vec2(end - now, 0.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shift;
+
+    #[test]
+    fn the_bar_is_centred_beside_the_drawer_when_it_fits() {
+        // Drawer closed, open with room, open without.
+        assert_eq!(shift(1600.0, 0.0, 400.0, 12.0), 0.0);
+        assert_eq!(shift(1600.0, 352.0, 400.0, 12.0), -176.0);
+        assert_eq!(shift(900.0, 352.0, 840.0, 12.0), 0.0);
+    }
 }
