@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use forage_core::Map;
 use thiserror::Error;
 
-use crate::files;
+use crate::config::RenderConfig;
+use crate::scene::shadow_reach;
+use crate::{files, units};
 
 /// Maps embedded in the binary, by name (the file name in `maps/` without extension).
 pub const BUNDLED: [(&str, &str); 4] = [
@@ -43,6 +45,30 @@ pub enum MapError {
         /// Underlying error (includes line and key).
         source: toml::de::Error,
     },
+    /// The pictures of the map would not fit in the memory of every graphics card.
+    #[error("map `{name}` is too large: at most {} on each side", units::length(*limit))]
+    TooLarge {
+        /// Name of the map.
+        name: String,
+        /// Longest side that can be shown, in millimetres.
+        limit: f32,
+    },
+}
+
+/// Widest picture that every graphics card can show, in pixels (default limit of WebGPU).
+const LARGEST_PICTURE: usize = 8192;
+
+/// Whether `map` can be drawn: the application would stop on a map that cannot.
+pub fn check_size(map: &Map, cell_size: f32, render: &RenderConfig) -> Result<(), MapError> {
+    let cells = LARGEST_PICTURE / (render.wall_pixels_per_cell as usize).max(1);
+    let limit = cells.saturating_sub(2 * shadow_reach(render)) as f32 * cell_size;
+    if map.width > limit || map.height > limit {
+        return Err(MapError::TooLarge {
+            name: map.name.clone(),
+            limit,
+        });
+    }
+    Ok(())
 }
 
 /// Names of the bundled maps.

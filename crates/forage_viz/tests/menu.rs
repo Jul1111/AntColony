@@ -31,6 +31,7 @@ fn app(name: &str, change: fn(&mut AppConfig)) -> App {
         .insert_resource(config.keys)
         .insert_resource(config.maps)
         .insert_resource(config.world)
+        .insert_resource(config.render)
         .insert_resource(config.simulation)
         .insert_resource(sim)
         .add_plugins((SimulationPlugin, MapsPlugin, MenuPlugin));

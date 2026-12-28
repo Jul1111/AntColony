@@ -103,6 +103,7 @@ fn app(directory: PathBuf) -> App {
         )))
         .insert_resource(config.simulation.clone())
         .insert_resource(config.world)
+        .insert_resource(config.render)
         .insert_resource(config.maps.clone())
         .insert_resource(Sim::from_config(&config).unwrap())
         .add_plugins((SimulationPlugin, MapsPlugin));
@@ -204,4 +205,18 @@ fn broken_file_reports_an_error_and_keeps_the_map() {
     request(&mut app, MapRequest::Load(broken));
     assert_eq!(last_notification(&mut app).level, Level::Error);
     assert_eq!(app.world().resource::<Sim>().map().name, "Double bridge");
+}
+
+#[test]
+fn a_map_too_large_to_draw_is_not_loaded() {
+    let dir = temp_dir("large");
+    let desert = Map::empty("Desert", 40_000.0, 500.0, 10.0);
+    std::fs::write(dir.join("desert.toml"), toml::to_string(&desert).unwrap()).unwrap();
+    let mut app = app(dir);
+    let last = app.world().resource::<MapCatalog>().entries.len() - 1;
+    let before = app.world().resource::<Sim>().map().name.clone();
+    let desert = source(&app, last);
+    request(&mut app, MapRequest::Load(desert));
+    assert_eq!(last_notification(&mut app).level, Level::Error);
+    assert_eq!(app.world().resource::<Sim>().map().name, before);
 }
