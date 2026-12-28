@@ -75,6 +75,9 @@ pub struct HudState {
     pub tab: DrawerTab,
     /// Whether a line tells what the colony is doing.
     pub story: bool,
+    /// Whether the card of an experiment shows the publication; `None` until the user
+    /// chooses: it then depends on the room.
+    pub experiment_details: Option<bool>,
     /// Name typed for "Save as".
     pub map_name: String,
     /// Name typed in the palette editor.
@@ -211,9 +214,9 @@ fn draw_hud(
     let mut covered = Vec2::new(covered, if home { 0.0 } else { out.view.target_covered.y });
     if playing {
         let top = top_bar::show(&ctx, &data, &mut out);
-        story::show(&ctx, top, &data, &out);
         let card = ant_card::show(&ctx, top, &data, &mut out)
-            .or_else(|| experiment_card::show(&ctx, top, &data, &out.palette));
+            .or_else(|| experiment_card::show(&ctx, top, &data, &mut out));
+        story::show(&ctx, top, card, &data, &out);
         let tools = tool_bar::show(&ctx, &data, &mut out);
         covered.y = tools.height() + 2.0 * margin;
         drawer::show(&ctx, top, tools, &data, &mut out);
