@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
 
+use super::fields::name_field;
 use super::style::{icon, panel_frame, title, to_egui};
 use super::{controls, look, maps_page, HudData, HudOutput};
 use crate::maps_plugin::MapRequest;
@@ -230,19 +231,15 @@ fn unsaved_dialog(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) {
             data.sim.map().name
         ));
         let name = &mut out.hud.map_name;
-        ui.add(
-            egui::TextEdit::singleline(name)
-                .hint_text("map name")
-                .desired_width(f32::INFINITY),
-        );
+        let entered = name_field(ui, name, "map name", true);
         ui.horizontal(|ui| {
             let save = egui::Button::new(format!("{} Save", icons::FLOPPY_DISK));
-            if ui
+            let clicked = ui
                 .add_enabled(!name.trim().is_empty(), save)
                 .on_hover_text("Save under this name, then continue")
                 .on_disabled_hover_text("Give the map a name to save it")
-                .clicked()
-            {
+                .clicked();
+            if clicked || entered {
                 out.maps.write(MapRequest::Save(name.clone()));
             }
             if ui
