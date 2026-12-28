@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::config::Palette;
+use crate::files;
 
 /// Why user palettes could not be read or written.
 #[derive(Debug, Error)]
@@ -88,10 +89,7 @@ fn write(path: &Path, palettes: &[Palette]) -> Result<(), PaletteError> {
         source,
     };
     let text = to_toml(palettes)?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(io)?;
-    }
-    std::fs::write(path, text).map_err(io)
+    files::write(path, &text).map_err(io)
 }
 
 /// Adds `palette` to the file, replacing the user palette of the same name.
