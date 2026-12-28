@@ -448,8 +448,10 @@ impl Simulation {
         self.base != self.saved
     }
 
-    /// Records that [`Simulation::edited_map`] was saved.
-    pub fn mark_saved(&mut self) {
+    /// Records that [`Simulation::edited_map`] was saved as `name`: it becomes
+    /// [`Simulation::map`].
+    pub fn mark_saved(&mut self, name: impl Into<String>) {
+        self.map = self.edited_map(name);
         self.saved = self.base.clone();
     }
 
@@ -616,7 +618,7 @@ impl Simulation {
         &self.params
     }
 
-    /// The map the simulation was built from.
+    /// The map the simulation was built from, or the last one saved.
     pub fn map(&self) -> &Map {
         &self.map
     }

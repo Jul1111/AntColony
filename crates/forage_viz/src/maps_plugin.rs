@@ -109,7 +109,7 @@ fn handle_requests(
                 let map = sim.edited_map(name.trim());
                 match maps::save(&map, &maps_config.directory) {
                     Ok(path) => {
-                        commands.write(SimCommand::MarkSaved);
+                        commands.write(SimCommand::MarkSaved(map.name));
                         catalog.entries = maps::scan(&maps_config.directory);
                         catalog.selected = catalog
                             .entries
