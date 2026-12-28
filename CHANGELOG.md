@@ -2,6 +2,19 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.1.1 — 2026-12-28
+
+- Ants no longer cross walls, nor stay inside one when the nest is moved.
+- Closing the window asks what to do with unsaved edits, as "Quit" does.
+- "Revert map" goes back to the last saved version of the map.
+- A saved map is shown under its new name.
+- Enter saves a map or a palette under the typed name.
+- The tool bar, the messages and the card of the followed ant no longer hide the map or each other.
+- A map too large to draw is refused with a message instead of stopping the application.
+- A file that cannot be written completely keeps its former content.
+- A mistake in the command line is reported.
+- Painting walls is about twice as fast.
+
 ## 0.1.0 — 2026-12-27
 
 First version.
