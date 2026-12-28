@@ -2942,6 +2942,7 @@ dependencies = [
  "bevy_egui",
  "egui-phosphor",
  "egui_plot",
+ "forage_bench",
  "forage_core",
  "serde",
  "thiserror 2.0.24",

@@ -72,6 +72,11 @@ feels: the trail under each antenna, the food in its crop, and where it believes
 
 ![Statistics beside the map](docs/images/stats.png)
 
+**Replay real experiments:** fourteen of them, published by biologists. A card counts the ants of your run
+beside the result obtained with real ones.
+
+![A bridge with a short and a long branch, and the published result](docs/images/experiment.png)
+
 You can also:
 
 - **draw your own world** with the mouse: walls, food and nest, with undo and redo;
@@ -195,6 +200,8 @@ cargo run --release -p forage_viz -- --config my.toml
 Maps are TOML files too: see [`maps/`](maps). Those you save appear in the list of maps.
 
 ### Replaying the experiments
+
+The application replays one run at a time. This makes all of them, and writes the report:
 
 ```sh
 cargo run --release -p forage_bench                              # all of them, several minutes

@@ -197,6 +197,15 @@ impl AppConfig {
             ("ui.menu.maps_height", self.ui.menu.maps_height),
             ("ui.menu.preview_size", self.ui.menu.preview_size[0]),
             ("ui.menu.preview_size", self.ui.menu.preview_size[1]),
+            (
+                "ui.menu.experiment_picture",
+                self.ui.menu.experiment_picture[0],
+            ),
+            (
+                "ui.menu.experiment_picture",
+                self.ui.menu.experiment_picture[1],
+            ),
+            ("ui.experiment_width", self.ui.experiment_width),
             ("ui.style.text_size", self.ui.style.text_size),
             ("ui.style.small_size", self.ui.style.small_size),
             ("ui.style.heading_size", self.ui.style.heading_size),

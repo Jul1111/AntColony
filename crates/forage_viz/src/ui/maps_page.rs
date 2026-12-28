@@ -4,10 +4,10 @@ use bevy::ecs::change_detection::Tick;
 use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_phosphor::regular as icons;
+use forage_core::Map;
 
 use super::style::soft_accent;
 use super::{HudData, HudOutput};
-use crate::maps::MapEntry;
 use crate::maps_plugin::MapRequest;
 use crate::menu::{Leave, MenuRequest};
 use crate::preview::{self, PreviewColors};
@@ -22,10 +22,17 @@ type Tile = Option<(egui::TextureHandle, String)>;
 pub struct Previews {
     drawn_for: Option<(Tick, ActivePalette)>,
     tiles: Vec<Tile>,
+    experiments: Vec<Tile>,
 }
 
 impl Previews {
-    fn update(&mut self, ui: &egui::Ui, data: &HudData, palette: &ActivePalette) {
+    /// Picture of an experiment, by its place in the list.
+    pub fn experiment(&self, index: usize) -> Option<&egui::TextureHandle> {
+        let tile = self.experiments.get(index)?.as_ref();
+        tile.map(|(texture, _)| texture)
+    }
+
+    pub fn update(&mut self, ui: &egui::Ui, data: &HudData, palette: &ActivePalette) {
         let key = (data.catalog.last_changed(), palette.clone());
         if self.drawn_for.as_ref() == Some(&key) {
             return;
@@ -47,7 +54,19 @@ impl Previews {
             .catalog
             .entries
             .iter()
-            .map(|entry| tile(ui.ctx(), entry, &colors, width, height))
+            .map(|entry| {
+                let map = entry.load().ok()?;
+                Some(tile(ui.ctx(), &map, &colors, width, height))
+            })
+            .collect();
+        self.experiments = data
+            .experiments
+            .0
+            .iter()
+            .map(|experiment| {
+                let map = experiment.map().ok()?;
+                Some(tile(ui.ctx(), &map, &colors, width, height))
+            })
             .collect();
         self.drawn_for = Some(key);
     }
@@ -60,13 +79,12 @@ fn rgb(color: Color) -> [u8; 3] {
 
 fn tile(
     ctx: &egui::Context,
-    entry: &MapEntry,
+    map: &Map,
     colors: &PreviewColors,
     width: usize,
     height: usize,
-) -> Tile {
-    let map = entry.load().ok()?;
-    let preview = preview::draw(&map, colors, width, height);
+) -> (egui::TextureHandle, String) {
+    let preview = preview::draw(map, colors, width, height);
     let image = egui::ColorImage::new(
         [preview.width, preview.height],
         preview
@@ -75,8 +93,8 @@ fn tile(
             .map(|&[r, g, b]| egui::Color32::from_rgb(r, g, b))
             .collect(),
     );
-    let texture = ctx.load_texture(&entry.label, image, egui::TextureOptions::LINEAR);
-    Some((texture, crate::units::size(map.width, map.height)))
+    let texture = ctx.load_texture(&map.name, image, egui::TextureOptions::LINEAR);
+    (texture, crate::units::size(map.width, map.height))
 }
 
 /// Draws the page. A click on a tile plays its map.

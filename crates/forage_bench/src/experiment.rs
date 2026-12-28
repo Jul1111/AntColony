@@ -2,7 +2,9 @@
 
 use std::path::Path;
 
-use forage_core::{FoodSpec, ForageResult, Grid, Map, NestSpec, Shape, Vec2};
+use forage_core::{
+    FoodSpec, ForageParams, ForageResult, Grid, Map, NestSpec, Shape, Simulation, Vec2,
+};
 use serde::Deserialize;
 
 use crate::error::BenchError;
@@ -247,6 +249,14 @@ impl Experiment {
             .and_then(|map| map.build(self.cell_size))
             .map(|_| ())
             .map_err(|e| e.to_string())
+    }
+
+    /// The colony of the experiment, ready to run with `params` and a random `seed` (drawn
+    /// when `None`).
+    pub fn start(&self, params: &ForageParams, seed: Option<u64>) -> ForageResult<Simulation> {
+        let mut params = params.clone();
+        params.ants.count = self.ants;
+        Simulation::new(self.map()?, self.cell_size, params, seed)
     }
 
     /// The map of the experiment: everything outside `arena.open` is a wall.

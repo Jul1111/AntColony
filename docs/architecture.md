@@ -11,6 +11,8 @@ flowchart LR
     experiments[experiments/*.toml] --> bench
     core[forage_core<br>the simulation] --> viz[forage_viz<br>the application]
     core --> bench[forage_bench<br>the validation]
+    bench -- counting --> viz
+    experiments --> viz
     bench --> report[docs/validation.md]
 ```
 
@@ -51,6 +53,7 @@ A set of independent [Bevy](https://bevyengine.org) plugins. They never call eac
 | `scene` | Draws the ground, the trail, the ants and the night |
 | `ui` | Bars, panels, menus and messages, with [egui](https://www.egui.rs) |
 | `view`, `follow`, `editor`, `input` | Mouse and keyboard: move the view, follow an ant, edit the map |
+| `experiments` | The published experiment being replayed, counted by `forage_bench` |
 | `maps_plugin`, `palettes_plugin`, `settings` | What is saved from one session to the next |
 | `stats`, `capture` | Charts, CSV files and pictures |
 | `menu`, `window` | Home screen, pause and full screen |

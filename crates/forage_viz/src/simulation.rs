@@ -8,9 +8,11 @@
 use std::time::Duration;
 
 use bevy::prelude::*;
+use forage_bench::Experiment;
 use forage_core::{Edit, ForageParams, Map, PastRun, Simulation};
 
 use crate::config::{AppConfig, SimulationConfig, WorldConfig};
+use crate::experiments::{CurrentReplay, Replay, FIRST_SEED};
 use crate::notify::{Action, Notification};
 use crate::{maps, units, StartupError};
 
@@ -79,6 +81,8 @@ pub enum SimCommand {
     /// Replace the map, keeping the current parameters. The map must build
     /// with `[world] cell_size` (the maps plugin checks it before sending).
     LoadMap(Map),
+    /// Replay a published experiment, with the parameters of the configuration.
+    Replay(Box<Experiment>),
 }
 
 /// Sent after the simulation switched to another map.
@@ -108,7 +112,8 @@ impl Plugin for SimulationPlugin {
             .add_message::<RunResumed>()
             .init_resource::<PreviousRun>()
             .add_message::<Notification>()
-            .add_systems(Startup, apply_start_settings)
+            .init_resource::<CurrentReplay>()
+            .add_systems(Startup, (apply_start_settings, keep_defaults))
             .add_systems(FixedUpdate, step)
             .add_systems(Update, apply_commands.in_set(CommandSet));
     }
@@ -119,6 +124,14 @@ fn apply_start_settings(config: Res<SimulationConfig>, mut time: ResMut<Time<Vir
     if config.start_paused {
         time.pause();
     }
+}
+
+/// Parameters of the configuration: those of the validation report.
+#[derive(Resource)]
+struct ReplayParams(ForageParams);
+
+fn keep_defaults(sim: Res<Sim>, mut commands: Commands) {
+    commands.insert_resource(ReplayParams(sim.params().clone()));
 }
 
 /// Bevy caps the simulated time of a frame after applying the speed: the cap
@@ -135,6 +148,8 @@ struct Outbox<'w> {
     resumed: MessageWriter<'w, RunResumed>,
     previous: ResMut<'w, PreviousRun>,
     notifications: MessageWriter<'w, Notification>,
+    replay: ResMut<'w, CurrentReplay>,
+    defaults: Res<'w, ReplayParams>,
 }
 
 impl Outbox<'_> {
@@ -144,6 +159,38 @@ impl Outbox<'_> {
         self.previous.0.get_or_insert(run);
         let notification = Notification::info(text).with(Action::ResumeRun);
         self.notifications.write(notification);
+    }
+
+    /// The colony was changed by hand: an experiment is no longer replayed as published.
+    fn alter(&mut self) {
+        if let Some(replay) = &mut self.replay.0 {
+            replay.altered = true;
+        }
+    }
+
+    /// Restarts an experiment changed by hand as it was published.
+    fn restore_experiment(&mut self, sim: &mut Sim) -> bool {
+        let Some(replay) = self.replay.0.as_mut().filter(|r| r.altered) else {
+            return false;
+        };
+        let mut params = self.defaults.0.clone();
+        params.ants.count = replay.experiment.ants;
+        // These parameters started it: they are valid.
+        let _ = sim.set_params(params);
+        sim.revert_map();
+        replay.restart();
+        replay.forget_former();
+        self.previous.0 = None;
+        true
+    }
+
+    /// Replaces the simulation.
+    fn install(&mut self, sim: &mut Sim, mut simulation: Simulation, replay: Option<Replay>) {
+        simulation.set_undo_depth(sim.undo_depth());
+        sim.0 = simulation;
+        self.replay.0 = replay;
+        self.previous.0 = None;
+        self.changed.write(MapChanged);
     }
 }
 
@@ -165,19 +212,44 @@ fn apply_commands(
             SimCommand::Step => {
                 if time.is_paused() {
                     let dt = fixed.timestep().as_secs_f32();
-                    advance(&mut sim, dt, &mut out.notifications);
+                    if advance(&mut sim, &mut out.replay, dt, &mut out.notifications) {
+                        time.pause();
+                    }
                 }
             }
             SimCommand::Start => {
-                sim.reset();
-                out.previous.0 = None;
+                if !out.restore_experiment(&mut sim) {
+                    sim.reset();
+                    out.previous.0 = None;
+                    if let Some(replay) = &mut out.replay.0 {
+                        replay.restart();
+                        replay.forget_former();
+                    }
+                }
             }
             SimCommand::Reset => {
+                if out.restore_experiment(&mut sim) {
+                    let text = "Experiment restarted without your changes";
+                    out.notifications.write(Notification::info(text));
+                    continue;
+                }
                 let run = sim.set_aside();
+                if let Some(replay) = &mut out.replay.0 {
+                    replay.restart();
+                }
                 out.offer(run, "Restarted".into());
             }
             SimCommand::NewSeed => {
+                if out.restore_experiment(&mut sim) {
+                    sim.reset_with_seed(None);
+                    let text = format!("New seed, without your changes: {}", sim.seed());
+                    out.notifications.write(Notification::info(text));
+                    continue;
+                }
                 let run = sim.set_aside();
+                if let Some(replay) = &mut out.replay.0 {
+                    replay.restart();
+                }
                 sim.reset_with_seed(None);
                 let text = format!("New seed: {}", sim.seed());
                 out.offer(run, text);
@@ -185,47 +257,76 @@ fn apply_commands(
             SimCommand::ResumeRun => {
                 if let Some(run) = out.previous.0.take() {
                     sim.resume(run);
+                    if let Some(replay) = &mut out.replay.0 {
+                        replay.resume();
+                    }
                     out.resumed.write(RunResumed);
                 }
             }
             SimCommand::SetSpeed(speed) => set_speed(&mut time, &config, *speed),
-            SimCommand::SetParams(params) => {
-                if let Err(error) = sim.set_params(params.clone()) {
+            SimCommand::SetParams(params) => match sim.set_params(params.clone()) {
+                Ok(()) => out.alter(),
+                Err(error) => {
                     let text = format!("Parameters rejected: {error}");
                     out.notifications.write(Notification::error(text));
                 }
-            }
+            },
             SimCommand::Edit(edit) => {
                 out.previous.0 = None;
-                if let Err(error) = sim.apply(*edit) {
-                    out.notifications.write(Notification::error(error));
+                match sim.apply(*edit) {
+                    Ok(()) => out.alter(),
+                    Err(error) => {
+                        out.notifications.write(Notification::error(error));
+                    }
                 }
             }
             SimCommand::BeginUndoStep => sim.begin_undo_step(),
             SimCommand::Undo => {
                 out.previous.0 = None;
                 sim.undo();
+                out.alter();
             }
             SimCommand::Redo => {
                 out.previous.0 = None;
                 sim.redo();
+                out.alter();
             }
-            SimCommand::MarkSaved(name) => sim.mark_saved(name.as_str()),
+            SimCommand::MarkSaved(name) => {
+                sim.mark_saved(name.as_str());
+                // It is a map of the user from now on.
+                out.replay.0 = None;
+            }
             SimCommand::RevertMap => {
-                out.previous.0 = None;
-                sim.revert_map();
+                if !out.restore_experiment(&mut sim) {
+                    out.previous.0 = None;
+                    sim.revert_map();
+                }
             }
             SimCommand::LoadMap(map) => {
-                let params = sim.params().clone();
+                let params = match &out.replay.0 {
+                    Some(replay) => replay.former_params.clone(),
+                    None => sim.params().clone(),
+                };
                 match Simulation::new(map.clone(), world.cell_size, params, config.seed) {
-                    Ok(mut simulation) => {
-                        simulation.set_undo_depth(sim.undo_depth());
-                        sim.0 = simulation;
-                        out.previous.0 = None;
-                        out.changed.write(MapChanged);
-                    }
+                    Ok(simulation) => out.install(&mut sim, simulation, None),
                     Err(error) => {
                         let text = format!("Cannot load map `{}`: {error}", map.name);
+                        out.notifications.write(Notification::error(text));
+                    }
+                }
+            }
+            SimCommand::Replay(experiment) => {
+                match experiment.start(&out.defaults.0, Some(FIRST_SEED)) {
+                    Ok(simulation) => {
+                        let former_params = match out.replay.0.take() {
+                            Some(replay) => replay.former_params,
+                            None => sim.params().clone(),
+                        };
+                        let replay = Replay::new((**experiment).clone(), former_params);
+                        out.install(&mut sim, simulation, Some(replay));
+                    }
+                    Err(error) => {
+                        let text = format!("Cannot replay `{}`: {error}", experiment.name);
                         out.notifications.write(Notification::error(text));
                     }
                 }
@@ -236,18 +337,42 @@ fn apply_commands(
 
 fn step(
     mut sim: ResMut<Sim>,
+    mut replay: ResMut<CurrentReplay>,
     time: Res<Time<Fixed>>,
+    mut clock: ResMut<Time<Virtual>>,
     mut notifications: MessageWriter<Notification>,
 ) {
-    advance(&mut sim, time.delta_secs(), &mut notifications);
+    if advance(&mut sim, &mut replay, time.delta_secs(), &mut notifications) {
+        clock.pause();
+    }
 }
 
-/// One step of the simulation; tells when ants take the last food.
-fn advance(sim: &mut Sim, dt: f32, notifications: &mut MessageWriter<Notification>) {
+/// One step of the simulation; tells when ants take the last food. Returns whether it ended
+/// an experiment.
+fn advance(
+    sim: &mut Sim,
+    replay: &mut CurrentReplay,
+    dt: f32,
+    notifications: &mut MessageWriter<Notification>,
+) -> bool {
     let had_food = sim.world().food_remaining() > 0;
-    sim.step(dt);
+    let mut over = false;
+    match &mut replay.0 {
+        Some(replay) => match replay.step(sim, dt) {
+            Ok(ended) => over = ended,
+            Err(error) => {
+                notifications.write(Notification::error(error));
+            }
+        },
+        None => sim.step(dt),
+    }
+    if over {
+        let text = "The experiment is over: compare its result, or try another seed";
+        notifications.write(Notification::info(text));
+    }
     if had_food && sim.world().food_remaining() == 0 {
         let text = format!("No food left after {}", units::clock(sim.time()));
         notifications.write(Notification::info(text));
     }
+    over
 }

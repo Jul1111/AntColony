@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use forage_core::Map;
 
 use crate::config::{MapsConfig, RenderConfig, SimulationConfig, WorldConfig};
+use crate::experiments::Experiments;
 use crate::maps::{self, MapEntry, MapSource};
 use crate::notify::Notification;
 use crate::simulation::{Sim, SimCommand};
@@ -16,6 +17,8 @@ use crate::simulation::{Sim, SimCommand};
 pub enum MapRequest {
     /// Load this entry of the catalog.
     Load(MapSource),
+    /// Replay the experiment of this name.
+    Replay(String),
     /// Start a map with no walls and no food.
     NewEmpty,
     /// Save the edited map under this name in the maps directory.
@@ -54,6 +57,7 @@ impl Plugin for MapsPlugin {
             MapSource::File(path) => path == std::path::Path::new(initial),
         });
         app.insert_resource(MapCatalog { entries, selected })
+            .insert_resource(Experiments::bundled())
             .add_message::<Notification>()
             .add_message::<MapRequest>()
             .add_systems(Update, handle_requests);
@@ -76,12 +80,19 @@ impl Limits<'_> {
     }
 }
 
+/// Where maps come from.
+#[derive(bevy::ecs::system::SystemParam)]
+struct Sources<'w> {
+    maps: Res<'w, MapsConfig>,
+    experiments: Res<'w, Experiments>,
+}
+
 fn handle_requests(
     mut requests: MessageReader<MapRequest>,
     mut catalog: ResMut<MapCatalog>,
     mut notifications: MessageWriter<Notification>,
     sim: Res<Sim>,
-    maps_config: Res<MapsConfig>,
+    sources: Sources,
     limits: Limits,
     mut commands: MessageWriter<SimCommand>,
 ) {
@@ -105,8 +116,14 @@ fn handle_requests(
                     }
                 }
             }
+            MapRequest::Replay(name) => {
+                if let Some(experiment) = sources.experiments.0.iter().find(|e| e.name == *name) {
+                    commands.write(SimCommand::Replay(Box::new(experiment.clone())));
+                    catalog.selected = None;
+                }
+            }
             MapRequest::NewEmpty => {
-                let empty = maps_config.empty;
+                let empty = sources.maps.empty;
                 let map = Map::empty("Empty", empty.width, empty.height, empty.nest_radius);
                 match limits.check(&map) {
                     Ok(()) => {
@@ -123,10 +140,10 @@ fn handle_requests(
             }
             MapRequest::Save(name) => {
                 let map = sim.edited_map(name.trim());
-                match maps::save(&map, &maps_config.directory) {
+                match maps::save(&map, &sources.maps.directory) {
                     Ok(path) => {
                         commands.write(SimCommand::MarkSaved(map.name));
-                        catalog.entries = maps::scan(&maps_config.directory);
+                        catalog.entries = maps::scan(&sources.maps.directory);
                         catalog.selected = catalog
                             .entries
                             .iter()
@@ -144,7 +161,7 @@ fn handle_requests(
                     .selected
                     .and_then(|i| catalog.entries.get(i))
                     .map(|e| e.source.clone());
-                catalog.entries = maps::scan(&maps_config.directory);
+                catalog.entries = maps::scan(&sources.maps.directory);
                 catalog.selected = loaded
                     .and_then(|source| catalog.entries.iter().position(|e| e.source == source));
                 notifications.write(Notification::info(format!(

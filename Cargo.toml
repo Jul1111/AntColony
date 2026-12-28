@@ -10,6 +10,7 @@ license = "MIT"
 repository = "https://github.com/Jul1111/AntColony"
 
 [workspace.dependencies]
+forage_bench = { path = "crates/forage_bench" }
 forage_core = { path = "crates/forage_core" }
 bevy = { version = "0.20", features = ["serialize"] }
 bevy_egui = "0.43"

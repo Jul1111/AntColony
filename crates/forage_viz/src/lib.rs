@@ -6,6 +6,7 @@
 pub mod capture;
 pub mod config;
 pub mod editor;
+pub mod experiments;
 pub mod files;
 pub mod follow;
 pub mod home;

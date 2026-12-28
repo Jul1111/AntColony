@@ -122,6 +122,8 @@ pub struct MenuConfig {
     pub maps_height: f32,
     /// Size of a map preview: `[width, height]`.
     pub preview_size: [f32; 2],
+    /// Size of the picture of an experiment in the list, in pixels.
+    pub experiment_picture: [f32; 2],
     /// Darkening of the scene behind the menus, 0 to 1.
     pub veil_opacity: f32,
 }
@@ -138,6 +140,8 @@ pub struct UiConfig {
     pub hud_margin: f32,
     /// Drawer width, in logical pixels.
     pub drawer_width: f32,
+    /// Width of the card of the experiment being replayed, in pixels.
+    pub experiment_width: f32,
     /// Seconds the drawer takes to slide, and notifications to fade out.
     pub animation_time: f32,
     /// Seconds a notification stays on screen.

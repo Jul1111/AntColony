@@ -12,4 +12,4 @@ mod run;
 
 pub use error::BenchError;
 pub use experiment::{Arena, Check, Count, Expectation, Experiment, LateFood, Runs, Verdict};
-pub use run::{run_all, run_once, RunResult};
+pub use run::{run_all, run_once, Observer, RunResult};

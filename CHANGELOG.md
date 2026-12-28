@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Not released yet
+
+- Fourteen published experiments to replay, with the ants counted beside the published result.
+
 ## 0.1.1 — 2026-12-28
 
 - Ants no longer cross walls, nor stay inside one when the nest is moved.

@@ -1139,3 +1139,25 @@ Format: `D-<number> — <title>` · date · status.
 - **Why:** after "Save as", the saved map is the one selected in the catalog. Discarding later
   edits brought back the map it was drawn from, under the name of the saved one.
 - **Known limits:** going back to the first map after a save takes selecting it in the list.
+
+## D-58 — Published experiments in the application
+2026-12-28 · Accepted · Completes D-36 and D-42
+
+- **Decision:** a page "Experiments" lists the published experiments of `experiments/`. A click
+  replays one. A card tells what the publication reports, and counts the same events in this run.
+  The clock stops at the end of the experiment.
+- **Why:** the comparison with real ants is what sets this project apart, and it could only be
+  seen from the command line.
+- **The same counting:** `forage_viz` uses the `Observer` of `forage_bench`, which also makes the
+  validation report. A replay starts with seed 1, the parameters of the configuration and the grid
+  of the experiment: it is the first run of the report. A test checks that both count the same.
+- **Changes by hand:** editing the map or a parameter stops the counting, and the card says so. A
+  restart brings the published experiment back. The parameters set before are given back when
+  another map is loaded.
+- **Food that comes late** is brought by `Simulation::bring_food`: it is not an edit of the map, so
+  nothing asks to save it, and a restart takes it away.
+- **Known limits:** one run is not a proof. Publications tell what happens in most runs, so the card
+  shows the shares without judging them; the report does, over 12 to 40 runs. With another
+  `ticks_per_second`, a replay is no longer the exact run of the report.
+- **Alternatives:** showing the report only (nothing to watch); several runs at once in the
+  application (slow, and the bench does it).
