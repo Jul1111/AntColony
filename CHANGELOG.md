@@ -11,6 +11,9 @@ Versions follow [semantic versioning](https://semver.org).
 - Maps are chosen in one place, with their previews. The panel tells whether the map has unsaved edits.
 - Going back from the controls or the maps returns to the simulation when they were opened from it.
 - "Revert map" no longer restarts a map without edits.
+- The speed is always shown in the top bar, even when it is not one of the buttons.
+- The tool bar stays in the middle of the map when the panel is open, and the panel keeps its height.
+- Statistics take half the height, and leave room for the charts.
 
 ## 0.1.1 — 2026-12-28
 

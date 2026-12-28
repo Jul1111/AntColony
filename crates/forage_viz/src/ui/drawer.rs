@@ -85,6 +85,8 @@ fn tabs(ui: &mut egui::Ui, current: &mut DrawerTab) {
 fn page(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     match out.hud.tab {
         DrawerTab::Stats => {
+            // The numbers are at the right: leave them clear of the scroll bar.
+            ui.set_max_width(ui.available_width() - ui.spacing().item_spacing.x);
             statistics(ui, data);
             charts(ui, data, &out.palette.palette, &mut out.export);
         }
@@ -171,23 +173,31 @@ fn statistics(ui: &mut egui::Ui, data: &HudData) {
         ("Carrying food", stats.carrying.to_string()),
         ("Back empty", stats.homing.to_string()),
     ];
-    for (subject, rows) in [
-        ("Time", time),
-        ("Food", food),
-        ("Colony", colony),
-        ("Ants", ants),
+    // Two subjects side by side, so that the charts show without scrolling.
+    for pair in [
+        [("Time", time), ("Food", food)],
+        [("Colony", colony), ("Ants", ants)],
     ] {
-        ui.heading(subject);
-        egui::Grid::new(subject)
-            .num_columns(2)
-            .min_col_width(config.name_width)
-            .show(ui, |ui| {
+        let spacing = ui.spacing().item_spacing.x;
+        // The gap between columns is wider than the one between a name and its value.
+        let gap = 2.0 * spacing;
+        ui.spacing_mut().item_spacing.x = gap;
+        ui.columns_const(|columns: &mut [egui::Ui; 2]| {
+            for (ui, (subject, rows)) in columns.iter_mut().zip(pair) {
+                ui.spacing_mut().item_spacing.x = spacing;
+                ui.heading(subject);
                 for (name, value) in rows {
-                    ui.label(name);
-                    ui.label(strong(value, &config.style));
-                    ui.end_row();
+                    ui.horizontal(|ui| {
+                        ui.label(name);
+                        let right = egui::Layout::right_to_left(egui::Align::Center);
+                        ui.with_layout(right, |ui| {
+                            ui.label(strong(value, &config.style));
+                        });
+                    });
                 }
-            });
+            }
+        });
+        ui.spacing_mut().item_spacing.x = spacing;
     }
 }
 
