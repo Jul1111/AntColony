@@ -16,10 +16,18 @@ use crate::units::{clock, hour};
 /// Draws the bar; returns the vertical position of its bottom edge.
 pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
     let margin = data.config.hud_margin;
-    // Counter names are dropped when the window is too narrow for the whole bar.
-    let full_width_id = egui::Id::new("top_bar_full_width");
-    let full_width = ctx.data(|d| d.get_temp::<f32>(full_width_id));
-    let compact = full_width.is_some_and(|width| width > ctx.viewport_rect().width());
+    // Counter names are dropped when the window is too narrow for the whole bar, then the
+    // temperature, which the statistics also give.
+    // A speed that is not a preset takes more room: it has widths of its own.
+    let speed = data.time.relative_speed_f64();
+    let extra = shown_speeds(&data.config.speed_presets, speed).len();
+    let [full, short] = ["full", "short"].map(|name| egui::Id::new(("top_bar_width", name, extra)));
+    let too_wide = |id| {
+        ctx.data(|d| d.get_temp::<f32>(id))
+            .is_some_and(|width| width > ctx.viewport_rect().width())
+    };
+    let compact = too_wide(full);
+    let tight = compact && too_wide(short);
     let bar = egui::Area::new("top_bar".into())
         .anchor(egui::Align2::LEFT_TOP, egui::vec2(margin, margin))
         .show(ctx, |ui| {
@@ -52,14 +60,16 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                     (!compact).then_some("Time"),
                     clock(data.sim.time()),
                 );
-                chip(
-                    ui,
-                    data,
-                    icons::THERMOMETER,
-                    &temperature_hint(data),
-                    None,
-                    format!("{:.0} °C", data.sim.temperature()),
-                );
+                if !tight {
+                    chip(
+                        ui,
+                        data,
+                        icons::THERMOMETER,
+                        &temperature_hint(data),
+                        None,
+                        format!("{:.0} °C", data.sim.temperature()),
+                    );
+                }
             });
         });
     let buttons = egui::Area::new("drawer_button".into())
@@ -114,9 +124,10 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> f32 {
                 });
             });
         });
-    if !compact {
+    if !tight {
         let width = bar.response.rect.width() + buttons.response.rect.width() + 3.0 * margin;
-        ctx.data_mut(|d| d.insert_temp(full_width_id, width));
+        let id = if compact { short } else { full };
+        ctx.data_mut(|d| d.insert_temp(id, width));
     }
     bar.response.rect.bottom()
 }
@@ -165,10 +176,12 @@ fn speeds(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
     panel_frame(ui.ctx(), style).show(ui, |ui| {
         // As tall as the icon groups, so the bar stays aligned.
         ui.set_min_height(icon_row_height(ui, style.icon_size));
-        for &speed in &data.config.speed_presets {
-            let selected = (speed - current).abs() < 1e-6;
+        let speeds = shown_speeds(&data.config.speed_presets, current);
+        for (speed, selected) in speeds {
+            // Two decimals at most: the slider of the panel gives any speed.
+            let name = format!("×{}", (speed * 100.0).round() / 100.0);
             if ui
-                .selectable_label(selected, format!("×{speed}"))
+                .selectable_label(selected, name)
                 .on_hover_text("Simulation speed")
                 .clicked()
             {
@@ -176,6 +189,18 @@ fn speeds(ui: &mut egui::Ui, data: &HudData, out: &mut HudOutput) {
             }
         }
     });
+}
+
+/// The preset speeds and, at its place among them, the current one when it is another.
+/// The current one is marked.
+fn shown_speeds(presets: &[f64], current: f64) -> Vec<(f64, bool)> {
+    let is_current = |speed: f64| (speed - current).abs() < 1e-6;
+    let mut speeds: Vec<_> = presets.iter().map(|&s| (s, is_current(s))).collect();
+    if !speeds.iter().any(|(_, selected)| *selected) {
+        speeds.push((current, true));
+        speeds.sort_by(|a, b| a.0.total_cmp(&b.0));
+    }
+    speeds
 }
 
 /// Height of a button holding an icon.
@@ -229,4 +254,19 @@ fn steady_value(ui: &mut egui::Ui, value: &str, style: &UiStyle) {
     let (rect, _) = ui.allocate_exact_size(reserved.max(galley.size()), egui::Sense::hover());
     let position = egui::pos2(rect.right() - galley.size().x, rect.top());
     ui.painter().galley(position, galley, color);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shown_speeds;
+
+    #[test]
+    fn the_current_speed_is_always_shown() {
+        let marked = |current| shown_speeds(&[1.0, 10.0, 60.0], current);
+        assert_eq!(marked(10.0), [(1.0, false), (10.0, true), (60.0, false)]);
+        assert_eq!(
+            marked(25.0),
+            [(1.0, false), (10.0, false), (25.0, true), (60.0, false)]
+        );
+    }
 }

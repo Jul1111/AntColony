@@ -1174,3 +1174,19 @@ Format: `D-<number> — <title>` · date · status.
 - **Known limits:** changing map from the panel takes one more click than with the former list.
 - **Alternatives:** a button per page (the smallest window has no room for them); keeping the list
   in the panel (two places to keep alike).
+
+## D-62 — Layout beside the panel
+2026-12-28 · Accepted · Completes D-44 and D-54
+
+- **Decision:**
+  - With the panel open, the tool bar moves to the middle of the space left, like the map and the
+    line that tells the story. It stays in the middle of the window when it does not fit there
+    (food tool in a small window); the panel then ends above it.
+  - The top bar shows the current speed among the presets when it is another one. When the
+    window is too narrow, it drops the names of the counters, then the temperature.
+  - Statistics are in two columns, numbers aligned on the right.
+- **Why:** at 900 × 600 the tool bar cut the panel for a few pixels. A speed set with the slider lit
+  no button, so the bar no longer told it. The charts were below the bottom of the panel.
+- **Known limits:** the tool bar moves when the panel opens.
+- **Alternatives:** a tool bar on the left edge (covers the nest of most maps); a slider in the top
+  bar (no room in the smallest window).
