@@ -290,6 +290,13 @@ fn look_for_route(ant: &mut Ant, world: &World, params: &ForageParams) -> bool {
     found
 }
 
+/// Whether nothing blocks `step`. A step longer than a cell is checked on its way too:
+/// it could end behind a thin wall.
+fn is_passable(from: Vec2, step: Vec2, world: &World) -> bool {
+    let checks = (step.length() / world.walls().cell_size()).ceil().max(1.0) as usize;
+    (1..=checks).all(|i| !world.is_blocked(from + step * (i as f32 / checks as f32)))
+}
+
 /// Moves the ant for this step, along the walls in its way.
 pub(crate) fn walk(ant: &mut Ant, world: &World, params: &ForageParams, dt: f32, rng: &mut SimRng) {
     let ants = &params.ants;
@@ -344,7 +351,7 @@ pub(crate) fn walk(ant: &mut Ant, world: &World, params: &ForageParams, dt: f32,
         }
     }
     let step = ant.direction() * ants.speed * dt;
-    if world.is_blocked(ant.position + step) {
+    if !is_passable(ant.position, step, world) {
         ant.heading = rng.random_range(-PI..PI);
         return;
     }
