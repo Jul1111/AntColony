@@ -206,6 +206,7 @@ impl AppConfig {
                 self.ui.menu.experiment_picture[1],
             ),
             ("ui.experiment_width", self.ui.experiment_width),
+            ("ui.experiment_room", self.ui.experiment_room),
             ("ui.style.text_size", self.ui.style.text_size),
             ("ui.style.small_size", self.ui.style.small_size),
             ("ui.style.heading_size", self.ui.style.heading_size),

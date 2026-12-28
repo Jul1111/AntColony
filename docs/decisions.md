@@ -1265,3 +1265,14 @@ Format: `D-<number> — <title>` · date · status.
     (published: 62 and 63).
 - **Alternatives:** raising `sugar_effect` (contradicts a measure); fitting `usual_sugar` to the
   experiments (they would prove less).
+
+## D-64 — Card of an experiment in small windows
+2026-12-28 · Accepted · Completes D-58 and D-62
+
+- **Decision:** the card of the experiment being replayed folds. Folded, it keeps its name, the
+  counts and the progress. It starts folded when the drawer leaves less than `[ui]
+  experiment_room` pixels, until the user unfolds or folds it. The line that tells what the
+  colony is doing leaves when a card would cover it.
+- **Why:** at 900 × 600 the card hid the nest and half of the bridge whose ants it counts.
+- **Known limits:** the choice to fold is forgotten when the application closes.
+- **Alternatives:** framing the map beside the card (with the drawer open, 240 pixels are left).
