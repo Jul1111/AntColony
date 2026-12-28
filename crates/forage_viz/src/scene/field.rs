@@ -5,6 +5,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::color::ColorToPacked;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use bevy::tasks::{ComputeTaskPool, TaskPool};
 use forage_core::Grid;
 
 use super::ground::{card_wall_pixel, pixel as srgb_pixel, shade, smooth};
@@ -153,14 +154,15 @@ pub(super) fn spawn(
     commands.insert_resource(PheromoneImage(pheromones));
 
     let walls = sim.world().walls();
-    let shadow = images.add(shadow_image(walls, &render, &palette));
+    let distance = Distance::new(walls);
+    let shadow = images.add(shadow_image(&distance, &render, &palette));
     let around = 2.0 * shadow_reach(&render) as f32 * walls.cell_size();
     let mut under = grid_sprite(walls, shadow.clone(), layer::SHADOW);
     under.0.custom_size = under.0.custom_size.map(|size| size + around);
     commands.spawn((MapScoped, under));
     let floor = images.add(floor_image(walls, &render, &palette));
     commands.spawn((MapScoped, grid_sprite(walls, floor.clone(), layer::FLOOR)));
-    let handle = images.add(walls_image(walls, &render, &palette));
+    let handle = images.add(walls_image(&distance, &render, &palette));
     commands.spawn((MapScoped, grid_sprite(walls, handle.clone(), layer::WALLS)));
     commands.insert_resource(WallsImage {
         handle,
@@ -183,11 +185,12 @@ pub(super) fn update_walls(
     }
     walls.revision = sim.walls_revision();
     let grid = sim.world().walls();
+    let distance = Distance::new(grid);
     if let Some(mut image) = images.get_mut(&walls.handle) {
-        *image = walls_image(grid, &render, &palette);
+        *image = walls_image(&distance, &render, &palette);
     }
     if let Some(mut image) = images.get_mut(&walls.shadow) {
-        *image = shadow_image(grid, &render, &palette);
+        *image = shadow_image(&distance, &render, &palette);
     }
     if palette.is_changed() {
         if let Some(mut image) = images.get_mut(&walls.floor) {
@@ -239,31 +242,42 @@ impl Distance {
 
 /// An image of `width` x `height` cells, `k` pixels per cell. `pixel` gets the column
 /// and line of each pixel, from the bottom left, and its centre in cells.
+///
+/// Lines are drawn on every core: the walls are drawn again at each stamp of the brush.
 fn cell_image(
     width: usize,
     height: usize,
     k: usize,
-    pixel: impl Fn(usize, usize, Vec2) -> [u8; 4],
+    pixel: impl Fn(usize, usize, Vec2) -> [u8; 4] + Sync,
 ) -> Image {
     let (pw, ph) = (width * k, height * k);
     let mut image = blank_image(pw, ph);
-    if let Some(data) = image.data.as_mut() {
-        // Image rows go top to bottom, grid rows bottom to top.
-        for (i, out) in data.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let (px, py) = (i % pw, ph - 1 - i / pw);
-            let centre = (Vec2::new(px as f32, py as f32) + 0.5) / k as f32;
-            *out = pixel(px, py, centre);
+    let Some(data) = image.data.as_mut() else {
+        return image;
+    };
+    let pool = ComputeTaskPool::get_or_init(TaskPool::default);
+    let pixel = &pixel;
+    pool.scope(|scope| {
+        // One task per line of cells.
+        for (line, row) in data.chunks_exact_mut(k * pw * 4).enumerate() {
+            scope.spawn(async move {
+                for (i, out) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                    // Image rows go top to bottom, grid rows bottom to top.
+                    let (px, py) = (i % pw, ph - 1 - (line * k + i / pw));
+                    let centre = (Vec2::new(px as f32, py as f32) + 0.5) / k as f32;
+                    *out = pixel(px, py, centre);
+                }
+            });
         }
-    }
+    });
     image
 }
 
-fn walls_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalette) -> Image {
-    let distance = Distance::new(walls);
+fn walls_image(distance: &Distance, render: &RenderConfig, palette: &ActivePalette) -> Image {
     let color = palette.walls();
     let (linear, srgb) = (LinearRgba::from(color), color.to_srgba());
     let k = render.wall_pixels_per_cell as usize;
-    cell_image(walls.width(), walls.height(), k, |_, _, p| {
+    cell_image(distance.width, distance.height, k, |_, _, p| {
         let d = distance.at(p.x, p.y);
         // The light comes from the top of the map.
         let shadow = distance.at(p.x, p.y + render.shadow_offset);
@@ -280,15 +294,14 @@ fn shadow_reach(render: &RenderConfig) -> usize {
 }
 
 /// The shadow of the card on the bench, around the map.
-fn shadow_image(walls: &Grid<bool>, render: &RenderConfig, palette: &ActivePalette) -> Image {
+fn shadow_image(distance: &Distance, render: &RenderConfig, palette: &ActivePalette) -> Image {
     let reach = shadow_reach(render);
-    let (width, height) = (walls.width() + 2 * reach, walls.height() + 2 * reach);
+    let (width, height) = (distance.width + 2 * reach, distance.height + 2 * reach);
     let k = render.wall_pixels_per_cell as usize;
     if palette.palette.ground != Ground::Card {
         // Same size: a sprite keeps showing its old image when the size changes.
         return blank_image(width * k, height * k);
     }
-    let distance = Distance::new(walls);
     cell_image(width, height, k, |_, _, p| {
         let p = p - reach as f32;
         let depth = -distance.enclosed(p.x, p.y + render.shadow_offset);
