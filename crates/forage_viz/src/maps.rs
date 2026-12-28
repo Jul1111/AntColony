@@ -10,7 +10,7 @@ use crate::scene::shadow_reach;
 use crate::{files, units};
 
 /// Maps embedded in the binary, by name (the file name in `maps/` without extension).
-pub const BUNDLED: [(&str, &str); 4] = [
+pub const BUNDLED: [(&str, &str); 7] = [
     (
         "double_bridge",
         include_str!("../../../maps/double_bridge.toml"),
@@ -21,6 +21,9 @@ pub const BUNDLED: [(&str, &str); 4] = [
         "two_sources",
         include_str!("../../../maps/two_sources.toml"),
     ),
+    ("detour", include_str!("../../../maps/detour.toml")),
+    ("garden", include_str!("../../../maps/garden.toml")),
+    ("rooms", include_str!("../../../maps/rooms.toml")),
 ];
 
 /// Why a map could not be loaded.

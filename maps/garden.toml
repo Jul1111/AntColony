@@ -1,0 +1,72 @@
+# Garden: food of different sweetness among stones, some of it near and poor, some far and rich.
+name = "Garden"
+width = 1000.0
+height = 650.0
+
+[nest]
+position = [500.0, 325.0]
+radius = 25.0
+
+[[food]]
+position = [330.0, 420.0]
+radius = 14.0
+amount = 1500
+sugar = 0.2
+
+[[food]]
+position = [860.0, 540.0]
+radius = 20.0
+amount = 4000
+sugar = 1.0
+
+[[food]]
+position = [720.0, 170.0]
+radius = 16.0
+amount = 2000
+sugar = 0.5
+
+[[food]]
+position = [110.0, 130.0]
+radius = 20.0
+amount = 4000
+sugar = 1.0
+
+[[walls]]
+kind = "circle"
+center = [670.0, 420.0]
+radius = 48.0
+
+[[walls]]
+kind = "circle"
+center = [760.0, 340.0]
+radius = 26.0
+
+[[walls]]
+kind = "circle"
+center = [320.0, 240.0]
+radius = 55.0
+
+[[walls]]
+kind = "circle"
+center = [200.0, 330.0]
+radius = 34.0
+
+[[walls]]
+kind = "circle"
+center = [540.0, 540.0]
+radius = 40.0
+
+[[walls]]
+kind = "circle"
+center = [500.0, 110.0]
+radius = 44.0
+
+[[walls]]
+kind = "circle"
+center = [150.0, 520.0]
+radius = 50.0
+
+[[walls]]
+kind = "circle"
+center = [890.0, 120.0]
+radius = 38.0

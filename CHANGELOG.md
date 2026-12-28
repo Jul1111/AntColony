@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org).
 
 - Fourteen published experiments to replay, with the ants counted beside the published result.
 - A traffic map: where ants walked since the start (`G`).
+- Three maps: a garden with four foods among stones, rooms with doors, and a wall with a short and
+  a long way round.
 - Light palettes are no longer greyish: panels, disabled buttons and fades have their true color.
 - Messages that are not errors no longer look like errors with red palettes.
 - Previews of maps show walls as the map does.

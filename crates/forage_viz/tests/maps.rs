@@ -60,14 +60,18 @@ fn scan_lists_bundled_then_files_without_duplicates() {
             "Maze",
             "Open field",
             "Two sources",
+            "Detour",
+            "Garden",
+            "Rooms",
             "broken.toml",
             "Zeta"
         ]
     );
     assert!(matches!(entries[1].source, MapSource::Bundled("maze")));
-    assert!(entries[4].load().is_err());
-    assert_eq!(entries[5].load().unwrap().name, "Zeta");
-    assert_eq!(maps::scan(&dir.join("missing")).len(), 4);
+    let broken = entries.iter().find(|e| e.label == "broken.toml").unwrap();
+    assert!(broken.load().is_err());
+    assert_eq!(entries.last().unwrap().load().unwrap().name, "Zeta");
+    assert_eq!(maps::scan(&dir.join("missing")).len(), maps::BUNDLED.len());
 }
 
 #[test]
