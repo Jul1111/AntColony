@@ -1,0 +1,68 @@
+# Rooms: six rooms with narrow doors, a small food source next door and a large one far away.
+name = "Rooms"
+width = 900.0
+height = 600.0
+
+[nest]
+position = [150.0, 150.0]
+radius = 25.0
+
+[[food]]
+position = [150.0, 470.0]
+radius = 14.0
+amount = 400
+
+[[food]]
+position = [760.0, 470.0]
+radius = 22.0
+amount = 5000
+
+# Between the lower and the upper rooms: a door for each column.
+[[walls]]
+kind = "segment"
+from = [0.0, 300.0]
+to = [120.0, 300.0]
+width = 14.0
+
+[[walls]]
+kind = "segment"
+from = [180.0, 300.0]
+to = [420.0, 300.0]
+width = 14.0
+
+[[walls]]
+kind = "segment"
+from = [480.0, 300.0]
+to = [720.0, 300.0]
+width = 14.0
+
+[[walls]]
+kind = "segment"
+from = [780.0, 300.0]
+to = [900.0, 300.0]
+width = 14.0
+
+# Between the columns: a door below on the left, one above on the right.
+[[walls]]
+kind = "segment"
+from = [300.0, 0.0]
+to = [300.0, 120.0]
+width = 14.0
+
+[[walls]]
+kind = "segment"
+from = [300.0, 180.0]
+to = [300.0, 600.0]
+width = 14.0
+
+[[walls]]
+kind = "segment"
+from = [600.0, 0.0]
+to = [600.0, 420.0]
+width = 14.0
+
+[[walls]]
+kind = "segment"
+from = [600.0, 480.0]
+to = [600.0, 600.0]
+width = 14.0

@@ -30,11 +30,20 @@ fn map(text: &str) -> Map {
     toml::from_str(text).expect("map parses")
 }
 
+/// The bundled map called `name`.
+fn bundled(name: &str) -> Map {
+    let mut maps = bundled_maps().into_iter();
+    maps.find(|map| map.name == name).unwrap()
+}
+
 fn bundled_maps() -> Vec<Map> {
     [
+        include_str!("../../../maps/detour.toml"),
         include_str!("../../../maps/double_bridge.toml"),
+        include_str!("../../../maps/garden.toml"),
         include_str!("../../../maps/maze.toml"),
         include_str!("../../../maps/open_field.toml"),
+        include_str!("../../../maps/rooms.toml"),
         include_str!("../../../maps/two_sources.toml"),
     ]
     .into_iter()
@@ -68,6 +77,51 @@ fn bundled_maps_build() {
         assert!(!world.is_blocked(world.nest.position), "{}", map.name);
         assert!(!world.food.is_empty(), "{}", map.name);
     }
+}
+
+#[test]
+fn ants_bring_food_home_on_every_bundled_map() {
+    std::thread::scope(|scope| {
+        for map in bundled_maps() {
+            scope.spawn(move || {
+                let name = map.name.clone();
+                let mut sim = Simulation::new(map, CELL, params(), Some(SEED)).unwrap();
+                run(&mut sim, 3600.0);
+                assert!(sim.stats().delivered > 0, "{name}");
+            });
+        }
+    });
+}
+
+#[test]
+fn most_loaded_ants_take_the_shorter_way_round_a_wall() {
+    // Left and right of the wall of the map "Detour", over several seeds.
+    let sides = std::thread::scope(|scope| {
+        let runs: Vec<_> = (0..4)
+            .map(|seed| {
+                scope.spawn(move || {
+                    let detour = bundled("Detour");
+                    let (middle, wall) = (detour.width / 2.0, 250.0);
+                    let mut sim = Simulation::new(detour, CELL, params(), Some(seed)).unwrap();
+                    let mut sides = [0u32; 2];
+                    for _ in 0..(3600.0 / DT) as usize {
+                        sim.step(DT);
+                        for ant in sim.ants().iter().filter(|a| a.state == AntState::Carrying) {
+                            if ant.pose_at(0.0).0.y >= wall && ant.position.y < wall {
+                                sides[usize::from(ant.position.x > middle)] += 1;
+                            }
+                        }
+                    }
+                    sides
+                })
+            })
+            .collect();
+        runs.into_iter().fold([0, 0], |total, run| {
+            let run = run.join().unwrap();
+            [total[0] + run[0], total[1] + run[1]]
+        })
+    });
+    assert!(sides[1] > 2 * sides[0], "{sides:?}");
 }
 
 #[test]
@@ -236,7 +290,7 @@ fn trail_in_band(sim: &Simulation, y_min: f32, y_max: f32) -> f32 {
 
 #[test]
 fn double_bridge_prefers_the_short_route() {
-    let map = bundled_maps().remove(0);
+    let map = bundled("Double bridge");
     assert_eq!(map.name, "Double bridge");
     let mut p = params();
     p.ants.count = 2000;
@@ -302,7 +356,7 @@ fn pose_moves_from_the_previous_step_to_the_current_one() {
 
 /// Seconds until half of the food of the double bridge is delivered.
 fn half_time(steps_per_second: f32, seed: u64) -> f32 {
-    let map = bundled_maps().remove(0);
+    let map = bundled("Double bridge");
     let half = map.food.iter().map(|f| f.amount).sum::<u32>() / 2;
     let mut sim = Simulation::new(map, CELL, params(), Some(seed)).unwrap();
     let dt = 1.0 / steps_per_second;
@@ -511,7 +565,7 @@ fn deliver(map: Map, share: f32, seed: u64) -> (f64, usize, usize) {
 
 #[test]
 fn double_bridge_is_emptied() {
-    let (time, laden, empty) = deliver(bundled_maps().remove(0), 0.98, 1);
+    let (time, laden, empty) = deliver(bundled("Double bridge"), 0.98, 1);
     assert!(
         time < 600.0 && laden + empty == 0,
         "{time} s, {laden} and {empty} late"
@@ -521,7 +575,7 @@ fn double_bridge_is_emptied() {
 #[test]
 fn ants_get_home_through_the_maze() {
     // Those that gave up have no route to retrace: they may search for long.
-    let (_, laden, _) = deliver(bundled_maps().remove(1), 0.5, 1);
+    let (_, laden, _) = deliver(bundled("Maze"), 0.5, 1);
     // From 7 to 36 of 2,000 ants with eight seeds.
     assert!(laden < 60, "{laden} late");
 }
@@ -530,7 +584,7 @@ fn ants_get_home_through_the_maze() {
 /// follow them past it, from one source to the other.
 #[test]
 fn trails_are_not_followed_past_the_nest() {
-    let (time, laden, empty) = deliver(bundled_maps().remove(2), 0.98, 2);
+    let (time, laden, empty) = deliver(bundled("Open field"), 0.98, 2);
     assert!(
         time < 300.0 && laden + empty == 0,
         "{time} s, {laden} and {empty} late"

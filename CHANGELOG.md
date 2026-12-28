@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org).
 
 - Fourteen published experiments to replay, with the ants counted beside the published result.
 - A traffic map: where ants walked since the start (`G`).
+- Three maps: a garden with four foods among stones, rooms with doors, and a wall with a short and
+  a long way round.
 
 ## 0.1.1 — 2026-12-28
 

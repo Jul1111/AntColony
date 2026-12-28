@@ -1,0 +1,19 @@
+# Detour: a wall between the nest and the food. Ants can go round both ends: one way is much shorter.
+name = "Detour"
+width = 640.0
+height = 500.0
+
+[nest]
+position = [480.0, 90.0]
+radius = 25.0
+
+[[food]]
+position = [480.0, 410.0]
+radius = 22.0
+amount = 5000
+
+[[walls]]
+kind = "segment"
+from = [60.0, 250.0]
+to = [580.0, 250.0]
+width = 16.0

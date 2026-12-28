@@ -66,7 +66,7 @@ feels: the trail under each antenna, the food in its crop, and where it believes
 | ![Home screen](docs/images/home.png) | ![Card bridge by day](docs/images/day.png) |
 | **Start from home**, with the colony already at work. | **Switch between day and night** in one click. |
 | ![Maze](docs/images/maze.png) | ![Rich and poor food sources](docs/images/two_sources.png) |
-| **Try the maps:** double bridge, maze, open field, two sources. | **Compare foods:** ants mark the way to rich food more. |
+| **Try the maps:** double bridge, detour, garden, maze, open field, rooms, two sources. | **Compare foods:** ants mark the way to rich food more. |
 
 **Read the colony:** food, workers, births and deaths, with charts of the whole run and a CSV export.
 
@@ -76,6 +76,10 @@ feels: the trail under each antenna, the food in its crop, and where it believes
 beside the result obtained with real ones.
 
 ![A bridge with a short and a long branch, and the published result](docs/images/experiment.png)
+
+**Watch a colony adapt:** in the rooms, ants empty the small source next door, then turn to the large one far away.
+
+![Six rooms with narrow doors, and trails to two food sources](docs/images/rooms.png)
 
 You can also:
 
