@@ -54,3 +54,44 @@ pub fn unload_time(fullness: f32, params: &AntParams) -> f32 {
     let room = (1.0 - fullness).max(f32::EPSILON);
     (usual / room).min(params.longest_unload.max(usual))
 }
+
+/// What the workers hold in their crops and share in the nest.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Stores {
+    /// In loads.
+    loads: f64,
+    /// Mean sugar content, in moles per litre.
+    sugar: f64,
+}
+
+impl Stores {
+    /// When a simulation starts: the usual food, as much as the colony is full.
+    pub(crate) fn at_start(params: &AntParams) -> Self {
+        let loads = at_start(params) * f64::from(params.full_loads) * params.count as f64;
+        Self {
+            loads,
+            sugar: if loads > 0.0 {
+                f64::from(params.usual_sugar)
+            } else {
+                0.0
+            },
+        }
+    }
+
+    /// Digests for `dt` seconds.
+    pub(crate) fn digest(&mut self, params: &AntParams, dt: f32) {
+        self.loads *= (-f64::from(dt) / (f64::from(params.digestion_days) * DAY)).exp();
+    }
+
+    /// Mixes in one load of food of this `sugar` content.
+    pub(crate) fn add(&mut self, sugar: f32) {
+        let loads = self.loads + 1.0;
+        self.sugar += (f64::from(sugar) - self.sugar) / loads;
+        self.loads = loads;
+    }
+
+    /// Mean sugar content, in moles per litre; 0 when there never was any food.
+    pub(crate) fn sugar(&self) -> f32 {
+        self.sugar as f32
+    }
+}

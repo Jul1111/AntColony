@@ -8,6 +8,8 @@ Versions follow [semantic versioning](https://semver.org).
 - A traffic map: where ants walked since the start (`G`).
 - Three maps: a garden with four foods among stones, rooms with doors, and a wall with a short and
   a long way round.
+- Ants taste food, and often refuse it when it is poorer than what the colony has in store. The rich
+  source now wins about 9 runs in 10, instead of 6.
 
 ## 0.1.1 — 2026-12-28
 

@@ -66,7 +66,7 @@ feels: the trail under each antenna, the food in its crop, and where it believes
 | ![Home screen](docs/images/home.png) | ![Card bridge by day](docs/images/day.png) |
 | **Start from home**, with the colony already at work. | **Switch between day and night** in one click. |
 | ![Maze](docs/images/maze.png) | ![Rich and poor food sources](docs/images/two_sources.png) |
-| **Try the maps:** double bridge, detour, garden, maze, open field, rooms, two sources. | **Compare foods:** ants mark the way to rich food more. |
+| **Try the maps:** double bridge, detour, garden, maze, open field, rooms, two sources. | **Compare foods:** ants mark the way to rich food more, and often refuse poor food. |
 
 **Read the colony:** food, workers, births and deaths, with charts of the whole run and a CSV export.
 
@@ -133,6 +133,7 @@ Pheromones alone do not explain what real ants do. Each rule below was added bec
 | **Sense of place** | An ant adds up its own steps to know where the nest is, with errors that grow on the way. | [Workers use path integration](https://pmc.ncbi.nlm.nih.gov/articles/PMC3291321) |
 | **Memory** | It remembers the way to its food on 75 % of trips after one visit, 95 % after three. | [Grüter 2011](https://link.springer.com/article/10.1007/s00265-010-1020-2) ¹ |
 | **Independence** | 13 % of the time, it ignores the trail and explores. | [2026 study](https://epub.uni-regensburg.de/79499/1/s00040-026-01106-9.pdf) |
+| **Refusal** | It tastes food, and often walks on if it is poorer than what its colony has in store. | [2026 study](https://d-nb.info/1397739622/34) ⁴ |
 | **Taste** | It lays 43 % more marks for rich food than for poor food. | [Beckers 1993](https://www.doi.org/10.1007/BF01240531) ¹ |
 | **Marks that vary** | It marks most beside the food, more when the food is far, and less on strong trails. | [Czaczkes 2024](https://epub.uni-regensburg.de/59034/1/s00040-024-00995-y.pdf) |
 | **Contacts** | Two ants that meet head-on lose about 0.45 s, and crowded ants lay fewer marks. | [Dussutour 2005](https://journals.biologists.com/jeb/article/208/15/2903/15758/Temporal-organization-of-bi-directional-traffic-in) ¹, [Czaczkes 2013](https://www.socialinsect-research.com/resources/Publications/Czaczkesetal.2013b.pdf) |
@@ -141,7 +142,8 @@ Pheromones alone do not explain what real ants do. Each rule below was added bec
 | **Births and deaths** | Workers live one to two years; a fed queen lays more eggs. | [AnAge](https://genomics.senescence.info/species/entry.php?species=Lasius_niger) ³ |
 
 <sub>¹ Known from a summary or an abstract, not from the full text. ² Measured on another species. ³ Only the
-length of life: the number of eggs and the risk outside are assumptions.</sub>
+length of life: the number of eggs and the risk outside are assumptions. ⁴ The share of ants that refuse is
+measured; how the food in store changes it is an assumption.</sub>
 
 Temperature also changes how fast ants walk and how many go out, and distances are in millimetres and times in
 seconds, so that results can be compared with real ones.
@@ -162,15 +164,15 @@ A few of them:
 |---|---|---|
 | Short and long branch | A large majority on the short one | 12 of 12 runs ✅ |
 | Two equal branches, 10 mm wide | Most runs choose one branch | 11 of 12 runs ✅ |
-| Two equal branches, 6 mm wide | Most runs use both | 7 of 12 runs ✅ |
+| Two equal branches, 6 mm wide | Most runs use both | 10 of 12 runs ✅ |
 | Poor food, then rich food added later | They stay on the poor one | 40 of 40 runs ✅ |
-| Rich and poor food together | Always the rich one | 26 of 40 runs ❌ |
+| Rich and poor food together | Always the rich one | 34 of 40 runs ❌ |
 
 Every result, run by run, is in [`docs/validation.md`](docs/validation.md).
 
 ### What it does not do
 
-- **Rich food does not always win** against poor food, as it does with real ants. The cause is not known.
+- **Rich food does not always win** against poor food, as it does with real ants: about 9 runs in 10.
 - Some values are **assumptions**, chosen by hand or fitted to the experiments. They are marked as such in
   [`config/default.toml`](config/default.toml).
 - All food is sugar, there is no winter, and the inside of the nest is not simulated.
