@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use forage_core::Map;
 use thiserror::Error;
 
+use crate::files;
+
 /// Maps embedded in the binary, by name (the file name in `maps/` without extension).
 pub const BUNDLED: [(&str, &str); 4] = [
     (
@@ -203,7 +205,6 @@ pub fn save(map: &Map, directory: &Path) -> Result<PathBuf, SaveError> {
         path: path.clone(),
         source,
     };
-    std::fs::create_dir_all(directory).map_err(io)?;
-    std::fs::write(&path, text).map_err(io)?;
+    files::write(&path, &text).map_err(io)?;
     Ok(path)
 }

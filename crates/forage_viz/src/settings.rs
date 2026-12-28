@@ -14,6 +14,7 @@ use crate::config::{
     UiConfig,
 };
 use crate::editor::EditorState;
+use crate::files;
 use crate::notify::Notification;
 use crate::scene::ActivePalette;
 use crate::simulation::SimCommand;
@@ -86,10 +87,7 @@ impl Settings {
             source,
         };
         let text = toml::to_string(self)?;
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(io)?;
-        }
-        std::fs::write(path, text).map_err(io)
+        files::write(path, &text).map_err(io)
     }
 }
 

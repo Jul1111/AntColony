@@ -8,6 +8,7 @@ use forage_core::Stats;
 
 use crate::capture::free_path;
 use crate::config::StatsConfig;
+use crate::files;
 use crate::notify::Notification;
 use crate::simulation::{CommandSet, PreviousRun, RunResumed, Sim};
 
@@ -201,9 +202,7 @@ fn export(
         return;
     }
     let path = free_path(&config.exports, &format!("run-{}", sim.seed()), "csv");
-    let written = std::fs::create_dir_all(&config.exports)
-        .and_then(|()| std::fs::write(&path, history.to_csv()));
-    notifications.write(match written {
+    notifications.write(match files::write(&path, &history.to_csv()) {
         Ok(()) => Notification::info(format!("Saved {}", path.display())),
         Err(error) => Notification::error(format!("{}: {error}", path.display())),
     });
