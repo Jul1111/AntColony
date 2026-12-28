@@ -49,7 +49,7 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
         )
         .show(ctx, |ui| {
             panel_frame(ctx, style).show(ui, |ui| {
-                ui.horizontal(|ui| {
+                let row = ui.horizontal(|ui| {
                     for tool in [
                         EditTool::Walls,
                         EditTool::Food,
@@ -150,7 +150,18 @@ pub fn show(ctx: &egui::Context, data: &HudData, out: &mut HudOutput) -> egui::R
                 // What a click does, without having to hover the buttons.
                 let (_, name, hint) = describe(editor.tool);
                 let line = egui::RichText::new(format!("{name}  —  {hint}")).size(style.small_size);
-                ui.vertical_centered(|ui| ui.label(line));
+                let line = egui::WidgetText::from(line).into_galley(
+                    ui,
+                    Some(egui::TextWrapMode::Extend),
+                    f32::INFINITY,
+                    egui::TextStyle::Body,
+                );
+                // As wide as its content: centring in the free width would keep the width
+                // of the widest tool.
+                let width = row.response.rect.width().max(line.size().x);
+                let size = egui::vec2(width, line.size().y);
+                let centered = egui::Layout::top_down(egui::Align::Center);
+                ui.allocate_ui_with_layout(size, centered, |ui| ui.label(line));
             });
         })
         .response

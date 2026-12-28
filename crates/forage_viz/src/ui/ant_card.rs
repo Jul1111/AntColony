@@ -16,11 +16,15 @@ use crate::units;
 /// Steps per second of the drawn ant.
 const STRIDES: f64 = 2.0;
 
-/// Draws the card under the bar that ends at `top`, if an ant is followed.
-pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &mut HudOutput) {
-    let Some(ant) = out.followed.find(&data.sim) else {
-        return;
-    };
+/// Draws the card under the bar that ends at `top`, if an ant is followed;
+/// returns the area it covers.
+pub fn show(
+    ctx: &egui::Context,
+    top: f32,
+    data: &HudData,
+    out: &mut HudOutput,
+) -> Option<egui::Rect> {
+    let ant = out.followed.find(&data.sim)?;
     let config = &data.config;
     let margin = config.hud_margin;
     let senses = Senses::of(ant, &data.sim);
@@ -55,7 +59,7 @@ pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &mut HudOutput) 
         rows.push(("Its food", format!("{} mol/L", food.sugar)));
     }
     let (mut close, mut center) = (false, false);
-    egui::Area::new("ant_card".into())
+    let card = egui::Area::new("ant_card".into())
         .fixed_pos(egui::pos2(margin, top + margin))
         .show(ctx, |ui| {
             panel_frame(ctx, &config.style).show(ui, |ui| {
@@ -106,4 +110,5 @@ pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &mut HudOutput) 
     if close {
         out.followed.let_go();
     }
+    Some(card.response.rect)
 }

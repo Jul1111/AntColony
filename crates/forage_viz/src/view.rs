@@ -31,11 +31,11 @@ pub struct CameraView {
     pub target_zoom: f32,
     /// Centre eased toward.
     pub target_center: Vec2,
-    /// Logical pixels hidden by a panel on the right, or on the left if negative: the map
-    /// is shown beside it.
-    pub covered: f32,
-    /// Covered width eased toward.
-    pub target_covered: f32,
+    /// Logical pixels hidden by panels, beside which the map is shown: `x` on the right, or
+    /// on the left if negative, and `y` at the bottom.
+    pub covered: Vec2,
+    /// Covered size eased toward.
+    pub target_covered: Vec2,
 }
 
 impl CameraView {
@@ -46,8 +46,8 @@ impl CameraView {
             center: size / 2.0,
             target_zoom: 1.0,
             target_center: size / 2.0,
-            covered: 0.0,
-            target_covered: 0.0,
+            covered: Vec2::ZERO,
+            target_covered: Vec2::ZERO,
         }
     }
 }
@@ -251,7 +251,7 @@ fn ease(
     };
     let next_center = clamp_center(eased, next_zoom, sim.world().size());
     let covered = view.covered;
-    let next_covered = if (view.target_covered - covered).abs() < 0.5 {
+    let next_covered = if (view.target_covered - covered).length() < 0.5 {
         view.target_covered
     } else {
         covered + (view.target_covered - covered) * t
