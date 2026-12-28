@@ -84,6 +84,11 @@ pub enum SimCommand {
 #[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MapChanged;
 
+/// Applies the [`SimCommand`]s. Systems that tell a restart by the time going back run
+/// after it: at high speed, the next frame can already be later than the former run.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CommandSet;
+
 /// Steps [`Sim`] at `[simulation] ticks_per_second` and applies [`SimCommand`]s.
 ///
 /// Requires the [`Sim`] and [`SimulationConfig`] resources.
@@ -104,7 +109,7 @@ impl Plugin for SimulationPlugin {
             .add_message::<Notification>()
             .add_systems(Startup, apply_start_settings)
             .add_systems(FixedUpdate, step)
-            .add_systems(Update, apply_commands);
+            .add_systems(Update, apply_commands.in_set(CommandSet));
     }
 }
 

@@ -10,7 +10,7 @@ use crate::config::{EditTool, FollowConfig, RenderConfig};
 use crate::editor::{cursor_world, EditorState, PointerCaptured};
 use crate::notify::Notification;
 use crate::scene::{ActivePalette, MainCamera};
-use crate::simulation::Sim;
+use crate::simulation::{CommandSet, Sim};
 use crate::view::{clamp_center, CameraView, ViewDrag};
 
 /// The ant being followed, if any.
@@ -138,7 +138,10 @@ impl Plugin for FollowPlugin {
         app.init_resource::<Followed>()
             .add_message::<Notification>()
             .add_systems(Startup, thicken)
-            .add_systems(Update, (pick, watch, keep_in_view, draw).chain());
+            .add_systems(
+                Update,
+                (pick, watch, keep_in_view, draw).chain().after(CommandSet),
+            );
     }
 }
 

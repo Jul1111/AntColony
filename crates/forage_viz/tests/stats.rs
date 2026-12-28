@@ -1,9 +1,14 @@
 //! Sampling of the chart history.
 
+use std::time::Duration;
+
+use bevy::prelude::*;
+use bevy::time::TimeUpdateStrategy;
 use forage_core::Stats;
 use forage_viz::capture::free_path;
-use forage_viz::config::StatsConfig;
-use forage_viz::stats::StatsHistory;
+use forage_viz::config::{AppConfig, StatsConfig};
+use forage_viz::simulation::{Sim, SimCommand, SimulationPlugin};
+use forage_viz::stats::{StatsHistory, StatsPlugin};
 
 fn config() -> StatsConfig {
     StatsConfig {
@@ -128,4 +133,34 @@ fn an_export_never_replaces_a_file() {
         assert_eq!(path, directory.join(expected));
         std::fs::write(path, "").unwrap();
     }
+}
+
+/// Every frame simulates 12 s: more than the whole run before the restart.
+#[test]
+fn a_restart_starts_the_charts_again_at_any_speed() {
+    let mut config = AppConfig::embedded().unwrap();
+    config.simulation.speed = 120.0;
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins)
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            100,
+        )))
+        .insert_resource(Sim::from_config(&config).unwrap())
+        .insert_resource(config.simulation)
+        .insert_resource(config.world)
+        .insert_resource(config.stats)
+        .add_plugins((SimulationPlugin, StatsPlugin));
+    app.update();
+    app.update();
+    let before = app.world().resource::<Sim>().time();
+    assert!(before > 0.0);
+    app.world_mut().write_message(SimCommand::Reset);
+    app.update();
+    let history = app.world().resource::<StatsHistory>();
+    let times: Vec<f64> = history.samples().map(|s| s.time).collect();
+    assert_eq!(times, [0.0], "the restart is not seen in its own frame");
+    app.world_mut().write_message(SimCommand::ResumeRun);
+    app.update();
+    let history = app.world().resource::<StatsHistory>();
+    assert!(history.samples().len() > 1, "the former charts are lost");
 }
