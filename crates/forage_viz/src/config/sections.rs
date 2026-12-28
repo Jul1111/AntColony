@@ -144,6 +144,8 @@ pub struct UiConfig {
     pub drawer_width: f32,
     /// Width of the card of the experiment being replayed, in pixels.
     pub experiment_width: f32,
+    /// Width beside the drawer from which that card shows the publication, in pixels.
+    pub experiment_room: f32,
     /// Seconds the drawer takes to slide, and notifications to fade out.
     pub animation_time: f32,
     /// Seconds a notification stays on screen.

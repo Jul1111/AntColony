@@ -22,8 +22,15 @@ pub fn story(stats: &Stats, workers: usize, fullness: f32, well_fed: f32) -> &'s
     }
 }
 
-/// Draws the line under the bar that ends at `top`, unless the card of an ant tells more.
-pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &HudOutput) {
+/// Draws the line under the bar that ends at `top`, unless the card of an ant tells more
+/// or `card` would cover it.
+pub fn show(
+    ctx: &egui::Context,
+    top: f32,
+    card: Option<egui::Rect>,
+    data: &HudData,
+    out: &HudOutput,
+) {
     if !out.hud.story || out.followed.find(&data.sim).is_some() {
         return;
     }
@@ -36,6 +43,17 @@ pub fn show(ctx: &egui::Context, top: f32, data: &HudData, out: &HudOutput) {
     let text = story(&sim.stats(), sim.workers(), fullness, config.well_fed);
     // In the middle of the part of the window that the drawer leaves free.
     let shift = -out.view.covered.x / 2.0;
+    let style = ctx.global_style();
+    let font = egui::TextStyle::Body.resolve(&style);
+    let size = ctx.fonts_mut(|f| {
+        f.layout_no_wrap(text.into(), font, egui::Color32::WHITE)
+            .size()
+    });
+    let width = size.x + panel_frame(ctx, &config.style).total_margin().sum().x;
+    let left = ctx.viewport_rect().center().x + shift - width / 2.0;
+    if card.is_some_and(|card| left < card.right() + config.hud_margin) {
+        return;
+    }
     egui::Area::new("story".into())
         .anchor(
             egui::Align2::CENTER_TOP,
