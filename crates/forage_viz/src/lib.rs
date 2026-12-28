@@ -83,6 +83,8 @@ pub fn build_app(config: AppConfig) -> Result<App, StartupError> {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(window),
+        // The menu plugin does it, after asking what to do with unsaved edits.
+        close_when_requested: false,
         ..default()
     }))
     // ConfigPlugin first: the other plugins read its resources while building.
