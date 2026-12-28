@@ -51,15 +51,20 @@ impl FoodSource {
         }
     }
 
-    /// Whether no other ant can drink, when each takes `space` millimetres of its edge
-    /// (0 for no limit).
-    pub fn is_full(&self, space: f32) -> bool {
+    /// Share of its places taken by the ants drinking, 0 to 1, when each ant takes `space`
+    /// millimetres of its edge (0 for no limit).
+    pub fn crowding(&self, space: f32) -> f32 {
         let places = match self.places {
             Some(places) => places,
             None if space > 0.0 => ((std::f32::consts::TAU * self.radius / space) as u32).max(1),
-            None => return false,
+            None => return 0.0,
         };
-        self.drinking >= places
+        (self.drinking as f32 / places.max(1) as f32).min(1.0)
+    }
+
+    /// Whether no other ant can drink, see [`FoodSource::crowding`].
+    pub fn is_full(&self, space: f32) -> bool {
+        self.crowding(space) >= 1.0
     }
 
     /// Whether `point` is inside the source.

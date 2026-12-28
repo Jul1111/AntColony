@@ -69,7 +69,13 @@ fn ants_leave_most_in_the_best_range() {
 
 #[test]
 fn cold_slows_foraging_and_frost_stops_it() {
-    let at = |t: f32| delivered(|p| p.climate.temperature = t);
+    // Room for all at the food: a crowd there would hide what warmth brings.
+    let at = |t: f32| {
+        delivered(|p| {
+            p.climate.temperature = t;
+            p.ants.drinking_space = 0.0;
+        })
+    };
     let (frost, cold, mild) = (at(0.0), at(12.0), at(25.0));
     assert_eq!(frost, 0);
     assert!(cold > 0 && 2 * cold < mild, "{cold} {mild}");

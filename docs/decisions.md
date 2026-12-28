@@ -1276,3 +1276,35 @@ Format: `D-<number> — <title>` · date · status.
 - **Why:** at 900 × 600 the card hid the nest and half of the bridge whose ants it counts.
 - **Known limits:** the choice to fold is forgotten when the application closes.
 - **Alternatives:** framing the map beside the card (with the drawer open, 240 pixels are left).
+
+## D-65 — Places at a food source, and the ants of the T-maze
+2026-12-28 · Proposed · Completes D-39, D-41 and D-42
+
+- **Problem:** with 3 holes per feeder, ants split evenly (50 %) instead of 59 %. Both feeders were
+  full for 40 minutes, so no side could lead. In the study they never are: figure 2B shows about 25
+  ants drinking at the peak with 3 holes and 40 with 9 or 27. We had 48 and about 95.
+- **Decision:**
+  - **Places.** An ant that reaches a source tries `place_tries` places, then leaves without
+    drinking if all are taken: its chance to leave is the share of places taken, to this power. It
+    leaves that source alone for the rest of the trip. Until now, it left only when all were taken.
+  - **T-maze.** The size of the platforms and feeders is the published one. 7 % of the workers
+    bring food there (`forager_share` of an experiment), instead of 20 %.
+- **Values:** both come from figure 2, read by eye, not from the share at the leading feeder.
+  7 % is the best of 5, 6, 7 and 8 % for the ants drinking (2B). 2 places is the median of what the
+  ants leaving without food (2D) give at 6 points, which range from 0.8 to 6.
+- **Ants drinking** at both feeders, 7 runs (published, then simulated):
+
+  | Holes | 15 min | 30 min | 45 min | 60 min | 90 min | 120 min |
+  |---|---|---|---|---|---|---|
+  | 3 | 20, 29 | 26, 35 | 24, 33 | 19, 27 | 14, 16 | 12, 10 |
+  | 9 | 40, 40 | 40, 43 | 33, 31 | 23, 21 | 13, 13 | 11, 10 |
+  | 27 | 39, 41 | 39, 45 | 35, 30 | 25, 25 | 13, 11 | 11, 10 |
+
+- **Results, worse:** 7 results of 12 instead of 9, and 2 of 3 in the exam instead of 3. The share at
+  the leading feeder is 50, 51, 53 and 58 % (published: 51, 59, 62 and 63). Ants leave 9 holes for 27
+  in 17 runs of 24, when real ones stay. The former agreement relied on twice too many ants.
+- **Known limits:**
+  - Something that keeps real ants at the leading feeder is missing. With 9 holes, 35 runs for each
+    of 8 changes of a parameter (marks, choice, recruitment, exploration) gave 50 to 54 %.
+  - The exam files changed. Their results were not used, but they come from the same study.
+- **Alternatives:** keeping D-39, with better scores and too many ants; fitting to the leading share.

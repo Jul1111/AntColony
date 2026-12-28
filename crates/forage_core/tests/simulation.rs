@@ -997,6 +997,28 @@ fn a_food_source_has_limited_room() {
 }
 
 #[test]
+fn ants_that_try_fewer_places_leave_more_free() {
+    let mean_drinking = |tries: u32| {
+        let mut map = corridor();
+        map.food[0].places = Some(10);
+        map.food[0].amount = 100_000;
+        let mut p = params();
+        p.ants.place_tries = tries;
+        let mut sim = Simulation::new(map, CELL, p, Some(SEED)).unwrap();
+        run(&mut sim, 120.0);
+        let steps = (600.0 / DT) as usize;
+        let mut drinking = 0;
+        for _ in 0..steps {
+            sim.step(DT);
+            drinking += sim.world().food[0].drinking as usize;
+        }
+        drinking as f32 / steps as f32
+    };
+    let (one, many) = (mean_drinking(1), mean_drinking(50));
+    assert!(one > 0.0 && one < many, "{one} {many}");
+}
+
+#[test]
 fn room_depends_on_the_size_of_the_source() {
     let world = corridor().build(CELL).unwrap();
     let mut food = world.food[0].clone();

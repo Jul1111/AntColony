@@ -26,6 +26,10 @@ pub struct Experiment {
     pub runs: u64,
     /// Number of ants.
     pub ants: usize,
+    /// Share of them that bring food, 0 to 1, when the publication tells how many ants
+    /// come: replaces `ants.forager_share` of the parameters.
+    #[serde(default)]
+    pub forager_share: Option<f32>,
     /// Simulated duration, in minutes.
     pub minutes: f32,
     /// Counting starts after this time, in minutes.
@@ -256,6 +260,9 @@ impl Experiment {
     pub fn start(&self, params: &ForageParams, seed: Option<u64>) -> ForageResult<Simulation> {
         let mut params = params.clone();
         params.ants.count = self.ants;
+        if let Some(share) = self.forager_share {
+            params.ants.forager_share = share;
+        }
         Simulation::new(self.map()?, self.cell_size, params, seed)
     }
 
