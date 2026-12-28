@@ -212,6 +212,7 @@ fn discarding_after_a_save_goes_back_to_the_saved_map() {
     paint(&mut app);
     send(&mut app, MapRequest::Save("Mine".into()));
     assert!(!sim(&app).has_unsaved_edits());
+    assert_eq!(sim(&app).map().name, "Mine", "shown on the home screen");
     let later = Vec2::new(200.0, 60.0);
     let edit = Edit::PaintWalls {
         center: later,

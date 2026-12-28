@@ -251,7 +251,9 @@ fn map_edits_are_unsaved_until_saved_or_reverted() {
     assert!(sim.has_unsaved_edits());
     sim.reset();
     assert!(sim.has_unsaved_edits(), "a reset keeps the edits");
-    sim.mark_saved();
+    sim.mark_saved("Mine");
+    assert_eq!(sim.map().name, "Mine");
+    assert!(sim.map().build(CELL).unwrap().is_blocked(center));
     assert!(!sim.has_unsaved_edits());
     let position = Vec2::new(100.0, 170.0);
     sim.apply(Edit::MoveNest { position }).unwrap();

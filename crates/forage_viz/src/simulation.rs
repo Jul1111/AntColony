@@ -71,8 +71,8 @@ pub enum SimCommand {
     Undo,
     /// Apply the last undone step again.
     Redo,
-    /// The edited map was written to a file.
-    MarkSaved,
+    /// The edited map was written to a file, under this name.
+    MarkSaved(String),
     /// Drop the edits made since the map was loaded or saved, and restart.
     RevertMap,
     /// Replace the map, keeping the current parameters. The map must build
@@ -209,7 +209,7 @@ fn apply_commands(
                 out.previous.0 = None;
                 sim.redo();
             }
-            SimCommand::MarkSaved => sim.mark_saved(),
+            SimCommand::MarkSaved(name) => sim.mark_saved(name.as_str()),
             SimCommand::RevertMap => {
                 out.previous.0 = None;
                 sim.revert_map();
