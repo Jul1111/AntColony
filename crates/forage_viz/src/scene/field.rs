@@ -289,7 +289,7 @@ fn walls_image(distance: &Distance, render: &RenderConfig, palette: &ActivePalet
 }
 
 /// How far around the map the shadow of the card is drawn, in cells.
-fn shadow_reach(render: &RenderConfig) -> usize {
+pub(crate) fn shadow_reach(render: &RenderConfig) -> usize {
     (render.shadow_offset + render.shadow_blur).ceil() as usize
 }
 

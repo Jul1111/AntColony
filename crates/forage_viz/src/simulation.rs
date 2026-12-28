@@ -22,6 +22,7 @@ impl Sim {
     /// Builds the simulation described by the configuration (map, grid, parameters, seed).
     pub fn from_config(config: &AppConfig) -> Result<Self, StartupError> {
         let map = maps::load(&config.simulation.map)?;
+        maps::check_size(&map, config.world.cell_size, &config.render)?;
         let mut simulation = Simulation::new(
             map,
             config.world.cell_size,

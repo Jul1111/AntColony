@@ -265,3 +265,17 @@ fn the_end_of_the_food_is_told_once() {
     assert_eq!(told.len(), 1, "{told:?}");
     assert!(told[0].starts_with("No food left after "), "{told:?}");
 }
+
+#[test]
+fn a_map_too_large_to_draw_is_refused() {
+    let config = AppConfig::embedded().unwrap();
+    let check = |width: f32, height: f32| {
+        let map = forage_core::Map::empty("Desert", width, height, 10.0);
+        maps::check_size(&map, config.world.cell_size, &config.render)
+    };
+    assert!(check(1000.0, 700.0).is_ok());
+    for (width, height) in [(40_000.0, 500.0), (500.0, 40_000.0), (f32::INFINITY, 500.0)] {
+        let error = check(width, height).unwrap_err().to_string();
+        assert!(error.contains("`Desert` is too large"), "{error}");
+    }
+}

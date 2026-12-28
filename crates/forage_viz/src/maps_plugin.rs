@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 use forage_core::Map;
 
-use crate::config::{MapsConfig, SimulationConfig, WorldConfig};
+use crate::config::{MapsConfig, RenderConfig, SimulationConfig, WorldConfig};
 use crate::maps::{self, MapEntry, MapSource};
 use crate::notify::Notification;
 use crate::simulation::{Sim, SimCommand};
@@ -35,7 +35,7 @@ pub struct MapCatalog {
 
 /// Owns [`MapCatalog`] and handles [`MapRequest`]s; outcomes are sent as [`Notification`]s.
 ///
-/// Requires the `MapsConfig`, `SimulationConfig` and `WorldConfig` resources.
+/// Requires the `MapsConfig`, `SimulationConfig`, `WorldConfig` and `RenderConfig` resources.
 pub struct MapsPlugin;
 
 impl Plugin for MapsPlugin {
@@ -60,13 +60,29 @@ impl Plugin for MapsPlugin {
     }
 }
 
+/// What a map must fit in.
+#[derive(bevy::ecs::system::SystemParam)]
+struct Limits<'w> {
+    world: Res<'w, WorldConfig>,
+    render: Res<'w, RenderConfig>,
+}
+
+impl Limits<'_> {
+    /// Whether `map` can be drawn and simulated.
+    fn check(&self, map: &Map) -> Result<(), String> {
+        let cell_size = self.world.cell_size;
+        maps::check_size(map, cell_size, &self.render).map_err(|e| e.to_string())?;
+        map.build(cell_size).map(|_| ()).map_err(|e| e.to_string())
+    }
+}
+
 fn handle_requests(
     mut requests: MessageReader<MapRequest>,
     mut catalog: ResMut<MapCatalog>,
     mut notifications: MessageWriter<Notification>,
     sim: Res<Sim>,
     maps_config: Res<MapsConfig>,
-    world: Res<WorldConfig>,
+    limits: Limits,
     mut commands: MessageWriter<SimCommand>,
 ) {
     for request in requests.read() {
@@ -77,7 +93,7 @@ fn handle_requests(
                 };
                 let entry = catalog.entries[index].clone();
                 match entry.load().map_err(|e| e.to_string()).and_then(|map| {
-                    check(&map, world.cell_size)?;
+                    limits.check(&map)?;
                     Ok(map)
                 }) {
                     Ok(map) => {
@@ -92,7 +108,7 @@ fn handle_requests(
             MapRequest::NewEmpty => {
                 let empty = maps_config.empty;
                 let map = Map::empty("Empty", empty.width, empty.height, empty.nest_radius);
-                match check(&map, world.cell_size) {
+                match limits.check(&map) {
                     Ok(()) => {
                         commands.write(SimCommand::LoadMap(map));
                         catalog.selected = None;
@@ -138,9 +154,4 @@ fn handle_requests(
             }
         }
     }
-}
-
-/// Whether `map` can be simulated with this grid.
-fn check(map: &Map, cell_size: f32) -> Result<(), String> {
-    map.build(cell_size).map(|_| ()).map_err(|e| e.to_string())
 }
