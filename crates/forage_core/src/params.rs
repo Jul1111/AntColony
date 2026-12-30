@@ -92,6 +92,11 @@ pub struct AntParams {
     /// Room taken by an ant drinking at the edge of a food source, in millimetres;
     /// 0 for no limit.
     pub drinking_space: f32,
+    /// How many places an ant tries at a food source before it leaves without drinking.
+    pub place_tries: u32,
+    /// Chance that an ant that found no place goes home, 0 to 1; the others look for
+    /// another source.
+    pub turned_home: f32,
     /// U-turns per second of an ant on a faint trail that leads the wrong way.
     pub u_turn_rate: f32,
     /// Seconds during which an ant keeps to its new way after a U-turn.
@@ -167,6 +172,7 @@ impl AntParams {
             ("ants.recall_third", self.recall_third),
             ("ants.crowded_marks", self.crowded_marks),
             ("ants.push_chance", self.push_chance),
+            ("ants.turned_home", self.turned_home),
             ("ants.start_fullness", self.start_fullness),
             ("ants.full_exits", self.full_exits),
         ] {
@@ -188,6 +194,9 @@ impl AntParams {
         }
         non_negative("ants.push_width", self.push_width)?;
         non_negative("ants.drinking_space", self.drinking_space)?;
+        if self.place_tries == 0 {
+            return Err(ForageError::param("ants.place_tries", "must be at least 1"));
+        }
         positive("ants.route_sight", self.route_sight)?;
         positive("ants.route_patience", self.route_patience)?;
         non_negative("ants.u_turn_rate", self.u_turn_rate)?;

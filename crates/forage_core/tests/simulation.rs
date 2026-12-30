@@ -721,6 +721,8 @@ fn foragers_back_with_food_recruit_others() {
         let mut sim = colony(|p| {
             p.ants.recruits = recruits;
             p.ants.scout_rate = 1.0;
+            // Room for all: a crowd would hide what recruitment brings.
+            p.ants.drinking_space = 0.0;
         });
         sim.apply(forage_core::Edit::RemoveFood {
             position: sim.world().food[0].position,
@@ -994,6 +996,51 @@ fn a_food_source_has_limited_room() {
     }
     assert_eq!(most, 5);
     assert!(turned_away);
+}
+
+#[test]
+fn ants_that_try_fewer_places_leave_more_free() {
+    let mean_drinking = |tries: u32| {
+        let mut map = corridor();
+        map.food[0].places = Some(10);
+        map.food[0].amount = 100_000;
+        let mut p = params();
+        p.ants.place_tries = tries;
+        let mut sim = Simulation::new(map, CELL, p, Some(SEED)).unwrap();
+        run(&mut sim, 120.0);
+        let steps = (600.0 / DT) as usize;
+        let mut drinking = 0;
+        for _ in 0..steps {
+            sim.step(DT);
+            drinking += sim.world().food[0].drinking as usize;
+        }
+        drinking as f32 / steps as f32
+    };
+    let (one, many) = (mean_drinking(1), mean_drinking(50));
+    assert!(one > 0.0 && one < many, "{one} {many}");
+}
+
+#[test]
+fn ants_without_a_place_go_home_or_look_elsewhere() {
+    let turned_away = |turned_home: f32| {
+        let mut map = corridor();
+        map.food[0].places = Some(3);
+        map.food[0].amount = 100_000;
+        let mut p = params();
+        p.ants.turned_home = turned_home;
+        // Long enough for nobody to give up.
+        p.ants.give_up_time = 10_000.0;
+        let mut sim = Simulation::new(map, CELL, p, Some(SEED)).unwrap();
+        let (mut looking, mut homing) = (false, false);
+        for _ in 0..(300.0 / DT) as usize {
+            sim.step(DT);
+            looking |= sim.ants().iter().any(|a| a.is_turned_away());
+            homing |= sim.ants().iter().any(|a| a.state == AntState::Homing);
+        }
+        (looking, homing)
+    };
+    assert_eq!(turned_away(0.0), (true, false));
+    assert_eq!(turned_away(1.0), (false, true));
 }
 
 #[test]

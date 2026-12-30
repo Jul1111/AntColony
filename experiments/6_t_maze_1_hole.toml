@@ -1,34 +1,35 @@
 # Grüter et al., PLoS ONE 2012: a T-maze between the nest and two identical feeders with
 # 1 drinking hole each, for up to 8 ants per hole.
 name = "T-maze, 1 drinking hole per feeder"
-assumptions = "2,500 workers (2,400 to 4,700 in the study), and the size of both ends. The feeder that leads is the one with more ants 5 minutes after the first drink, as in the study."
+assumptions = "2,500 workers (2,400 to 4,700 in the study), of which 7 % bring food: with this share, as many ants drink as in figure 2B of the study. The feeder that leads is the one with more ants 5 minutes after the first drink, as in the study."
 runs = 12
 ants = 2500
+forager_share = 0.07
 minutes = 125.0
 count_from = 0.0
 step = 0.05
 cell_size = 4.0
 
 [arena]
-width = 340.0
+width = 420.0
 height = 320.0
-nest = { position = [170.0, 50.0], radius = 25.0 }
+nest = { position = [210.0, 50.0], radius = 25.0 }
 food = [
-    { position = [40.0, 260.0], radius = 15.0, amount = 1000000, sugar = 1.0, places = 8 },
-    { position = [300.0, 260.0], radius = 15.0, amount = 1000000, sugar = 1.0, places = 8 },
+    { position = [56.0, 260.0], radius = 25.0, amount = 1000000, sugar = 1.0, places = 8 },
+    { position = [364.0, 260.0], radius = 25.0, amount = 1000000, sugar = 1.0, places = 8 },
 ]
 open = [
-    { kind = "circle", center = [170.0, 50.0], radius = 40.0 },
-    { kind = "segment", from = [170.0, 80.0], to = [170.0, 260.0], width = 20.0 },
-    { kind = "segment", from = [60.0, 260.0], to = [280.0, 260.0], width = 20.0 },
-    { kind = "circle", center = [40.0, 260.0], radius = 30.0 },
-    { kind = "circle", center = [300.0, 260.0], radius = 30.0 },
+    { kind = "circle", center = [210.0, 50.0], radius = 40.0 },
+    { kind = "segment", from = [210.0, 80.0], to = [210.0, 260.0], width = 20.0 },
+    { kind = "segment", from = [90.0, 260.0], to = [330.0, 260.0], width = 20.0 },
+    { kind = "circle", center = [56.0, 260.0], radius = 44.0 },
+    { kind = "circle", center = [364.0, 260.0], radius = 44.0 },
 ]
 
 [count]
 kind = "drinking"
-first = [40.0, 260.0]
-second = [300.0, 260.0]
+first = [56.0, 260.0]
+second = [364.0, 260.0]
 
 [[checks]]
 published = "On average 51 ± 4 % of the ants at the leading feeder"

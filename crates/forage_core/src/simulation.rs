@@ -725,31 +725,34 @@ fn interact(
         AntState::Resting => {}
         AntState::Searching => {
             let found = world.food_at(ant.position);
-            let full = found.is_some_and(|i| world.food[i].is_full(params.ants.drinking_space));
-            if full && !ant.turned_away {
-                ant.turned_away = true;
-                ant.ignores_trail = true;
-                ant.memory.stop();
-            }
-            // It tastes food that it did not drink on its last trip, once each time it gets there.
-            let refused = !full
-                && found.is_some_and(|i| {
-                    let food = &world.food[i];
-                    if ant.refused == Some(food.position) {
-                        return true;
-                    }
-                    let known = ant.food.is_some_and(|known| known.sugar == food.sugar);
-                    let refuses = !known
+            // Each time it gets to a source, it tries a few places, which other ants may have
+            // taken, then tastes the food unless it drank the same on its last trip.
+            let refused = found.is_some_and(|i| {
+                let food = &world.food[i];
+                if ant.refused == Some(food.position) {
+                    return true;
+                }
+                let crowding = food.crowding(params.ants.drinking_space);
+                let taken = crowding > 0.0
+                    && rng.random::<f32>() < crowding.powi(params.ants.place_tries as i32);
+                let known = ant.food.is_some_and(|known| known.sugar == food.sugar);
+                let refuses = taken
+                    || !known
                         && rng.random::<f32>()
                             >= params.ants.acceptance(food.sugar, stores.sugar());
-                    if refuses {
-                        ant.refused = Some(food.position);
-                        ant.ignores_trail = true;
-                        ant.memory.stop();
+                if refuses {
+                    ant.turned_away |= taken;
+                    ant.refused = Some(food.position);
+                    ant.ignores_trail = true;
+                    ant.memory.stop();
+                    // It still knows the way, for a later trip.
+                    if taken && rng.random::<f32>() < params.ants.turned_home {
+                        ant.turn_back_as(AntState::Homing);
                     }
-                    refuses
-                });
-            if let (Some(index), false) = (found, full || refused) {
+                }
+                refuses
+            });
+            if let (Some(index), false) = (found, refused) {
                 let FoodSource {
                     position,
                     radius,

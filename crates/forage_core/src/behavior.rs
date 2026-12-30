@@ -33,8 +33,7 @@ fn perceived_target(ant: &Ant, world: &World, params: &AntParams) -> Option<Vec2
             .food
             .iter()
             .filter(|f| f.amount > 0 && within(f.position, f.radius))
-            // It does not wait where it was turned away.
-            .filter(|f| !(ant.turned_away && f.is_full(params.drinking_space)))
+            // It does not wait where it found no place, nor go back to food it refused.
             .filter(|f| ant.refused != Some(f.position))
             .min_by(|a, b| {
                 ant.position

@@ -85,10 +85,10 @@ pub struct Ant {
     pub food: Option<KnownFood>,
     /// This trip, the ant lays no trail.
     pub silent: bool,
-    /// This trip, the ant found a food source with no room left: it wanders, without
+    /// This trip, the ant found no place to drink at a food source: it wanders, without
     /// following nor laying any trail.
     pub(crate) turned_away: bool,
-    /// Place of the last food source that it tasted and refused this trip.
+    /// Place of the last food source that it left without drinking this trip.
     pub(crate) refused: Option<Vec2>,
     /// Recent head-on contacts, fading as the ant walks.
     pub(crate) contacts: f32,

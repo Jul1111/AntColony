@@ -2,36 +2,37 @@
 # one with 9 holes, for up to 8 ants per hole.
 name = "T-maze, 9 holes, then 27 on the other side"
 exam = true
-assumptions = "2,500 workers (2,400 to 4,700 in the study), and the size of both ends. Ants are counted over the last 50 minutes, as in the study."
+assumptions = "2,500 workers (2,400 to 4,700 in the study), of which 7 % bring food: with this share, as many ants drink as in figure 2B of the study. Ants are counted over the last 50 minutes, as in the study."
 runs = 24
 ants = 2500
+forager_share = 0.07
 minutes = 95.0
 count_from = 45.0
 step = 0.05
 cell_size = 4.0
 
 [arena]
-width = 340.0
+width = 420.0
 height = 320.0
-nest = { position = [170.0, 50.0], radius = 25.0 }
-food = [{ position = [40.0, 260.0], radius = 15.0, amount = 1000000, sugar = 1.0, places = 72 }]
+nest = { position = [210.0, 50.0], radius = 25.0 }
+food = [{ position = [56.0, 260.0], radius = 25.0, amount = 1000000, sugar = 1.0, places = 72 }]
 open = [
-    { kind = "circle", center = [170.0, 50.0], radius = 40.0 },
-    { kind = "segment", from = [170.0, 80.0], to = [170.0, 260.0], width = 20.0 },
-    { kind = "segment", from = [60.0, 260.0], to = [280.0, 260.0], width = 20.0 },
-    { kind = "circle", center = [40.0, 260.0], radius = 30.0 },
-    { kind = "circle", center = [300.0, 260.0], radius = 30.0 },
+    { kind = "circle", center = [210.0, 50.0], radius = 40.0 },
+    { kind = "segment", from = [210.0, 80.0], to = [210.0, 260.0], width = 20.0 },
+    { kind = "segment", from = [90.0, 260.0], to = [330.0, 260.0], width = 20.0 },
+    { kind = "circle", center = [56.0, 260.0], radius = 44.0 },
+    { kind = "circle", center = [364.0, 260.0], radius = 44.0 },
 ]
 
 [[late_food]]
 minute = 15.0
 after_first_drink = true
-food = { position = [300.0, 260.0], radius = 15.0, amount = 1000000, sugar = 1.0, places = 216 }
+food = { position = [364.0, 260.0], radius = 25.0, amount = 1000000, sugar = 1.0, places = 216 }
 
 [count]
 kind = "drinking_at"
-first = [40.0, 260.0]
-second = [300.0, 260.0]
+first = [56.0, 260.0]
+second = [364.0, 260.0]
 
 [[checks]]
 published = "Most ants stay at the first feeder"
