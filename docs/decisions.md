@@ -1229,6 +1229,43 @@ Format: `D-<number> — <title>` · date · status.
 - **Alternatives:** a tool bar on the left edge (covers the nest of most maps); a slider in the top
   bar (no room in the smallest window).
 
+## D-63 — Ants taste food, and may refuse it
+2026-12-28 · Accepted · Completes D-35, D-37 and D-40
+
+- **Problem:** the rich source won 26 runs out of 40 against the poor one, instead of always. D-41
+  found no setting that corrects it: "a behaviour is missing". Over 80 runs, the winner was mostly
+  the source found first: the rich one won 36 times out of 44 when it was, 12 out of 36 otherwise.
+- **Decision:** an ant that reaches a source tastes it. It drinks, or walks on without following
+  trails and leaves that source alone for the rest of the trip. The chance to drink is
+  `1 / (1 + (h / sugar)^accepted_power)`. An ant whose last load had the same sugar content
+  always drinks.
+- **Measured:** ants on natural trails accept 12 % of drops at 0.125 mol/L, 28 % at 0.25, 55 % at
+  0.5, 76 % at 1 and 88 % at 2 ([Urban Ecosystems 2026](https://d-nb.info/1397739622/34), mean of
+  urban and rural colonies, read on figure 1). `h = 0.45` and a power of 1.44 pass within 3 points.
+- **Compared with what the colony eats:** `h` grows with the mean sugar content of the food in store:
+  `h = accepted_half * stored / usual_sugar`. A starved colony takes anything. Studies tell that
+  ants that expect rich food accept less poor food, and that food shared in the nest changes what
+  they expect. Only their summaries could be read.
+- **Tried first:** the measured curve alone, whatever the colony eats. The rich source won 40 runs
+  out of 40, but ants no longer stayed on a poor source found first: 0 out of 40, published: always.
+- **Results** on 160 seeds that were never used, before and after:
+
+  | Experiment | Before | After |
+  |---|---|---|
+  | Rich and poor source together: the rich one wins | 100 | 148 |
+  | Poor source first, rich one later: they stay on the poor one | 159 | 149 |
+
+  The report still has 9 results of 12, and the exam 3 of 3: "always" needs every run.
+- **Known limits:**
+  - That `h` is proportional to the food in store is an assumption: only the direction is known.
+  - `usual_sugar = 1` is one too: the food of the measured colonies is not known. With 0.5 and 1.5,
+    the rich source wins 37 and 32 runs of 40, and ants stay on the poor one in 29 and 39.
+  - The study does not tell how long an ant remembers that it refused.
+  - Ants at the leading feeder of the T-maze are 59 % with 9 and 27 holes, instead of 64 and 65
+    (published: 62 and 63).
+- **Alternatives:** raising `sugar_effect` (contradicts a measure); fitting `usual_sugar` to the
+  experiments (they would prove less).
+
 ## D-64 — Card of an experiment in small windows
 2026-12-28 · Accepted · Completes D-58 and D-62
 

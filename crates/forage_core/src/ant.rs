@@ -88,6 +88,8 @@ pub struct Ant {
     /// This trip, the ant found a food source with no room left: it wanders, without
     /// following nor laying any trail.
     pub(crate) turned_away: bool,
+    /// Place of the last food source that it tasted and refused this trip.
+    pub(crate) refused: Option<Vec2>,
     /// Recent head-on contacts, fading as the ant walks.
     pub(crate) contacts: f32,
     /// Seconds left standing still after a contact.
@@ -124,6 +126,7 @@ impl Ant {
             food: None,
             silent: false,
             turned_away: false,
+            refused: None,
             contacts: 0.0,
             halt: 0.0,
             contact_rest: 0.0,
@@ -210,6 +213,7 @@ impl Ant {
         self.detour = None;
         self.search = None;
         self.turned_away = false;
+        self.refused = None;
         self.contacts = 0.0;
         self.memory.stop();
     }

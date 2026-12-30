@@ -12,7 +12,7 @@ use crate::contacts::{fade, marks_left, Contacts};
 use crate::demography::Demography;
 use crate::edit::Edit;
 use crate::error::{positive, ForageError, ForageResult};
-use crate::hunger::{self, eagerness, unload_time};
+use crate::hunger::{self, eagerness, unload_time, Stores};
 use crate::map::{FoodSpec, Map, NestSpec, Shape};
 use crate::params::ForageParams;
 use crate::pheromone::PheromoneField;
@@ -78,6 +78,7 @@ pub struct Simulation {
     recruitment: f32,
     /// How full the colony is, 0 to 1.
     fullness: f64,
+    stores: Stores,
     demography: Demography,
     /// Id of the next ant.
     next_id: u32,
@@ -95,6 +96,7 @@ pub struct PastRun {
     time: f64,
     recruitment: f32,
     fullness: f64,
+    stores: Stores,
     next_id: u32,
     demography: Demography,
 }
@@ -114,6 +116,7 @@ impl Simulation {
         let world = map.build(cell_size)?;
         let seed = seed.unwrap_or_else(rand::random);
         let fullness = hunger::at_start(&params.ants);
+        let stores = Stores::at_start(&params.ants);
         let demography = Demography::new(&params, seed);
         Ok(Self {
             trail: PheromoneField::new(world.size(), cell_size),
@@ -134,6 +137,7 @@ impl Simulation {
             time: 0.0,
             recruitment: 0.0,
             fullness,
+            stores,
             demography,
             next_id: 0,
             contacts: Contacts::default(),
@@ -149,6 +153,7 @@ impl Simulation {
         self.time = 0.0;
         self.recruitment = 0.0;
         self.fullness = hunger::at_start(&self.params.ants);
+        self.stores = Stores::at_start(&self.params.ants);
         self.demography = Demography::new(&self.params, self.seed);
         self.next_id = 0;
     }
@@ -166,6 +171,7 @@ impl Simulation {
             time: self.time,
             recruitment: self.recruitment,
             fullness: self.fullness,
+            stores: self.stores,
             next_id: self.next_id,
             demography: std::mem::replace(
                 &mut self.demography,
@@ -190,6 +196,7 @@ impl Simulation {
         self.time = run.time;
         self.recruitment = run.recruitment;
         self.fullness = run.fullness;
+        self.stores = run.stores;
         self.walls_revision += 1;
     }
 
@@ -503,12 +510,14 @@ impl Simulation {
             rng,
             recruitment,
             fullness,
+            stores,
             contacts,
             ..
         } = self;
         *recruitment *= (-dt / params.ants.recruitment_time).exp();
         let leaving = params.ants.scout_rate / 3600.0 + *recruitment;
         *fullness = hunger::digest(*fullness, &params.ants, dt);
+        stores.digest(&params.ants, dt);
         let eager = eagerness(*fullness as f32, &params.ants)
             * climate::activity(temperature, &params.climate);
         let leaves = 1.0 - (-leaving * eager * dt).exp();
@@ -552,7 +561,7 @@ impl Simulation {
                 laid * marks_left(ant.contacts, &params.ants) * crossed,
             );
             ant.contacts = fade(ant.contacts, params.ants.speed * dt);
-            interact(ant, world, params, fullness, rng);
+            interact(ant, world, params, (fullness, stores), rng);
             if ant.state == AntState::Resting && ant.pause <= 0.0 && ant.food.is_some() {
                 leave_unloaded(ant, params, recruitment, eager, rng);
             }
@@ -709,7 +718,7 @@ fn interact(
     ant: &mut Ant,
     world: &mut World,
     params: &ForageParams,
-    fullness: &mut f64,
+    (fullness, stores): (&mut f64, &mut Stores),
     rng: &mut SimRng,
 ) {
     match ant.state {
@@ -722,7 +731,25 @@ fn interact(
                 ant.ignores_trail = true;
                 ant.memory.stop();
             }
-            if let (Some(index), false) = (found, full) {
+            // It tastes food that it did not drink on its last trip, once each time it gets there.
+            let refused = !full
+                && found.is_some_and(|i| {
+                    let food = &world.food[i];
+                    if ant.refused == Some(food.position) {
+                        return true;
+                    }
+                    let known = ant.food.is_some_and(|known| known.sugar == food.sugar);
+                    let refuses = !known
+                        && rng.random::<f32>()
+                            >= params.ants.acceptance(food.sugar, stores.sugar());
+                    if refuses {
+                        ant.refused = Some(food.position);
+                        ant.ignores_trail = true;
+                        ant.memory.stop();
+                    }
+                    refuses
+                });
+            if let (Some(index), false) = (found, full || refused) {
                 let FoodSource {
                     position,
                     radius,
@@ -754,6 +781,9 @@ fn interact(
                     world.nest.stored += 1;
                     ant.pause = unload_time(*fullness as f32, &params.ants);
                     *fullness = hunger::feed(*fullness, &params.ants);
+                    if let Some(food) = ant.food {
+                        stores.add(food.sugar);
+                    }
                 }
                 ant.turn_back_as(AntState::Resting);
                 // The nest is a known place: past errors are forgotten.

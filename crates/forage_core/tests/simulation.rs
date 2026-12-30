@@ -1257,3 +1257,50 @@ fn nobody_is_pushed_without_another_branch() {
     assert!(pushes(&mut sim).is_empty());
     assert!(sim.stats().delivered > 0);
 }
+
+#[test]
+fn acceptance_follows_the_measures() {
+    let ants = params().ants;
+    // Mean of urban and rural colonies, read on figure 1 of the study (see D-63).
+    let measured = [
+        (0.125, 0.12),
+        (0.25, 0.28),
+        (0.5, 0.55),
+        (1.0, 0.76),
+        (2.0, 0.88),
+    ];
+    for (sugar, share) in measured {
+        let accepted = ants.acceptance(sugar, ants.usual_sugar);
+        assert!((accepted - share).abs() < 0.03, "{sugar}: {accepted}");
+    }
+    // A starved colony takes anything; one used to poor food takes more of it.
+    assert_eq!(ants.acceptance(0.1, 0.0), 1.0);
+    assert!(ants.acceptance(0.1, 0.1) > 3.0 * ants.acceptance(0.1, 1.0));
+}
+
+/// Loads brought from poor food in ten minutes by a colony with this fullness.
+fn poor_loads(start_fullness: f32, accepted_half: f32) -> u64 {
+    let mut map = corridor();
+    for food in &mut map.food {
+        food.sugar = 0.1;
+        food.amount = 100_000;
+    }
+    let mut p = params();
+    p.ants.full_loads = 2.0;
+    p.ants.start_fullness = start_fullness;
+    p.ants.accepted_half = accepted_half;
+    let mut sim = Simulation::new(map, CELL, p, Some(SEED)).unwrap();
+    run(&mut sim, 600.0);
+    sim.stats().delivered
+}
+
+#[test]
+fn a_colony_used_to_better_food_refuses_poor_food() {
+    // Half full of its usual food: with refusals, then without.
+    let (refusing, taking_all) = (poor_loads(0.5, 0.45), poor_loads(0.5, 0.0));
+    assert!(refusing > 0);
+    assert!(2 * refusing < taking_all, "{refusing} of {taking_all}");
+    // Starved, it takes most of what it finds.
+    let (refusing, taking_all) = (poor_loads(0.0, 0.45), poor_loads(0.0, 0.0));
+    assert!(3 * refusing > 2 * taking_all, "{refusing} of {taking_all}");
+}

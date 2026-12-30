@@ -57,6 +57,14 @@ pub struct AntParams {
     pub path_error: f32,
     /// Share of the trips on which an ant explores instead of following trails, 0 to 1.
     pub ignore_trail: f32,
+    /// Sugar content that half of the ants accept when they first taste it, in moles per
+    /// litre, in a colony that usually eats `usual_sugar`; the others walk on without
+    /// drinking. 0: they accept everything.
+    pub accepted_half: f32,
+    /// How sharply ants tell richer food from poorer food when they taste it.
+    pub accepted_power: f32,
+    /// Sugar content of the usual food of the colony, in moles per litre.
+    pub usual_sugar: f32,
     /// Chance that an ant remembers the way to its food source after one visit, 0 to 1.
     pub recall_first: f32,
     /// Same after three visits or more.
@@ -166,6 +174,9 @@ impl AntParams {
                 return Err(ForageError::param(name, "must be in [0, 1]"));
             }
         }
+        non_negative("ants.accepted_half", self.accepted_half)?;
+        positive("ants.accepted_power", self.accepted_power)?;
+        positive("ants.usual_sugar", self.usual_sugar)?;
         positive("ants.route_step", self.route_step)?;
         non_negative("ants.contact_time", self.contact_time)?;
         // Smaller ones would need a huge grid to find the ants that meet.
@@ -182,6 +193,14 @@ impl AntParams {
         non_negative("ants.u_turn_rate", self.u_turn_rate)?;
         non_negative("ants.u_turn_time", self.u_turn_time)?;
         positive("ants.give_up_time", self.give_up_time)
+    }
+
+    /// Chance that an ant drinks food of this `sugar` content when it first tastes it, in a
+    /// colony whose stores hold `stored` moles per litre on average (0 when it has none:
+    /// a starved colony takes anything).
+    pub fn acceptance(&self, sugar: f32, stored: f32) -> f32 {
+        let half = self.accepted_half * stored / self.usual_sugar;
+        1.0 / (1.0 + (half / sugar).powf(self.accepted_power))
     }
 }
 
